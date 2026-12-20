@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.1 |
+| Version | 2.2 |
 | Status | Draft |
 | Last Updated | 2026-12-20 |
 
@@ -417,7 +417,7 @@ One lock file per spec (`testotter/locks/<spec-path>.lock.json`) to minimize mer
 ```
 
 - `inputsHash` = effective steering + subject signature + support index (anything that would change the generated test).
-- `testHash` is computed over the normalized AST (formatter-independent) of the test method.
+- `testHash` is computed over the normalized AST (formatter-independent) of the test method; a class-level `fixtureHash` covers shared fixture code (fields, lifecycle methods, helpers), so hand edits there are detected too.
 
 ### Verifier (R5, R6, R21)
 Pure, offline. Assigns each clause and each test a state and applies policy:
@@ -428,12 +428,14 @@ Pure, offline. Assigns each clause and each test a state and applies policy:
 | `MISSING_TEST` | clause has no managed test | fail (or `pending` in TDD mode) |
 | `SPEC_CHANGED` | clause text changed since generation | fail |
 | `INPUTS_CHANGED` | steering / subject signature / support index changed | warn (configurable to fail) |
-| `TEST_EDITED` | managed test changed by hand | fail — "change spec, steering or support code" |
+| `TEST_EDITED` | managed test method, its shared fixture code (fields, lifecycle methods, helpers) or its location changed by hand | fail — "change spec, steering or support code" |
 | `CLAUSE_REMOVED` | managed test whose clause no longer exists | fail (stale) |
+| `RENAME_PENDING` | clause ID renamed (`renamed-from` marker), lock not yet migrated | fail — run `testotterLock` or `testotterGenerate` (no LLM call) |
+| `DUPLICATE_TEST` | more than one managed test for one clause | fail |
 | `ORPHAN_BASELINE` | unmanaged test present in baseline | warn |
 | `ORPHAN_NEW` | unmanaged test not in baseline | fail — suggests `testotterAdopt` |
 | `EXEMPT` | `@TestotterExempt(reason)` or excluded path | ignored, listed |
-| `PENDING` | `@TestotterPending(ticket, until)` and not expired (only if enabled) | pass until date, then fail |
+| `PENDING` | clause marked pending in the spec (ticket, until date); test missing, or red and annotated `@TestotterPending` (only if enabled) | pass until date, then fail |
 
 Failure messages always name the fix:
 
@@ -451,7 +453,7 @@ Joins clauses, lock, JUnit XML results, PIT results and verifier states.
 | Level | Meaning |
 |-------|---------|
 | L0 Uncovered | no linked managed test |
-| L1 Linked | test exists and is `IN_SYNC`, not passing or not run |
+| L1 Linked | managed test exists but is not passing in this build, not in sync, or pending |
 | L2 Passing | linked and passing in this build |
 | L3 Strong | passing + mutation-verified (unit) or assertion-lint clean (integration) |
 
@@ -716,3 +718,4 @@ The seven original open items (core language, clause IDs, JUnit baseline, guardr
 | 1.0 | 2026-12-19 | Initial design: requirements R1–R27, decisions D1–D9, architecture, verifier states, coverage levels, Gradle integration, phasing |
 | 2.0 | 2026-12-19 | Open core: extension model and SPIs (R28–R30, D10–D12), `OtterEngine` + `otter.yaml` + CLI in Phase 1, policy enforcement and audit, module structure, adoption in private environments |
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
+| 2.2 | 2026-12-20 | Design review fixes (see LLD 2.2): fixture code and test location covered by drift detection; pending clauses declared in the spec; new verifier states `RENAME_PENDING` and `DUPLICATE_TEST`; L1 definition aligned with the LLD |

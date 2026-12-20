@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.1 |
+| Version | 2.2 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-20 |
@@ -56,7 +56,7 @@ testotter/
 ├── testotter-agent-claude-code/
 ├── testotter-agent-scripted/                # deterministic fake adapter for tests and demos
 ├── testotter-generate/                      # AI path (planner, context builder, prompt renderer, orchestrator, validation loop)
-├── testotter-junit/                         # runtime annotations for user projects (no dependencies)
+├── testotter-junit/                         # runtime annotations for user projects (junit-jupiter-api, compileOnly)
 ├── testotter-gradle-plugin/
 ├── testotter-steering/                      # steering packs (resources only), one sub-project per pack
 │   ├── junit-core/
@@ -72,7 +72,7 @@ testotter/
 ### 3.1 Dependency rules
 
 ```
-testotter-junit                     (no deps)
+testotter-junit         → junit-jupiter-api (compileOnly)
 testotter-model                     (no deps)
 testotter-spi           → testotter-model
 testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
@@ -124,6 +124,10 @@ public record Spec(
     List<String> steering,          // extra steering rule-set IDs
     List<String> tags,
     Optional<String> environment,
+    Optional<String> idPrefix,      // front matter `idPrefix` (lint TOL001)
+    Optional<String> testClass,     // front matter `testClass`, overrides the generated class name
+    boolean contextBodies,          // front matter `contextBodies` (D9 opt-in), default false
+    Optional<Pending> pending,      // front matter `pending`, applies to every clause of the spec
     List<Clause> clauses) {}
 
 public record Clause(
@@ -133,6 +137,7 @@ public record Clause(
     Optional<ExampleTable> table,
     List<String> implNotes,
     Optional<ClauseId> renamedFrom,
+    Optional<Pending> pending,      // clause pending marker; overrides the spec-level value (§5.5)
     SourceRange range,              // heading line .. last line of the clause
     Map<Integer, LineRole> lineRoles) {}   // per source line: HEADING, GIVEN, WHEN, THEN, AND, TABLE_ROW, NOTE, PROSE
 
@@ -140,9 +145,10 @@ public record ClauseId(String value) {}   // validated by regex in O2
 public record Step(StepKind kind, String text, int line) {}
 public enum StepKind { GIVEN, WHEN, THEN, AND, BUT, PROSE }
 public record ExampleTable(List<String> header, List<List<String>> rows, int firstLine) {}
+public record Pending(String ticket, LocalDate until) {}   // §5.5
 ```
 
-`AND`/`BUT` inherit the role of the preceding keyword for coverage purposes (`effectiveKind`).
+`AND`/`BUT` inherit the role of the preceding keyword for coverage purposes (`effectiveKind`). A step's **index** is its 0-based position in `Clause.steps`; locks and agent responses refer to steps by index, never by file line (§10.3).
 
 ---
 
@@ -165,6 +171,9 @@ public record ExampleTable(List<String> header, List<List<String>> rows, int fir
 | `tags` | list<string> | no | used for filtering and reports |
 | `environment` | string | no | free text; CI uses it to select specs |
 | `testClass` | string (FQCN) | no | override of the generated class name |
+| `idPrefix` | string | no | clause ID prefix for new clauses (TOL001 auto-fix), e.g. `REFUND` |
+| `contextBodies` | boolean | no | default `false`; `true` sends the subject's method bodies to the agent (D9 opt-in, recorded in provenance) |
+| `pending` | map `{ticket, until}` | no | marks every clause of the spec as pending (§5.5) |
 
 Unknown keys → lint warning `TOL010`.
 
@@ -174,19 +183,29 @@ Unknown keys → lint warning `TOL010`.
 - Step lines: a line whose first word (case-insensitive) is `Given|When|Then|And|But`, optionally prefixed by a list marker (`-`, `*`, `1.`). Other non-empty lines inside a clause are `PROSE`.
 - Implementation notes: blockquote lines starting with `> impl:`; multiple allowed; each becomes one `implNotes` entry.
 - Example table: the first GFM table inside a clause. Header row = parameter names. Each data row becomes one invocation of a `@ParameterizedTest`.
-- Rename marker: HTML comment `<!-- testotter:renamed-from OLD-ID -->` anywhere inside the clause.
+- Rename marker: HTML comment `<!-- testotter:renamed-from OLD-ID -->` anywhere inside the clause (§12.5).
+- Pending marker: HTML comment `<!-- testotter:pending ticket=PAY-123 until=2027-01-31 -->` anywhere inside the clause (§5.5).
 
 Parsing uses `commonmark-java` with the GFM tables extension and source spans enabled (`IncludeSourceSpans.BLOCKS_AND_INLINES`) to get exact line numbers.
 
 ### 5.4 Normalization for `clauseHash`
-Input: the clause's source lines excluding the heading's ID token, rename markers and blank lines.
+Input: the clause's source lines excluding the heading's ID token, rename and pending markers, and blank lines.
 1. Strip list markers and leading/trailing whitespace from every line.
 2. Collapse internal whitespace runs to one space.
 3. Lowercase the step keyword only (`Given` → `given`); keep the rest case-sensitive.
 4. Tables: trim each cell, rebuild as `|a|b|` without alignment rows.
 5. Join with `\n`, UTF-8, SHA-256 → `sha256:<hex>`.
 
-Consequence: reflowing whitespace or switching `-` to `*` does not cause drift; changing a value or a word does.
+Consequence: reflowing whitespace or switching `-` to `*` does not cause drift; changing a value or a word does. Renaming a clause ID or adding/removing a pending marker does not change `clauseHash`.
+
+### 5.5 Pending clauses (TDD)
+A clause is **pending** when its behaviour is specified but not yet implemented. Pending is declared in the spec, not only in test code, so it can exist before any test does.
+- **Sources:** the clause marker (§5.3) or spec front matter `pending:`; the clause marker wins. `ticket` is free text and must not be empty; `until` is an ISO date.
+- **Scope:** effective only when `verify.pending.enabled` is true. Otherwise the verifier ignores pending (lint still validates the syntax, TOL020).
+- **Generation (§10.5):** with `--tdd`, a pending clause may be generated as a test that is expected to fail against the current implementation. The accepted method is annotated `@TestotterPending(ticket, until)`, copied from the spec.
+- **Execution:** `@TestotterPending` carries the JUnit tag `testotter-pending`. The Gradle plugin excludes that tag from `testotterTest` and `testotterIntegrationTest` and runs those tests in `testotterPendingTest`, which is not a gate (§16.4). A red pending test therefore never breaks `check`.
+- **Verification (§12.2):** state `PENDING` (with or without a test) until `until`, then fail.
+- **Resolution:** the pending flag is part of `inputsHash` (§8). Removing the marker makes the clause `INPUTS_CHANGED`; `generate` then removes `@TestotterPending` without an agent call, runs the test and relocks it if it passes. If it fails, the clause goes through the normal generation loop.
 
 ---
 
@@ -196,18 +215,19 @@ Consequence: reflowing whitespace or switching `-` to `*` does not cause drift; 
 
 | Rule | Severity | Check | Auto-fix |
 |------|----------|-------|----------|
-| TOL001 | error | level-2 heading without clause ID | assign next free ID for the spec's dominant prefix |
+| TOL001 | error | level-2 heading without clause ID | assign the next free ID; prefix from front matter `idPrefix`, else the dominant prefix of the spec's existing clauses, else derived from the file name (uppercased, non-alphanumerics removed, truncated to 16 characters: `refund.md` → `REFUND`); if no valid prefix results, no auto-fix |
 | TOL002 | error | duplicate clause ID in the module | — |
 | TOL003 | error | clause has no `Then` step and no table | — |
 | TOL004 | warn | vague timing words (`quickly`, `soon`, `eventually`) without a bound | — |
 | TOL005 | error | unit spec without `subject`, or subject class not found (via language adapter) | — |
 | TOL006 | error | integration spec references unknown driver/probe | — |
-| TOL007 | error | `renamed-from` points to an ID that is not in the lock | — |
+| TOL007 | error | `renamed-from` points to an ID that is neither a lock key nor in any entry's `previousIds` (§12.5) | — |
 | TOL008 | warn | clause longer than 25 steps (split it) | — |
 | TOL009 | error | table header names not valid identifiers | — |
 | TOL010 | warn | unknown front matter key | — |
 | TOL011 | error | spec `steering:` references a rule-set ID that no layer defines | — |
-| TOL020 | error | `@TestotterExempt` with an empty reason, or `@TestotterPending` with an invalid `until` date | — |
+| TOL012 | warn | `renamed-from` marker whose migration is complete (old ID already in the entry's `previousIds`) | remove the marker |
+| TOL020 | error | `@TestotterExempt` with an empty reason; `@TestotterPending`, a pending marker or front-matter `pending` with an empty ticket or an invalid `until` date | — |
 
 `--fix` writes changes in place, preserving all other bytes.
 
@@ -261,8 +281,9 @@ Algorithm:
 | `subjectHash` | unit: public API signature of the subject (types, method signatures, annotations, Javadoc) as canonical text; integration: driver + probe signatures | language adapter |
 | `supportHash` | canonical text of the support index (§10.2) | language adapter |
 | `templateHash` | prompt template ID `<name>@<n>` | generate |
-| `inputsHash` | SHA-256 of `steeringHash + subjectHash + supportHash + templateId` joined with `\n` | core |
+| `inputsHash` | SHA-256 of `steeringHash + subjectHash + supportHash + templateId + pendingFlag` joined with `\n` (`pendingFlag` = `pending` or empty, §5.5) | core |
 | `testHash` | normalized AST of the test method (§9.3) | language adapter |
+| `fixtureHash` | normalized AST of the managed test class without its clause methods (§9.3) | language adapter |
 
 All hashes are formatted `sha256:<64 hex>`.
 
@@ -307,19 +328,26 @@ Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `t
 - `@TestotterExempt(reason)` on class or method; empty reason → guardrail/lint error `TOL020`.
 - Nested classes: id uses `Outer$Inner#method`.
 
-### 9.3 Java adapter: `testHash`
+### 9.3 Java adapter: `testHash` and `fixtureHash`
+`testHash` (per clause method):
 1. Clone the method's AST node.
 2. Remove all comments (including Javadoc) and the `@DisplayName` annotation.
 3. Print with `DefaultPrettyPrinter` (fixed config: 4 spaces, no comments).
 4. Prepend the class-level imports actually used by the method (sorted), so an import change that alters semantics is detected.
 5. SHA-256.
 
-Formatting-only edits do not change the hash; any token change does.
+`fixtureHash` (per managed test class) covers everything in the class that can change a test's behaviour but is not a clause method:
+1. Clone the top-level class, including nested classes.
+2. Remove every method annotated `@TestotterClause` (each has its own `testHash`), all comments and all `@DisplayName` annotations.
+3. What remains is hashed: class annotations (`@TestotterSpec`, `@ExtendWith`, …), fields, initializers, constructors, lifecycle methods (`@BeforeEach`, `@AfterAll`, …), helper methods and nested types.
+4. Print as above, prepend all imports (sorted), SHA-256.
+
+Formatting-only edits change neither hash; any token change does. A hand edit to shared fixture code fails every clause of that class (§12.2), because it can change all of them.
 
 ### 9.4 Java adapter: subject model (D9)
 - Resolve the subject FQCN in main sources (JavaParser + `JavaParserTypeSolver` over main sources and `JarTypeSolver` over the compile classpath).
 - Emit canonical text: package, type declaration line, public/protected constructors, methods, and fields with their annotations and Javadoc; **method bodies replaced by `;`**.
-- `context.includeBodies = true` (opt-in per spec via front matter `contextBodies: true`) switches to full source; provenance records it.
+- Front matter `contextBodies: true` (`Spec.contextBodies`, §5.2) switches to full source; provenance records it.
 
 ### 9.5 Java adapter: compile and run (used only by `testotter-generate`)
 - Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
@@ -360,7 +388,7 @@ Required agent output: a single JSON object (model adapters) or a file written t
   "testClass": "com.acme.payment.RefundServiceSpecTest",
   "source": "<complete Java source of the test class>",
   "clauses": [
-    { "id": "REFUND-003", "method": "refundRejectedAfter30Days", "assertedThenLines": [12, 13] }
+    { "id": "REFUND-003", "method": "refundRejectedAfter30Days", "assertedThenSteps": [2, 3] }
   ],
   "questions": [ { "clause": "REFUND-004", "question": "Which error code applies when ...?" } ],
   "notes": "optional free text"
@@ -368,7 +396,7 @@ Required agent output: a single JSON object (model adapters) or a file written t
 ```
 
 - The agent always returns the **whole class**; Testotter merges at method level (§10.6).
-- `assertedThenLines` maps the clause's `Then` lines to assertions; used by guardrail G009 and coverage conditions.
+- `assertedThenSteps` lists the 0-based indexes (§4) of the clause's `Then`/`And-after-Then` steps that the test asserts; used by guardrail G009 and coverage conditions. Indexes are relative to the clause, so edits elsewhere in the spec do not invalidate them. The prompt shows each step with its index.
 
 ### 10.4 Guardrails (deterministic, `GuardrailRule` SPI)
 
@@ -384,7 +412,7 @@ G001–G012 are built-in `GuardrailRule` implementations shipped by the language
 | G006 | Every test method has ≥ 1 assertion call (AssertJ, JUnit `Assertions`, Awaitility `untilAsserted`, Mockito `verify`) |
 | G007 | Each target clause has exactly one method with `@TestotterClause(id)`; class has `@TestotterSpec(path)` |
 | G008 | No reflection on production classes (`setAccessible`, `getDeclaredField`) |
-| G009 | Every `Then`/`And-after-Then` line is listed in some `assertedThenLines` |
+| G009 | Every `Then`/`And-after-Then` step index is listed in `assertedThenSteps` |
 | G010 | No new production-code references beyond the subject/driver/probe/support API (unknown symbol → violation) |
 | G011 | Header comment present: `// Generated by Testotter … DO NOT EDIT.` |
 | G012 | Steering lint rules (`forbidImport`, `forbidCall`, `forbidAnnotation`, `requireImport`, `maxTimeoutSeconds`) |
@@ -404,7 +432,7 @@ loop:
   c = compile
   if c.errors   → feedback = c.errors; goto retry
   r = run (unit only; integration only if enabled)
-  expected: PASS, or FAIL when mode == TDD and clause is marked `pending-impl`
+  expected: PASS, or FAIL when mode == TDD and the clause is pending (§5.5)
   if mismatch  → feedback = r.failures; goto retry
   accept → merge, write file, update lock
 retry:
@@ -413,13 +441,17 @@ retry:
 
 PIT strength (R11) is Phase 2; the loop has a no-op `StrengthCheck` hook in Phase 1.
 
+TDD mode (`--tdd`): only pending clauses (§5.5) may be generated red; a non-pending clause must pass. The accepted method gets `@TestotterPending(ticket, until)` from the spec. A clause whose pending marker was removed is handled without an agent call first (§5.5, Resolution).
+
 ### 10.6 Merge and write
+- Rename migration (§12.5) runs first, without an agent call.
 - Parse the existing managed class and the generated class.
-- For each target clause: replace (or add) the method carrying `@TestotterClause(id)`; methods of non-target clauses are kept byte-identical.
+- For each target clause: replace (or add) the method carrying `@TestotterClause(id)`; methods of non-target clauses keep their AST, and therefore their `testHash`, unchanged.
+- Non-clause members (fixture code) are taken from the generated class only if the agent changed them. Such a change updates `fixtureHash`, is listed in the report, and makes the validation loop run every clause of the class, not only the targets.
 - Imports: union, sorted; unused imports removed.
-- Format with `google-java-format` (AOSP style off, default).
+- Format with `google-java-format` at the version pinned in the Testotter release (default style). Managed files are always written in that format, so untouched methods stay byte-identical. A formatter upgrade is announced in the release notes; it may reformat files but changes no hash (§9.3).
 - `CLAUSE_REMOVED`: delete the method; delete the file if no methods remain.
-- Write lock entries (§11.1) for every accepted clause with fresh `testHash` and provenance.
+- Write lock entries (§11.1) for every accepted clause with fresh `testHash`, the class `fixtureHash` and provenance.
 
 ### 10.7 Outputs of `testotterGenerate`
 - Changed files in the working tree (no git operations in Phase 1; CI-bot mode simply commits what the task produced).
@@ -441,13 +473,15 @@ One file per spec, keys sorted, 2-space indent, trailing newline.
   "testotterLock": 1,
   "spec": "specs/payment/refund.md",
   "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "fixtureHash": "sha256:…",
   "clauses": {
     "REFUND-003": {
       "clauseHash": "sha256:…",
       "inputsHash": "sha256:…",
       "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
       "testHash": "sha256:…",
-      "assertedThenLines": [12, 13],
+      "assertedThenSteps": [2, 3],
+      "previousIds": [],
       "provenance": {
         "agent": "anthropic",
         "model": "…",
@@ -464,6 +498,8 @@ One file per spec, keys sorted, 2-space indent, trailing newline.
   }
 }
 ```
+
+`fixtureHash` is per class (one managed class per spec, §10.1). `previousIds` lists clause IDs this entry was migrated from (§12.5).
 
 `review` (Phase 2): `{ "verdict": "consistent|inconsistent|unsure", "clauseHash": "…", "testHash": "…", "reason": "…" }` — valid only while both hashes match.
 
@@ -493,7 +529,7 @@ One file per spec, keys sorted, 2-space indent, trailing newline.
 - One `<package name="specs.payment">` per spec directory; one `<class name="refund" filename="specs/payment/refund.md">` per spec.
 - `<line number="N" hits="H" branch="B">` for each clause line with role ≠ PROSE:
   - `hits` = 1 if the clause is L2 or L3, else 0.
-  - `Then` lines: `branch="true"` and `condition-coverage="100% (1/1)"` if the line is in `assertedThenLines` and the clause passed, else `0% (0/1)`.
+  - `Then` lines: `branch="true"` and `condition-coverage="100% (1/1)"` if the step's index is in `assertedThenSteps` (mapped to the current source line by the parser) and the clause passed, else `0% (0/1)`.
 - Line-rate / branch-rate computed from the above. Prose lines are omitted (neither covered nor uncovered).
 
 ### 11.5 HTML report
@@ -509,18 +545,32 @@ Specs, locks, baseline, discovered tests (from language adapter), current `input
 ### 12.2 Algorithm
 
 ```
-for each spec S, for each clause C in S:
-    L = lock[S].clauses[C.id] (follow renamed-from if present)
-    T = managed test with @TestotterClause(C.id) and @TestotterSpec(S.path)
-    if T is missing:
-        state = PENDING if pending-enabled and C marked pending else MISSING_TEST
-    elif L is missing:                         state = TEST_EDITED   # managed test never generated by Testotter
-    elif hash(T) != L.testHash:                state = TEST_EDITED
-    elif C.clauseHash != L.clauseHash:         state = SPEC_CHANGED
-    elif inputsHash(C) != L.inputsHash:        state = INPUTS_CHANGED
-    else:                                      state = IN_SYNC
+for each spec S:
+    K  = managed test class with @TestotterSpec(S.path)
+    LS = lock[S]
+    fixtureEdited = K exists and LS exists and fixtureHash(K) != LS.fixtureHash
 
-for each managed test T without a matching clause:   state = CLAUSE_REMOVED
+    for each clause C in S:
+        P  = active pending of C (clause marker, else spec front matter; only if pending-enabled)
+        L  = LS.clauses[C.id]
+        Ts = methods in K with @TestotterClause(C.id)
+        if L is missing and C.renamedFrom = O and LS.clauses[O] exists:
+                                                   state = RENAME_PENDING   # §12.5
+        elif |Ts| > 1:                             state = DUPLICATE_TEST
+        elif Ts is empty:                          state = PENDING if P else MISSING_TEST
+        else, with T = the single method in Ts:
+            if L is missing:                       state = TEST_EDITED      # never generated or locked by Testotter
+            elif id(T) != L.test:                  state = TEST_EDITED      # class or method moved / renamed
+            elif hash(T) != L.testHash:            state = TEST_EDITED
+            elif fixtureEdited:                    state = TEST_EDITED      # shared fixture code edited by hand
+            elif C.clauseHash != L.clauseHash:     state = SPEC_CHANGED
+            elif inputsHash(C) != L.inputsHash:    state = INPUTS_CHANGED
+            elif P and T has @TestotterPending:    state = PENDING
+            else:                                  state = IN_SYNC
+
+for each managed test whose clause ID exists in no spec
+    (and is not the old ID of a RENAME_PENDING clause):   state = CLAUSE_REMOVED
+for each managed test class without a valid @TestotterSpec: all its tests are TEST_EDITED
 for each hand-written test H:
     if exempt(H):                state = EXEMPT
     elif H in baseline:          state = ORPHAN_BASELINE
@@ -529,7 +579,7 @@ for each hand-written test H:
 for each baseline entry no longer present: report "baseline can shrink" (info)
 ```
 
-Precedence note: `TEST_EDITED` wins over `SPEC_CHANGED` so a human edit is never silently overwritten by regeneration.
+Precedence: `RENAME_PENDING` and `DUPLICATE_TEST` come first, because the clause ↔ test mapping is ambiguous until they are resolved. Then `TEST_EDITED` wins over `SPEC_CHANGED`, so a human edit is never silently overwritten by regeneration.
 
 ### 12.3 Policies (defaults)
 
@@ -537,7 +587,7 @@ Precedence note: `TEST_EDITED` wins over `SPEC_CHANGED` so a human edit is never
 |-------|---------|
 | IN_SYNC, EXEMPT, ORPHAN_BASELINE | pass (ORPHAN_BASELINE = warning) |
 | INPUTS_CHANGED | warn |
-| MISSING_TEST, SPEC_CHANGED, TEST_EDITED, CLAUSE_REMOVED, ORPHAN_NEW | fail |
+| MISSING_TEST, SPEC_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_NEW | fail |
 | PENDING | pass until `until` date, then fail; only if `verify.pending.enabled` |
 
 ### 12.4 Output
@@ -545,17 +595,24 @@ Precedence note: `TEST_EDITED` wins over `SPEC_CHANGED` so a human edit is never
 - `build/testotter/verify/verify.json` (machine-readable, consumed by coverage).
 - Exit: Gradle task fails with `TestotterVerificationException` listing counts per failing state.
 
+### 12.5 Clause renames
+1. The author changes the heading ID and adds `<!-- testotter:renamed-from OLD-ID -->` inside the clause.
+2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
+3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4).
+4. After migration the marker is redundant: TOL012 (warn, auto-fixable) suggests removing it, and TOL007 stays quiet because `OLD-ID` is in `previousIds`.
+5. If the clause text changed in the same edit, the migrated entry is then `SPEC_CHANGED` and regenerates normally.
+
 ---
 
 ## 13. Coverage Engine (`io.github.testotter.core.coverage`)
 
 Level per clause:
-- **L0** — no managed test (`MISSING_TEST`, `PENDING`).
-- **L1** — managed test exists, state ≠ IN_SYNC, or test not run / failed / skipped.
+- **L0** — no managed test (`MISSING_TEST`, or `PENDING` without a test).
+- **L1** — a managed test exists but the clause is not L2: its state is neither `IN_SYNC` nor `INPUTS_CHANGED`, the test is pending (§5.5), or it was not run, failed or was skipped.
 - **L2** — state ∈ {IN_SYNC, INPUTS_CHANGED} and test PASSED in the JUnit XML of this build.
 - **L3** — L2 and strength verified (Phase 2: PIT for unit; assertion lint for integration). In Phase 1, integration clauses reach L3 when G006 and G009 pass on the current source; unit clauses stop at L2.
 
-Test results: parse all `build/test-results/<testotterTest|testotterIntegrationTest>/*.xml` (JUnit XML). Map `testcase@classname` + `@name` to test IDs; parameterized invocations aggregate (all must pass).
+Test results: parse all `build/test-results/<testotterTest|testotterIntegrationTest|testotterPendingTest>/*.xml` (JUnit XML). Map `testcase@classname` + `@name` to test IDs; parameterized invocations aggregate (all must pass).
 
 Thresholds: `coverage.minPassing` and `coverage.minStrong` (ratios); task fails below them.
 
@@ -612,7 +669,7 @@ Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff 
 @Retention(RUNTIME) @Target(METHOD) public @interface TestotterPending { String ticket(); String until(); } // ISO date
 ```
 
-No dependencies; compiled with `--release 17`. `@TestotterClause` also adds a JUnit tag via meta-annotation `@Tag("testotter")` so users can filter.
+Only dependency: `junit-jupiter-api`, declared `compileOnly` (every user project already has it on the test class path); it is needed for the tag meta-annotations. Compiled with `--release 17`. `@TestotterClause` carries `@Tag("testotter")` and `@TestotterPending` carries `@Tag("testotter-pending")`, so build tools can filter them.
 
 ---
 
@@ -679,11 +736,12 @@ All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection
 |------|------|--------|---------|--------|
 | `testotterLint` | `TestotterLintTask` (cacheable) | specs, steering | `build/testotter/lint/lint.json` | `check` depends on it |
 | `testotterVerify` | `TestotterVerifyTask` (cacheable) | specs, locks, baseline, steering, managed + hand-written test sources, support + main sources | `build/testotter/verify/verify.json` | `check` depends on it |
-| `testotterTest` | `Test` | `testotterTest` source set | JUnit XML | `check` depends on it |
-| `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set | JUnit XML | not wired to `check` |
+| `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | JUnit XML | `check` depends on it |
+| `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | JUnit XML | not wired to `check` |
+| `testotterPendingTest` | `Test` | managed tests tagged `testotter-pending` | JUnit XML (`ignoreFailures = true`) | runs before `testotterCoverage` when pending is enabled; never a gate |
 | `testotterCoverage` | `TestotterCoverageTask` | verify.json, JUnit XML | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
 | `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
-| `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI) |
+| `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI); migrates clause renames (§12.5) |
 | `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
 | `testotterImpact` | `TestotterImpactTask` | same as verify | report | manual (Phase 2 full; Phase 1 lists INPUTS_CHANGED by cause) |
 
@@ -774,6 +832,9 @@ Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
 | Compile/run during generation | in-process (javax.tools + JUnit Launcher) | No recursive Gradle builds; fast feedback loop |
 | Lock granularity | one file per spec | Fewer merge conflicts |
 | Hash precedence | TEST_EDITED over SPEC_CHANGED | Never overwrite human edits silently |
+| Hash scope | per-method `testHash` + per-class `fixtureHash` + test identity check | Hand edits to shared fixture code, or a moved test, cannot pass as `IN_SYNC` |
+| Pending | declared in the spec; `@TestotterPending` only on generated red tests, excluded from `check` by tag | Pending exists before a test does; red TDD tests never break the build |
+| Step references | clause-relative step indexes, not file line numbers | Edits elsewhere in a spec do not invalidate locks or coverage |
 | AI isolation | separate configuration + Worker classloader + ArchUnit | D4 enforced structurally |
 | First release | verify-only (no AI) | Delivers value early; generation builds on a proven gate |
 | SPI packaging | one `testotter-spi` artifact, strict semver, TCK per SPI | One compatibility promise for all extensions |
@@ -1035,7 +1096,7 @@ One abstract JUnit 5 test class per SPI; an extension project extends it and pro
 | Contract | Checks |
 |----------|--------|
 | `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials |
-| `LanguageAdapterContract` | discovery on the shared fixture project; hash stability; guardrail rules deterministic |
+| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); guardrail rules deterministic |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | documents parse with the core parser; IDs unique |
@@ -1055,3 +1116,4 @@ One abstract JUnit 5 test class per SPI; an extension project extends it and pro
 | 1.0 | 2026-12-19 | Initial low-level design: modules, data model, spec format, lint, steering, hashing, Java adapter, generation, persistent files, verifier, coverage, agent SPI, Gradle plugin; proposed decisions O1–O7 |
 | 2.0 | 2026-12-19 | `otter-lang-spi` and `otter-agent-spi` merged into `otter-spi`; new `otter-engine`, `otter-cli`, `otter-tck`; extension SPIs, discovery and versioning (§23–§24); engine API and `otter.yaml` (§25–§26); CLI (§27); policy and audit (§28); TCK (§29); redaction, guardrails, credentials and Gradle plugin rewired through SPIs and engine |
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
+| 2.2 | 2026-12-20 | Design review fixes: per-class `fixtureHash` and test identity check in the verifier (§9.3, §12.2); pending clauses declared in the spec with `@TestotterPending` tests excluded from `check` (§5.5, §15, §16.4); new states `RENAME_PENDING` and `DUPLICATE_TEST`; rename migration procedure (§12.5) and lint TOL012; `idPrefix`, `testClass`, `contextBodies`, `pending` in front matter and `Spec`; TOL001 prefix derivation; clause-relative `assertedThenSteps` replace line numbers; formatter version pinned; `testotter-junit` depends on `junit-jupiter-api` (compileOnly); L1 definition aligned with the HLD |

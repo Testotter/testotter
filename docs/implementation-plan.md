@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.1 |
+| Version | 2.2 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-20 |
@@ -105,7 +105,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Depends on:** T0.1
 - **Modules:** `testotter-model`
 - **LLD refs:** §4
-- **Deliverables:** records `SourceRange, Level, Spec, Clause, ClauseId, Step, StepKind, ExampleTable, LineRole`; `ClauseId` validates the O2 regex.
+- **Deliverables:** records `SourceRange, Level, Spec, Clause, ClauseId, Step, StepKind, ExampleTable, LineRole, Pending`; `ClauseId` validates the O2 regex.
 - **Acceptance:** unit tests for `ClauseId` (valid: `REFUND-003`, `A1-12345`; invalid: `refund-003`, `R-1`, `TOOLONGPREFIXXXXX-001`); records are immutable (defensive copies tested).
 - **Verify:** `./gradlew :testotter-model:test`
 
@@ -126,7 +126,7 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T1.2 Clause parser
 - **Depends on:** T1.1 · **Modules:** `testotter-core` · **LLD refs:** §5.3
-- **Deliverables:** `SpecParser.parse(Path) → Spec` using commonmark-java with GFM tables and source spans; step detection; `> impl:` notes; tables; rename markers; `lineRoles`.
+- **Deliverables:** `SpecParser.parse(Path) → Spec` using commonmark-java with GFM tables and source spans; step detection; `> impl:` notes; tables; rename and pending markers; front-matter `idPrefix`, `testClass`, `contextBodies`, `pending`; `lineRoles`.
 - **Acceptance:** golden tests for: the HLD refund spec (unit), the integration spec, a spec with a table, a spec with headings inside fenced code (ignored), list-marker steps, `And` after `Then` mapped to `THEN` effective kind. Line numbers match the source exactly.
 
 #### T1.3 Clause normalization and `clauseHash`
@@ -136,13 +136,13 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T1.4 Linter rules
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.lint`) · **LLD refs:** §6
-- **Deliverables:** `Linter`, one class per rule (TOL001–TOL011, TOL020) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
+- **Deliverables:** `Linter`, one class per rule (TOL001–TOL012, TOL020) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
 - **Acceptance:** one positive and one negative fixture per rule. TOL005/TOL006 use a `SymbolLookup` interface (stubbed in tests; real implementation arrives with T3.1).
 
 #### T1.5 Lint auto-fix (TOL001)
 - **Depends on:** T1.4 · **LLD refs:** §6
-- **Deliverables:** `LintFixer` assigning the next free ID per dominant prefix; byte-preserving rewrite.
-- **Acceptance:** after fix, file differs only in the fixed heading lines; running twice is idempotent.
+- **Deliverables:** `LintFixer` assigning the next free ID (prefix from `idPrefix`, else the dominant prefix, else the file name; LLD §6); removal of completed `renamed-from` markers (TOL012); byte-preserving rewrite.
+- **Acceptance:** after fix, file differs only in the fixed lines; running twice is idempotent; a spec with no IDs and no `idPrefix` gets a prefix derived from its file name; an underivable prefix leaves TOL001 unfixed.
 
 ### M2 — Steering, Hashing, Lock
 
@@ -175,8 +175,8 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T3.2 `testotter-junit` annotations
 - **Depends on:** T0.1 · **Modules:** `testotter-junit` · **LLD refs:** §15
-- **Deliverables:** the seven annotations; `--release 17`; no dependencies (assert in a build check).
-- **Acceptance:** compiled class version is 61; `@TestotterClause` methods carry tag `testotter`.
+- **Deliverables:** the seven annotations; `--release 17`; only `junit-jupiter-api` as `compileOnly` (assert in a build check).
+- **Acceptance:** compiled class version is 61; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.
 
 #### T3.3 Test discovery
 - **Depends on:** T3.1, T3.2 · **LLD refs:** §9.2
@@ -185,15 +185,15 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T3.4 `testHash`, support index, `LanguageAdapterContract`
 - **Depends on:** T3.3 · **LLD refs:** §9.3, §10.2 (support index), §8, §29
-- **Deliverables:** `testHash`, `indexSupport`, `supportHash`; `LanguageAdapterContract` in `testotter-tck` with the shared fixture project; the Java adapter passes it.
-- **Acceptance:** reformatting a method, changing comments or `@DisplayName` → same hash; changing a literal, an assertion or a used import → different hash. Support index includes `@TestotterDriver`/`@TestotterProbe`/`@TestotterSupport` classes and `.support` package statics.
+- **Deliverables:** `testHash`, `fixtureHash`, `indexSupport`, `supportHash`; `LanguageAdapterContract` in `testotter-tck` with the shared fixture project; the Java adapter passes it.
+- **Acceptance:** reformatting a method, changing comments or `@DisplayName` → same hash; changing a literal, an assertion or a used import → different hash. Editing a field, a lifecycle method or a helper changes `fixtureHash` and no `testHash`. Support index includes `@TestotterDriver`/`@TestotterProbe`/`@TestotterSupport` classes and `.support` package statics.
 
 ### M4 — Verifier and Baseline
 
 #### T4.1 Verifier state machine
 - **Depends on:** T2.3, T2.4, T3.4 · **Modules:** `testotter-core` (`.verify`) · **LLD refs:** §12.2
-- **Deliverables:** `Verifier.verify(VerifyInput) → VerifyResult` with per-clause and per-test states; rename following.
-- **Acceptance:** table-driven test with one fixture per state (`IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING`), plus precedence test (edited test + changed spec → `TEST_EDITED`).
+- **Deliverables:** `Verifier.verify(VerifyInput) → VerifyResult` with per-clause and per-test states; test identity and `fixtureHash` checks; rename detection (`RENAME_PENDING`).
+- **Acceptance:** table-driven test with one fixture per state (`IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING`), plus precedence test (edited test + changed spec → `TEST_EDITED`), a moved test class → `TEST_EDITED`, and an edited `@BeforeEach` → `TEST_EDITED` for every clause of the class.
 
 #### T4.2 Policies and reporting
 - **Depends on:** T4.1 · **LLD refs:** §12.3, §12.4
@@ -220,7 +220,7 @@ M0 ───────────┴→ M8 ───────────�
 #### T5.3 Cobertura writer
 - **Depends on:** T5.2 · **LLD refs:** §11.4
 - **Deliverables:** `CoberturaWriter`.
-- **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage.
+- **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage derived from `assertedThenSteps`; inserting lines above a clause does not change its conditions.
 
 #### T5.4 HTML report
 - **Depends on:** T5.2 · **LLD refs:** §11.5
@@ -268,7 +268,7 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T7.1 Plugin skeleton, source sets, configurations
 - **Depends on:** T3.2, T6.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.1, §16.2
-- **Deliverables:** `TestotterPlugin` registering `testotterSupport`, `testotterTest`, `testotterIntegrationTest`, configurations (`testotterSteering`, `testotterGenerator`, `testotterExtensions`), `testotter-junit` dependency, `testotterTest`/`testotterIntegrationTest` test tasks; `functionalTest` source set with Gradle TestKit.
+- **Deliverables:** `TestotterPlugin` registering `testotterSupport`, `testotterTest`, `testotterIntegrationTest`, configurations (`testotterSteering`, `testotterGenerator`, `testotterExtensions`), `testotter-junit` dependency, `testotterTest`/`testotterIntegrationTest` test tasks excluding tag `testotter-pending`, `testotterPendingTest` (`ignoreFailures`); `functionalTest` source set with Gradle TestKit.
 - **Acceptance:** TestKit project applies the plugin, compiles a support class and a managed test, runs `testotterTest`; configuration cache reused on second run.
 
 #### T7.2 DSL and configuration merge
@@ -288,8 +288,8 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T7.5 `testotterLock`
 - **Depends on:** T7.3 · **LLD refs:** §11.1, §12.2, §16.4
-- **Deliverables:** `testotterLock --spec <path> [--clause <id>]` calling `engine.lock`.
-- **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again.
+- **Deliverables:** `testotterLock --spec <path> [--clause <id>]` calling `engine.lock`, including rename migration (LLD §12.5).
+- **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
 
 #### T7.6 Release 0.1
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
@@ -346,11 +346,11 @@ M0 ───────────┴→ M8 ───────────�
 #### T9.6 Orchestrator and validation loop
 - **Depends on:** T9.3, T9.4, T9.5, T8.2, T6.3 · **LLD refs:** §10.5, §10.8, §28
 - **Deliverables:** orchestrator with every agent call wrapped by `PolicyEnforcer.checkAgentCall` and `AuditSink.record`.
-- **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded and no file written; budget stop; TDD mode expects red; policy denial → `denied` audit record and no agent call.
+- **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded and no file written; budget stop; TDD mode generates red only for pending clauses and adds `@TestotterPending` from the spec; removing a pending marker leads to annotation removal and relock without an agent call; policy denial → `denied` audit record and no agent call.
 
 #### T9.7 Merge, write, lock update, report
 - **Depends on:** T9.6, T2.3 · **LLD refs:** §10.6, §10.7
-- **Acceptance:** regenerating one clause leaves all other methods byte-identical; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
+- **Acceptance:** regenerating one clause leaves all other methods byte-identical; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
 #### T9.8 `GenerationService` and engine integration
 - **Depends on:** T9.7, T6.4 · **Modules:** `testotter-generate`, `testotter-engine`, `testotter-cli` · **LLD refs:** §23.9, §25.3, §27
@@ -559,3 +559,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 1.0 | 2026-12-19 | Initial plan: 45 task cards over 10 milestones, releases 0.1–0.3, distribution, metrics |
 | 2.0 | 2026-12-20 | Aligned with HLD/LLD 2.0: SPI skeleton and TCK in M0; new milestone M6 (engine, `otter.yaml`, CLI, credentials, policy, audit); Gradle plugin as an engine wrapper; context policies and guardrails as SPIs; generation isolation via `GenerationService`; sample private extension; traceability for R28–R30 |
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
+| 2.2 | 2026-12-20 | Aligned with HLD/LLD 2.2 design review fixes: `fixtureHash` and test identity (T3.4, T4.1), pending clauses and `testotterPendingTest` (T1.2, T3.2, T7.1, T9.6), rename migration (T4.1, T7.5, T9.7), TOL001 prefix derivation and TOL012 (T1.4, T1.5), step-index coverage (T5.3) |
