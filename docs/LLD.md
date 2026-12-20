@@ -1,0 +1,1057 @@
+# Testotter — Low-Level Design
+
+| Field | Value |
+|-------|-------|
+| Version | 2.1 |
+| Status | Draft |
+| Based on | HLD.md |
+| Last Updated | 2026-12-20 |
+
+---
+
+## 1. Purpose and Scope
+
+This document turns the Testotter HLD into a buildable design: modules, public interfaces, data formats, algorithms, Gradle wiring and test strategy. It is written so that a developer or a coding agent can implement Phase 1 (Java + JUnit Jupiter + Gradle) without further design decisions. Everything marked **Proposed decision** resolves an open item from the HLD and should be confirmed or changed before implementation starts.
+
+Phase 1 scope (from HLD Phasing): spec format + lint, layered steering, Java adapter, unit and integration levels, `testotter-spi` + TCK, `TestotterEngine` + `testotter.yaml` + JVM CLI, Gradle plugin as a wrapper, policy enforcer + audit sink, lock + verifier + baseline, coverage (HTML / JSON / Cobertura), guardrails, agent adapters (Bedrock, Anthropic API, Claude Code CLI), budgets. Phase 2–3 items are referenced only where Phase 1 must leave room for them.
+
+---
+
+## 2. Resolved Open Items (Proposed decisions)
+
+| # | HLD open item | Proposed decision | Rationale |
+|---|---------------|-------------------|-----------|
+| O1 | Core implementation language | **Java 21** for all modules; Gradle build scripts in Kotlin DSL. JVM CLI in Phase 1; GraalVM native-image CLI in Phase 3. | Same ecosystem as the Phase 1 target; JavaParser, PIT, JUnit Platform are Java libraries; one language for contributors and agents |
+| O2 | Clause ID scheme | Author-assigned `PREFIX-NNN` (regex `^[A-Z][A-Z0-9]{1,15}-\d{3,5}$`). `testotter lint --fix` assigns the next free number for a prefix. Renames are explicit via `<!-- testotter:renamed-from OLD-ID -->` | Human-readable IDs in reports and test names; deterministic rename handling keeps the lock history |
+| O3 | JUnit / Java baseline | User projects: **Java 17+**, **JUnit Jupiter 5.10+ or 6.x**. Generated code uses only APIs common to both. Testotter itself builds on Java 21 and compiles its user-facing artifacts (`testotter-junit`, Gradle plugin) to release 17 | Broad compatibility for adopters |
+| O4 | Guardrail rule set | Fixed set G001–G012 (§10.4); steering rules may declare additional lint counterparts using the same rule engine | Enforce the important rules deterministically |
+| O5 | Prompt template versioning | Templates are classpath resources `prompts/<name>@<n>.md`; `<name>@<n>` is recorded in provenance and is part of `inputsHash` | Template changes trigger `INPUTS_CHANGED`, making regeneration explicit |
+| O6 | Cobertura mapping | §11.4 | Standard tools render spec coverage on markdown |
+| O7 | Distribution | Apache-2.0; Maven group **`io.github.testotter`** (namespace verified through the GitHub organization [github.com/Testotter](https://github.com/Testotter); no domain needed); Gradle plugin ID **`io.github.testotter`** | Change in one place (`gradle.properties`) before first publish |
+
+---
+
+## 3. Repository Layout
+
+Monorepo, Gradle multi-project build, Kotlin DSL, version catalog.
+
+```
+testotter/
+├── settings.gradle.kts
+├── gradle/libs.versions.toml
+├── build-logic/                             # convention plugins
+│   └── src/main/kotlin/
+│       ├── testotter.java-library.gradle.kts   # toolchain 21, release 17 where needed, spotless, errorprone
+│       └── testotter.publishing.gradle.kts
+├── testotter-model/                         # pure data types, no dependencies
+├── testotter-spi/                           # ALL extension interfaces (agent, language, steering source, context policy,
+│                                            #   guardrail, policy enforcer, audit, credentials, report sink), versioned
+├── testotter-core/                          # deterministic path (parser, lint, steering, lock, verifier, coverage, reporters)
+├── testotter-engine/                        # TestotterEngine API, testotter.yaml loading, extension discovery, policy/audit plumbing
+├── testotter-cli/                           # picocli front end over testotter-engine
+├── testotter-tck/                           # compatibility kits (abstract contract tests) for every SPI
+├── testotter-lang-java/                     # Java adapter (JavaParser, test discovery, AST hashing, guardrails, JUnit launcher, PIT)
+├── testotter-agent-anthropic/
+├── testotter-agent-bedrock/
+├── testotter-agent-claude-code/
+├── testotter-agent-scripted/                # deterministic fake adapter for tests and demos
+├── testotter-generate/                      # AI path (planner, context builder, prompt renderer, orchestrator, validation loop)
+├── testotter-junit/                         # runtime annotations for user projects (no dependencies)
+├── testotter-gradle-plugin/
+├── testotter-steering/                      # steering packs (resources only), one sub-project per pack
+│   ├── junit-core/
+│   ├── assertj/
+│   ├── awaitility/
+│   └── aws-integration/
+├── examples/
+│   ├── payments-unit/                       # end-to-end sample: unit level
+│   └── payments-integration/                # end-to-end sample: drivers/probes + LocalStack
+└── docs/
+```
+
+### 3.1 Dependency rules
+
+```
+testotter-junit                     (no deps)
+testotter-model                     (no deps)
+testotter-spi           → testotter-model
+testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
+testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher (compileOnly), pitest (Phase 2)
+testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
+testotter-generate      → testotter-core, testotter-spi
+testotter-agent-*       → testotter-spi + own SDK
+testotter-cli           → testotter-engine, picocli
+testotter-gradle-plugin → testotter-engine
+testotter-tck           → testotter-spi, junit-jupiter-api, assertj
+```
+
+Enforced by ArchUnit tests (`DeterministicPathHasNoAiDependencyTest`): no class in `io.github.testotter.core..`, `io.github.testotter.engine..` or `io.github.testotter.lang..` may depend on `io.github.testotter.generate..` or `io.github.testotter.agent..`, and none may reference `java.net.http`, `software.amazon.awssdk..` or `com.anthropic..`. `testotter-engine` reaches generation only through the `GenerationService` interface in `testotter-spi`, loaded from a separate class loader (§25.3). This makes HLD decision D4 ("the build never calls an LLM") structural.
+
+### 3.2 Java packages
+
+| Module | Root package |
+|--------|--------------|
+| testotter-model | `io.github.testotter.model` |
+| testotter-spi | `io.github.testotter.spi` (`.agent`, `.lang`, `.steering`, `.context`, `.guardrail`, `.policy`, `.audit`, `.credentials`, `.report`, `.generate`) |
+| testotter-core | `io.github.testotter.core` (`.spec`, `.lint`, `.steering`, `.hash`, `.lock`, `.verify`, `.coverage`, `.report`) |
+| testotter-engine | `io.github.testotter.engine` |
+| testotter-cli | `io.github.testotter.cli` |
+| testotter-tck | `io.github.testotter.tck` |
+| testotter-lang-java | `io.github.testotter.lang.java` |
+| testotter-agent-* | `io.github.testotter.agent.<id>` |
+| testotter-generate | `io.github.testotter.generate` |
+| testotter-junit | `io.github.testotter.junit` |
+| testotter-gradle-plugin | `io.github.testotter.gradle` |
+
+---
+
+## 4. Data Model (`testotter-model`)
+
+All types are Java records, immutable, with `List.copyOf` in compact constructors.
+
+```java
+public record SourceRange(int startLine, int endLine) {}
+
+public enum Level { UNIT, INTEGRATION }
+
+public record Spec(
+    Path path,                      // repo-relative, forward slashes
+    int formatVersion,              // front matter `testotter:`
+    Level level,
+    Optional<String> subject,       // FQCN, unit level
+    Optional<String> driver,        // integration level
+    List<String> probes,
+    List<String> steering,          // extra steering rule-set IDs
+    List<String> tags,
+    Optional<String> environment,
+    List<Clause> clauses) {}
+
+public record Clause(
+    ClauseId id,
+    String title,
+    List<Step> steps,
+    Optional<ExampleTable> table,
+    List<String> implNotes,
+    Optional<ClauseId> renamedFrom,
+    SourceRange range,              // heading line .. last line of the clause
+    Map<Integer, LineRole> lineRoles) {}   // per source line: HEADING, GIVEN, WHEN, THEN, AND, TABLE_ROW, NOTE, PROSE
+
+public record ClauseId(String value) {}   // validated by regex in O2
+public record Step(StepKind kind, String text, int line) {}
+public enum StepKind { GIVEN, WHEN, THEN, AND, BUT, PROSE }
+public record ExampleTable(List<String> header, List<List<String>> rows, int firstLine) {}
+```
+
+`AND`/`BUT` inherit the role of the preceding keyword for coverage purposes (`effectiveKind`).
+
+---
+
+## 5. Spec Format (normative)
+
+### 5.1 File discovery
+- Default root `specs/`, glob `**/*.md`. Files without front matter key `testotter:` are ignored (allows README files).
+- Spec path in lock files and reports is repo-relative with `/` separators.
+
+### 5.2 Front matter (YAML, between `---` lines at file start)
+
+| Key | Type | Required | Notes |
+|-----|------|----------|-------|
+| `testotter` | int | yes | format version, currently `1` |
+| `level` | `unit` \| `integration` | yes | |
+| `subject` | string (FQCN) | unit: yes | class or interface under test |
+| `driver` | string | integration: yes | name of an `@TestotterDriver` |
+| `probes` | list<string> | no | names of `@TestotterProbe` classes |
+| `steering` | list<string> | no | rule-set IDs added for this spec |
+| `tags` | list<string> | no | used for filtering and reports |
+| `environment` | string | no | free text; CI uses it to select specs |
+| `testClass` | string (FQCN) | no | override of the generated class name |
+
+Unknown keys → lint warning `TOL010`.
+
+### 5.3 Clauses
+- A clause starts at a level-2 heading matching `^##\s+(?<id>[A-Z][A-Z0-9]{1,15}-\d{3,5})\s+(?<title>.+)$` and ends before the next level-1 or level-2 heading or EOF.
+- Level-2 headings that do not match are lint error `TOL001` (missing ID) unless they are inside a fenced code block.
+- Step lines: a line whose first word (case-insensitive) is `Given|When|Then|And|But`, optionally prefixed by a list marker (`-`, `*`, `1.`). Other non-empty lines inside a clause are `PROSE`.
+- Implementation notes: blockquote lines starting with `> impl:`; multiple allowed; each becomes one `implNotes` entry.
+- Example table: the first GFM table inside a clause. Header row = parameter names. Each data row becomes one invocation of a `@ParameterizedTest`.
+- Rename marker: HTML comment `<!-- testotter:renamed-from OLD-ID -->` anywhere inside the clause.
+
+Parsing uses `commonmark-java` with the GFM tables extension and source spans enabled (`IncludeSourceSpans.BLOCKS_AND_INLINES`) to get exact line numbers.
+
+### 5.4 Normalization for `clauseHash`
+Input: the clause's source lines excluding the heading's ID token, rename markers and blank lines.
+1. Strip list markers and leading/trailing whitespace from every line.
+2. Collapse internal whitespace runs to one space.
+3. Lowercase the step keyword only (`Given` → `given`); keep the rest case-sensitive.
+4. Tables: trim each cell, rebuild as `|a|b|` without alignment rows.
+5. Join with `\n`, UTF-8, SHA-256 → `sha256:<hex>`.
+
+Consequence: reflowing whitespace or switching `-` to `*` does not cause drift; changing a value or a word does.
+
+---
+
+## 6. Lint (`io.github.testotter.core.lint`)
+
+`Linter.lint(SpecSet) → List<LintFinding(ruleId, severity, path, line, message, Optional<Fix>)>`
+
+| Rule | Severity | Check | Auto-fix |
+|------|----------|-------|----------|
+| TOL001 | error | level-2 heading without clause ID | assign next free ID for the spec's dominant prefix |
+| TOL002 | error | duplicate clause ID in the module | — |
+| TOL003 | error | clause has no `Then` step and no table | — |
+| TOL004 | warn | vague timing words (`quickly`, `soon`, `eventually`) without a bound | — |
+| TOL005 | error | unit spec without `subject`, or subject class not found (via language adapter) | — |
+| TOL006 | error | integration spec references unknown driver/probe | — |
+| TOL007 | error | `renamed-from` points to an ID that is not in the lock | — |
+| TOL008 | warn | clause longer than 25 steps (split it) | — |
+| TOL009 | error | table header names not valid identifiers | — |
+| TOL010 | warn | unknown front matter key | — |
+| TOL011 | error | spec `steering:` references a rule-set ID that no layer defines | — |
+| TOL020 | error | `@TestotterExempt` with an empty reason, or `@TestotterPending` with an invalid `until` date | — |
+
+`--fix` writes changes in place, preserving all other bytes.
+
+---
+
+## 7. Steering (`io.github.testotter.core.steering`)
+
+### 7.1 Steering file format
+Markdown with front matter; one file = one rule set.
+
+```markdown
+---
+id: assertj
+title: AssertJ assertions
+appliesTo: [unit, integration]      # default: both
+overrides: []                       # rule IDs from earlier layers this set replaces
+rules:
+  - id: assertj.no-hamcrest
+    lint: { forbidImport: "org.hamcrest.*" }
+  - id: assertj.no-junit-asserts
+    lint: { forbidCall: "org.junit.jupiter.api.Assertions.assert*" }
+---
+Use AssertJ (`assertThat`) for all assertions. Prefer `assertThatThrownBy` for exceptions.
+Use `extracting` and `satisfies` instead of multiple getters ...
+```
+
+- The markdown body is natural-language guidance for the agent.
+- `rules[].lint` declares deterministic counterparts enforced by guardrails (§10.4). Supported Phase 1 checks: `forbidImport`, `forbidCall`, `forbidAnnotation`, `requireImport`, `maxTimeoutSeconds`.
+
+### 7.2 Layers and resolution
+Order (later wins): packs → repo `testotter/steering/` → module `<module>/testotter/steering/` → spec front matter `steering:` → clause `> impl:` notes.
+
+Algorithm:
+1. Load all rule sets of each layer; packs are resolved from the `testotterSteering` Gradle configuration (JARs containing `testotter-steering/*.md`).
+2. Start with an empty ordered map `ruleSetId → RuleSet`.
+3. For each layer in order, for each rule set: if `overrides` names a rule, remove that rule from earlier sets; insert or replace the set by `id`.
+4. Filter by `appliesTo` for the clause's level.
+5. Spec-level `steering:` IDs must exist in some layer (else lint TOL011, error); they are appended last among files.
+6. Clause `implNotes` are appended as a synthetic rule set `clause.<ID>`.
+
+`EffectiveSteering(List<RuleSet> sets, String renderedMarkdown, String hash)`; `hash` = SHA-256 over the rendered markdown plus a canonical JSON of all lint rules.
+
+---
+
+## 8. Hashing (`io.github.testotter.core.hash`)
+
+| Hash | Input | Computed by |
+|------|-------|-------------|
+| `clauseHash` | normalized clause text (§5.4) | core |
+| `steeringHash` | effective steering (§7.2) | core |
+| `subjectHash` | unit: public API signature of the subject (types, method signatures, annotations, Javadoc) as canonical text; integration: driver + probe signatures | language adapter |
+| `supportHash` | canonical text of the support index (§10.2) | language adapter |
+| `templateHash` | prompt template ID `<name>@<n>` | generate |
+| `inputsHash` | SHA-256 of `steeringHash + subjectHash + supportHash + templateId` joined with `\n` | core |
+| `testHash` | normalized AST of the test method (§9.3) | language adapter |
+
+All hashes are formatted `sha256:<64 hex>`.
+
+---
+
+## 9. Language Adapter SPI (`testotter-spi`, package `io.github.testotter.spi.lang`) and Java Adapter
+
+### 9.1 SPI
+
+```java
+public interface LanguageAdapter {
+    String id();                                             // "java"
+    SubjectModel describeSubject(Spec spec, ProjectLayout layout);     // signatures, Javadoc; no bodies by default
+    SupportIndex indexSupport(ProjectLayout layout);
+    List<DiscoveredTest> discoverTests(ProjectLayout layout); // managed + unmanaged
+    String testHash(DiscoveredTest test);
+    GeneratedFilePlan planFile(Spec spec);                   // target path + class name
+    List<GuardrailViolation> checkGuardrails(GeneratedFile file, EffectiveSteering steering, Clause clause);
+    CompileResult compile(List<GeneratedFile> files, ProjectLayout layout);
+    TestRunResult run(List<String> testIds, ProjectLayout layout);
+}
+
+public record ProjectLayout(Path projectDir, List<Path> mainSources, List<Path> supportSources,
+                            List<Path> managedTestSources, List<Path> handWrittenTestSources,
+                            List<Path> compileClasspath, List<Path> testRuntimeClasspath) {}
+
+public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
+                             Path file, SourceRange range,
+                             boolean managed,       // located in managed sources
+                             Optional<ClauseId> clause,  // from @TestotterClause
+                             Optional<String> specPath,  // from @TestotterSpec on the class
+                             Optional<String> exemptReason,
+                             Optional<Pending> pending) {}
+```
+
+Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `testotter.yaml` (§24). `checkGuardrails` returns the adapter's built-in `GuardrailRule` set (§10.4) instead of evaluating rules itself.
+
+### 9.2 Java adapter: test discovery
+- Parse every `.java` file in managed and hand-written test source sets with JavaParser (language level 21).
+- A test method = method annotated with `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` (simple or qualified name).
+- `@TestotterClause("ID")` on the method, `@TestotterSpec("path")` on the enclosing top-level class.
+- `@TestotterExempt(reason)` on class or method; empty reason → guardrail/lint error `TOL020`.
+- Nested classes: id uses `Outer$Inner#method`.
+
+### 9.3 Java adapter: `testHash`
+1. Clone the method's AST node.
+2. Remove all comments (including Javadoc) and the `@DisplayName` annotation.
+3. Print with `DefaultPrettyPrinter` (fixed config: 4 spaces, no comments).
+4. Prepend the class-level imports actually used by the method (sorted), so an import change that alters semantics is detected.
+5. SHA-256.
+
+Formatting-only edits do not change the hash; any token change does.
+
+### 9.4 Java adapter: subject model (D9)
+- Resolve the subject FQCN in main sources (JavaParser + `JavaParserTypeSolver` over main sources and `JarTypeSolver` over the compile classpath).
+- Emit canonical text: package, type declaration line, public/protected constructors, methods, and fields with their annotations and Javadoc; **method bodies replaced by `;`**.
+- `context.includeBodies = true` (opt-in per spec via front matter `contextBodies: true`) switches to full source; provenance records it.
+
+### 9.5 Java adapter: compile and run (used only by `testotter-generate`)
+- Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
+- Run: JUnit Platform `LauncherFactory` with a `URLClassLoader` over compiled output + `testotterTestRuntimeClasspath`; select by `MethodSelector`; collect results with a `TestExecutionListener` (status, duration, failure message, stack trace truncated to 40 lines).
+- Integration-level clauses are compiled but **not run** during generation unless `testotter.generate.runIntegration = true` (environment is the developer's responsibility, D8).
+
+---
+
+## 10. Generation (`testotter-generate`)
+
+### 10.1 Planner
+Input: specs, lock, discovered tests, `--clause`/`--spec` filters, `--force`.
+1. Run the verifier (§12) in-memory.
+2. Select clauses in states `MISSING_TEST`, `SPEC_CHANGED`, `INPUTS_CHANGED`, `TEST_EDITED` (only with `--force`, otherwise reported and skipped), `CLAUSE_REMOVED` (deletion only, no agent call).
+3. Group by spec file → one `GenerationUnit` per spec (one test class per spec).
+4. Order deterministically by spec path, then clause ID.
+
+### 10.2 Context Builder
+`GenerationContext(Spec spec, List<Clause> targets, EffectiveSteering steering, SubjectModel subject, SupportIndex support, Optional<String> existingClassSource, Budget budget)`
+
+Support index (Java): all classes in `src/testotterSupport/java` annotated `@TestotterSupport`, `@TestotterDriver`, `@TestotterProbe`, plus public static methods of classes in packages ending `.support`. Canonical form = same signature-only text as §9.4.
+
+Redaction and context control (R20) run as a chain of `ContextPolicy` extensions (§23.3) over every file read and every string leaving the process. The built-in `default` policy is always first:
+- regexes for AWS keys (`AKIA[0-9A-Z]{16}`), generic secrets (`(?i)(secret|password|token)\s*[:=]\s*\S+`), private key blocks;
+- `generate.redact` (config) adds user patterns;
+- `generate.contextAllowlist` (globs) limits which source files may be read at all. Default: subject file, support sources.
+
+Organization policies are appended in the order of `extensions.enabled`. A policy may also **reject** a file or the whole context (e.g. data classification); rejection stops the unit with status `blocked_by_policy`.
+
+### 10.3 Prompt and response contract
+Template `prompts/junit-unit@1.md` / `junit-integration@1.md` with sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API, support index, existing class (if any), clauses to implement, output contract.
+
+Required agent output: a single JSON object (model adapters) or a file written to a given path (CLI agents), validated against this schema:
+
+```json
+{
+  "status": "ok | ambiguous | cannot_implement",
+  "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "source": "<complete Java source of the test class>",
+  "clauses": [
+    { "id": "REFUND-003", "method": "refundRejectedAfter30Days", "assertedThenLines": [12, 13] }
+  ],
+  "questions": [ { "clause": "REFUND-004", "question": "Which error code applies when ...?" } ],
+  "notes": "optional free text"
+}
+```
+
+- The agent always returns the **whole class**; Testotter merges at method level (§10.6).
+- `assertedThenLines` maps the clause's `Then` lines to assertions; used by guardrail G009 and coverage conditions.
+
+### 10.4 Guardrails (deterministic, `GuardrailRule` SPI)
+
+G001–G012 are built-in `GuardrailRule` implementations shipped by the language adapter (`testotter-lang-java`). Extensions add further rules through the same SPI (§23.4); all rules run on every generated file and their violations are merged into one feedback list.
+
+| Rule | Check |
+|------|-------|
+| G001 | Output only touches the planned file under managed sources |
+| G002 | No `@Disabled`, `@Ignore`, `assumeTrue/assumeFalse` |
+| G003 | No empty `catch` blocks; no `catch (Throwable|Exception)` without rethrow or assertion |
+| G004 | No `Thread.sleep` |
+| G005 | Awaitility / `@Timeout` bounds ≤ `testotter.guardrails.maxTimeoutSeconds` (default 30) |
+| G006 | Every test method has ≥ 1 assertion call (AssertJ, JUnit `Assertions`, Awaitility `untilAsserted`, Mockito `verify`) |
+| G007 | Each target clause has exactly one method with `@TestotterClause(id)`; class has `@TestotterSpec(path)` |
+| G008 | No reflection on production classes (`setAccessible`, `getDeclaredField`) |
+| G009 | Every `Then`/`And-after-Then` line is listed in some `assertedThenLines` |
+| G010 | No new production-code references beyond the subject/driver/probe/support API (unknown symbol → violation) |
+| G011 | Header comment present: `// Generated by Testotter … DO NOT EDIT.` |
+| G012 | Steering lint rules (`forbidImport`, `forbidCall`, `forbidAnnotation`, `requireImport`, `maxTimeoutSeconds`) |
+
+Violations are fed back to the agent on retry as a numbered list.
+
+### 10.5 Validation loop (per GenerationUnit)
+
+```
+attempt = 1
+loop:
+  resp = agent.generate(request)                  # budget checked before call
+  if resp.status == ambiguous      → record questions; stop (no file written)
+  if resp.status == cannot_implement → record notes; stop
+  v = schema check + guardrails
+  if v.nonEmpty → feedback = v; goto retry
+  c = compile
+  if c.errors   → feedback = c.errors; goto retry
+  r = run (unit only; integration only if enabled)
+  expected: PASS, or FAIL when mode == TDD and clause is marked `pending-impl`
+  if mismatch  → feedback = r.failures; goto retry
+  accept → merge, write file, update lock
+retry:
+  attempt++; if attempt > maxAttempts (default 3) → record failure; stop
+```
+
+PIT strength (R11) is Phase 2; the loop has a no-op `StrengthCheck` hook in Phase 1.
+
+### 10.6 Merge and write
+- Parse the existing managed class and the generated class.
+- For each target clause: replace (or add) the method carrying `@TestotterClause(id)`; methods of non-target clauses are kept byte-identical.
+- Imports: union, sorted; unused imports removed.
+- Format with `google-java-format` (AOSP style off, default).
+- `CLAUSE_REMOVED`: delete the method; delete the file if no methods remain.
+- Write lock entries (§11.1) for every accepted clause with fresh `testHash` and provenance.
+
+### 10.7 Outputs of `testotterGenerate`
+- Changed files in the working tree (no git operations in Phase 1; CI-bot mode simply commits what the task produced).
+- `build/testotter/generate/report.md` + `report.json`: per clause → accepted / ambiguous (with questions) / failed (with last feedback) / skipped; tokens and cost.
+- Exit: success even when some clauses are ambiguous or failed; `--strict` makes them fail the task.
+
+### 10.8 Budget (R19)
+`Budget(maxCostUsd, maxTokens, maxClauses)`; adapters report `Usage(inputTokens, outputTokens, costUsd)` per call using a price table in `testotter-agent-*` resources (overridable). Before each call the orchestrator estimates `inputTokens ≈ chars/3.5`; if the estimate would exceed the remaining budget, it stops and reports.
+
+---
+
+## 11. Persistent Files
+
+### 11.1 Lock file — `testotter/locks/<spec path>.lock.json`
+One file per spec, keys sorted, 2-space indent, trailing newline.
+
+```json
+{
+  "testotterLock": 1,
+  "spec": "specs/payment/refund.md",
+  "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "clauses": {
+    "REFUND-003": {
+      "clauseHash": "sha256:…",
+      "inputsHash": "sha256:…",
+      "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
+      "testHash": "sha256:…",
+      "assertedThenLines": [12, 13],
+      "provenance": {
+        "agent": "anthropic",
+        "model": "…",
+        "templateId": "junit-unit@1",
+        "steeringHash": "sha256:…",
+        "subjectHash": "sha256:…",
+        "supportHash": "sha256:…",
+        "contextBodies": false,
+        "generatedAt": "2026-12-19T10:40:00Z",
+        "testotterVersion": "0.2.0"
+      },
+      "review": null
+    }
+  }
+}
+```
+
+`review` (Phase 2): `{ "verdict": "consistent|inconsistent|unsure", "clauseHash": "…", "testHash": "…", "reason": "…" }` — valid only while both hashes match.
+
+### 11.2 Baseline — `testotter/baseline.json`
+
+```json
+{ "testotterBaseline": 1, "createdAt": "2026-12-19T10:00:00Z", "tests": ["com.acme.LegacyTest#foo", "…"] }
+```
+
+### 11.3 Coverage JSON — `build/testotter/coverage/coverage.json`
+
+```json
+{
+  "testotterCoverage": 1,
+  "summary": { "clauses": 42, "L0": 2, "L1": 3, "L2": 30, "L3": 7, "strongRatio": 0.17, "passingRatio": 0.88 },
+  "specs": [ {
+    "path": "specs/payment/refund.md",
+    "clauses": [ { "id": "REFUND-003", "level": "L2", "state": "IN_SYNC", "test": "…", "result": "PASSED",
+                   "lines": { "40": "HEADING", "41": "GIVEN", "43": "THEN" } } ]
+  } ]
+}
+```
+
+### 11.4 Cobertura mapping (O6)
+`build/testotter/coverage/cobertura.xml`, DTD `coverage-04`:
+- `<sources><source>` = project directory.
+- One `<package name="specs.payment">` per spec directory; one `<class name="refund" filename="specs/payment/refund.md">` per spec.
+- `<line number="N" hits="H" branch="B">` for each clause line with role ≠ PROSE:
+  - `hits` = 1 if the clause is L2 or L3, else 0.
+  - `Then` lines: `branch="true"` and `condition-coverage="100% (1/1)"` if the line is in `assertedThenLines` and the clause passed, else `0% (0/1)`.
+- Line-rate / branch-rate computed from the above. Prose lines are omitted (neither covered nor uncovered).
+
+### 11.5 HTML report
+`build/testotter/coverage/html/index.html`: single self-contained page per spec (inline CSS), rendered markdown with a left gutter coloured by line hit, clause badges (state + level), link to test source path. Generated with a small template engine (JTE or plain StringBuilder; no JS required).
+
+---
+
+## 12. Verifier (`io.github.testotter.core.verify`)
+
+### 12.1 Inputs
+Specs, locks, baseline, discovered tests (from language adapter), current `inputsHash` per clause, configuration.
+
+### 12.2 Algorithm
+
+```
+for each spec S, for each clause C in S:
+    L = lock[S].clauses[C.id] (follow renamed-from if present)
+    T = managed test with @TestotterClause(C.id) and @TestotterSpec(S.path)
+    if T is missing:
+        state = PENDING if pending-enabled and C marked pending else MISSING_TEST
+    elif L is missing:                         state = TEST_EDITED   # managed test never generated by Testotter
+    elif hash(T) != L.testHash:                state = TEST_EDITED
+    elif C.clauseHash != L.clauseHash:         state = SPEC_CHANGED
+    elif inputsHash(C) != L.inputsHash:        state = INPUTS_CHANGED
+    else:                                      state = IN_SYNC
+
+for each managed test T without a matching clause:   state = CLAUSE_REMOVED
+for each hand-written test H:
+    if exempt(H):                state = EXEMPT
+    elif H in baseline:          state = ORPHAN_BASELINE
+    elif excluded by glob:       state = EXEMPT
+    else:                        state = ORPHAN_NEW
+for each baseline entry no longer present: report "baseline can shrink" (info)
+```
+
+Precedence note: `TEST_EDITED` wins over `SPEC_CHANGED` so a human edit is never silently overwritten by regeneration.
+
+### 12.3 Policies (defaults)
+
+| State | Default |
+|-------|---------|
+| IN_SYNC, EXEMPT, ORPHAN_BASELINE | pass (ORPHAN_BASELINE = warning) |
+| INPUTS_CHANGED | warn |
+| MISSING_TEST, SPEC_CHANGED, TEST_EDITED, CLAUSE_REMOVED, ORPHAN_NEW | fail |
+| PENDING | pass until `until` date, then fail; only if `verify.pending.enabled` |
+
+### 12.4 Output
+- Console: grouped by state, each line with the fix (format in HLD).
+- `build/testotter/verify/verify.json` (machine-readable, consumed by coverage).
+- Exit: Gradle task fails with `TestotterVerificationException` listing counts per failing state.
+
+---
+
+## 13. Coverage Engine (`io.github.testotter.core.coverage`)
+
+Level per clause:
+- **L0** — no managed test (`MISSING_TEST`, `PENDING`).
+- **L1** — managed test exists, state ≠ IN_SYNC, or test not run / failed / skipped.
+- **L2** — state ∈ {IN_SYNC, INPUTS_CHANGED} and test PASSED in the JUnit XML of this build.
+- **L3** — L2 and strength verified (Phase 2: PIT for unit; assertion lint for integration). In Phase 1, integration clauses reach L3 when G006 and G009 pass on the current source; unit clauses stop at L2.
+
+Test results: parse all `build/test-results/<testotterTest|testotterIntegrationTest>/*.xml` (JUnit XML). Map `testcase@classname` + `@name` to test IDs; parameterized invocations aggregate (all must pass).
+
+Thresholds: `coverage.minPassing` and `coverage.minStrong` (ratios); task fails below them.
+
+---
+
+## 14. Agent SPI (`testotter-spi`, package `io.github.testotter.spi.agent`)
+
+```java
+public interface AgentAdapter extends AutoCloseable {
+    String id();                                       // "anthropic", "bedrock", "claude-code", "scripted"
+    AgentKind kind();                                  // MODEL or CLI_AGENT
+    AgentResponse generate(AgentRequest request) throws AgentException;
+}
+
+public record AgentRequest(String systemPrompt, String userPrompt, Path workDir,
+                           Path expectedOutputFile, int maxOutputTokens, Duration timeout,
+                           Map<String, String> metadata) {}
+
+public record AgentResponse(String rawText, Optional<Path> outputFile, Usage usage, String modelId) {}
+public record Usage(long inputTokens, long outputTokens, BigDecimal costUsd) {}
+
+public interface AgentAdapterFactory extends TestotterExtension {   // ServiceLoader, see §24
+    AgentAdapter create(Map<String, String> settings, CredentialProvider credentials);
+}
+```
+
+Adapters never read environment variables or credential files directly; they ask the `CredentialProvider` chain (§23.7). Every `generate` call is wrapped by the engine: `PolicyEnforcer.checkAgentCall` before, `AuditSink.record` after (§28).
+
+### 14.1 Adapters (Phase 1)
+
+| Adapter | Transport | Settings | Notes |
+|---------|-----------|----------|-------|
+| `anthropic` | `java.net.http` → Messages API | `model`, `credential` (default `anthropic.apiKey`), `baseUrl`, `maxTokens` | temperature 0; JSON extracted from the first fenced/raw JSON object |
+| `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model`, `region`, `credential` (default `aws.default`) | AWS credentials obtained through the provider chain; temperature 0 |
+| `claude-code` | process: Claude Code CLI in non-interactive print mode | `command` (default `claude`), `extraArgs`, `allowedTools` | runs in a temp copy of the module (`workDir`); prompt instructs it to write the class to `expectedOutputFile`; Testotter reads only that file. Exact CLI flags are pinned in the adapter and covered by a contract test |
+| `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples |
+
+Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts.
+
+### 14.2 Contract tests
+`testotter-tck` ships `AgentAdapterContract` (JUnit abstract test, §29): given a fixed request, adapter returns a response with non-null usage, honours timeout, and closes resources. Real-provider runs are tagged `@Tag("live")` and excluded from CI by default.
+
+---
+
+## 15. `testotter-junit` (runtime annotations)
+
+```java
+@Retention(RUNTIME) @Target(TYPE)   public @interface TestotterSpec    { String value(); }
+@Retention(RUNTIME) @Target(METHOD) public @interface TestotterClause  { String value(); }
+@Retention(RUNTIME) @Target(TYPE)   public @interface TestotterDriver  { String value(); }
+@Retention(RUNTIME) @Target(TYPE)   public @interface TestotterProbe   { String value(); }
+@Retention(RUNTIME) @Target(TYPE)   public @interface TestotterSupport { }
+@Retention(RUNTIME) @Target({TYPE, METHOD}) public @interface TestotterExempt  { String reason(); }
+@Retention(RUNTIME) @Target(METHOD) public @interface TestotterPending { String ticket(); String until(); } // ISO date
+```
+
+No dependencies; compiled with `--release 17`. `@TestotterClause` also adds a JUnit tag via meta-annotation `@Tag("testotter")` so users can filter.
+
+---
+
+## 16. Gradle Plugin (`testotter-gradle-plugin`)
+
+### 16.1 Plugin ID and application
+`plugins { id("io.github.testotter") version "x.y.z" }`. Requires Gradle 8.10+ and the `java` plugin. Configuration-cache and build-cache compatible.
+
+The plugin is a **thin wrapper over `TestotterEngine`** (§25): it reads `testotter.yaml` if present, applies DSL overrides (DSL wins per property), builds a `TestotterConfig`, and every task calls one engine operation. No Testotter logic lives in the plugin beyond Gradle wiring.
+
+### 16.2 Source sets and configurations
+
+| Source set | Directory | Extends | Notes |
+|------------|-----------|---------|-------|
+| `testotterSupport` | `src/testotterSupport/java` | `main` output on classpath | developer-owned |
+| `testotterTest` | `src/testotterTest/java` | `testotterSupport` + `main` | managed, unit |
+| `testotterIntegrationTest` | `src/testotterIntegrationTest/java` | `testotterSupport` + `main` | managed, integration |
+
+Configurations:
+- `testotterSupportImplementation`, `testotterTestImplementation`, `testotterIntegrationTestImplementation` (standard).
+- `testotterSteering` — steering pack JARs.
+- `testotterGenerator` — resolvable, contains `testotter-generate` and the selected agent adapters; populated by the plugin from the configuration; **only resolved by AI tasks**.
+- `testotterExtensions` — resolvable, organization extension JARs (policy, audit, credentials, context policies, guardrails, steering sources, report sinks). Extensions that only affect generation (agent adapters, context policies) are also added to `testotterGenerator`; deterministic extensions (report sinks, steering sources, policy) are loaded by the engine directly.
+
+The plugin adds `io.github.testotter:testotter-junit` to the three implementation configurations and JUnit Jupiter BOM if absent.
+
+### 16.3 Extension DSL
+
+```kotlin
+testotter {
+    specs.from("specs")                         // ConfigurableFileCollection
+    language = "java"
+    steering {
+        packs.add("io.github.testotter.steering:junit-core:1.0.0")
+        dirs.from("testotter/steering")
+    }
+    agent {
+        generate { adapter = "anthropic"; settings.put("model", "…") }
+        review   { adapter = "claude-code" }           // Phase 2
+        budget   { maxCostUsd = 5.0; maxClauses = 200 }
+        maxAttempts = 3
+    }
+    generate {
+        contextAllowlist.add("src/main/java/**")
+        redact.add("(?i)internal-token-[a-z0-9]+")
+        runIntegration = false
+    }
+    verify {
+        inputsChanged = Policy.WARN
+        orphans { baseline = file("testotter/baseline.json"); failOnNew = true; exclude.add("**/arch/**") }
+        pending { enabled = false }
+    }
+    coverage { minPassing = 0.0; minStrong = 0.0; cobertura = true; html = true }
+    extensions { enabled.addAll("my-org-policy", "my-org-audit") }
+    configFile = file("testotter.yaml")             // default; DSL values override file values
+}
+```
+
+All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection`). The DSL mirrors the `testotter.yaml` schema (§26) one to one.
+
+### 16.4 Tasks
+
+| Task | Type | Inputs | Outputs | Wiring |
+|------|------|--------|---------|--------|
+| `testotterLint` | `TestotterLintTask` (cacheable) | specs, steering | `build/testotter/lint/lint.json` | `check` depends on it |
+| `testotterVerify` | `TestotterVerifyTask` (cacheable) | specs, locks, baseline, steering, managed + hand-written test sources, support + main sources | `build/testotter/verify/verify.json` | `check` depends on it |
+| `testotterTest` | `Test` | `testotterTest` source set | JUnit XML | `check` depends on it |
+| `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set | JUnit XML | not wired to `check` |
+| `testotterCoverage` | `TestotterCoverageTask` | verify.json, JUnit XML | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
+| `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
+| `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI) |
+| `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
+| `testotterImpact` | `TestotterImpactTask` | same as verify | report | manual (Phase 2 full; Phase 1 lists INPUTS_CHANGED by cause) |
+
+### 16.5 Isolation
+AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
+
+---
+
+## 17. Error Handling
+
+| Situation | Behaviour |
+|-----------|-----------|
+| Malformed spec (YAML / markdown) | lint error with file:line; verify treats the spec as unparseable → fail |
+| Lock file schema mismatch | fail with message to run `testotterGenerate --relock` (Phase 2) or delete the lock |
+| Agent transport failure | retried (§14.1); after retries the clause is `failed` in the generate report |
+| Budget exhausted | remaining clauses `skipped: budget`; task succeeds unless `--strict` |
+| JavaParser failure on a test file | verify fails for that file with the parser message |
+| Missing JUnit XML | coverage treats tests as not run (L1) and warns |
+
+All Testotter exceptions extend `TestotterException(code, message, hint)`; codes `TOE-xxx` are documented in `docs/errors.md`.
+
+---
+
+## 18. Security
+
+- Credentials only through `CredentialProvider` (§23.7); built-in providers read environment variables and the AWS credential chain. Configuration holds credential **names**, never values.
+- `PolicyEnforcer` and `AuditSink` (§28) let an organization restrict and record every agent call without changing the core.
+- Redaction and context allowlist (§10.2) before any agent call; the full prompt is written to `build/testotter/generate/prompts/` only when `--debug-prompts` is set.
+- `claude-code` adapter runs in a temporary copy of the module with only allowlisted files present.
+- The verifier and coverage tasks have no network code (ArchUnit-enforced).
+
+---
+
+## 19. Observability
+
+- Gradle log levels: lifecycle summary, info per clause, debug per agent call.
+- `build/testotter/generate/report.json` includes timing per phase (context, agent, compile, run), tokens, cost.
+- Coverage JSON is the integration point for dashboards and the SpecGate join (Phase 3).
+
+---
+
+## 20. Testing Strategy for Testotter Itself
+
+| Layer | Approach |
+|-------|----------|
+| Model, parser, lint, steering, hashing | Plain JUnit 5 + AssertJ; golden files under `src/test/resources/golden/` |
+| Java adapter | Fixture source trees; hash stability tests (reformatting must not change `testHash`; token change must) |
+| Verifier | Table-driven tests: one fixture project per state |
+| Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
+| Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
+| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*`; configuration cache enabled in tests |
+| Architecture | ArchUnit rules (§3.1) |
+| SPIs | Every built-in extension (agent adapters, Java adapter, default context policy, built-in guardrails, default audit/report sinks, env/AWS credential providers) runs its TCK (§29) |
+| Engine and CLI | Engine API tests with fixture projects; CLI tests comparing output and exit codes with the Gradle tasks on the same fixtures |
+| Live adapters | `@Tag("live")`, manual or nightly with secrets |
+| End-to-end | `examples/payments-unit` built in CI with the `scripted` adapter |
+
+Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
+
+---
+
+## 21. Technology Stack
+
+| Concern | Choice |
+|---------|--------|
+| Language / runtime | Java 21 (user-facing artifacts `--release 17`) |
+| Build | Gradle 8.10+, Kotlin DSL, version catalog, convention plugins |
+| Markdown | commonmark-java + GFM tables + front-matter (YAML via snakeyaml-engine) |
+| JSON | Jackson (sorted keys for lock files) |
+| Java parsing | JavaParser + symbol solver |
+| Formatting | google-java-format |
+| Test execution | JUnit Platform Launcher |
+| Mutation (Phase 2) | PIT |
+| AWS | AWS SDK for Java v2 (Bedrock Runtime) |
+| HTTP | `java.net.http.HttpClient` |
+| CLI | picocli; distributed as a zip/tar with `bin/testotter` launcher and `lib/` + `lib/generate/` |
+| Quality | Spotless, Error Prone, ArchUnit |
+| CI | GitHub Actions |
+
+---
+
+## 22. Key Design Decisions (LLD level)
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Unit of generation | one class per spec, one method per clause | Stable files, minimal churn, simple merge |
+| Agent output | whole class, Testotter merges per method | Agents are better at whole files; merge keeps untouched clauses byte-identical |
+| Compile/run during generation | in-process (javax.tools + JUnit Launcher) | No recursive Gradle builds; fast feedback loop |
+| Lock granularity | one file per spec | Fewer merge conflicts |
+| Hash precedence | TEST_EDITED over SPEC_CHANGED | Never overwrite human edits silently |
+| AI isolation | separate configuration + Worker classloader + ArchUnit | D4 enforced structurally |
+| First release | verify-only (no AI) | Delivers value early; generation builds on a proven gate |
+| SPI packaging | one `testotter-spi` artifact, strict semver, TCK per SPI | One compatibility promise for all extensions |
+| Front ends | `TestotterEngine` + `testotter.yaml`; CLI and plugins are wrappers | Build-tool independence (R29) |
+| Extension enablement | discovered on the classpath **and** listed in `extensions.enabled` | Nothing runs just because a JAR is present |
+| Policy | enforced in the engine at config resolution and per agent call; no core override flag | R30, D12 |
+
+---
+
+## 23. Extension SPIs
+
+All interfaces live in `testotter-spi`. Every extension implements `TestotterExtension`:
+
+```java
+public interface TestotterExtension {
+    String id();                         // unique, kebab-case, e.g. "my-org-policy"
+    String spiRange();                   // semver range of testotter-spi it supports, e.g. "[1.0,2.0)"
+    default int order() { return 0; }    // lower runs first within the same SPI
+    default void init(ExtensionContext ctx) {}   // settings from testotter.yaml extensions.<id>.settings
+}
+```
+
+### 23.1 `AgentAdapterFactory` — §14 (unchanged contract, now a `TestotterExtension`)
+
+### 23.2 `LanguageAdapter` — §9
+
+### 23.3 `ContextPolicy`
+
+```java
+public interface ContextPolicy extends TestotterExtension {
+    FileDecision admitFile(Path repoRelativePath, ContextPurpose purpose);   // ALLOW | DENY(reason)
+    String transform(String content, ContentOrigin origin);                  // redaction; must be idempotent
+    ContextDecision review(GenerationContextView context);                   // ALLOW | BLOCK(reason)
+}
+```
+
+Chain semantics: files must be admitted by **all** policies; `transform` is applied in order; any `BLOCK` stops the unit. The built-in `default` policy (§10.2) is always first and cannot be disabled. Redaction counts are reported to the audit record.
+
+### 23.4 `GuardrailRule`
+
+```java
+public interface GuardrailRule extends TestotterExtension {
+    String ruleId();                                   // "G001" … built-in; "X-<org>-NNN" for extensions
+    Set<Level> appliesTo();
+    List<GuardrailViolation> check(GeneratedFileView file, ClauseView clause, EffectiveSteeringView steering);
+}
+```
+
+Rules must be deterministic and side-effect free (TCK verifies repeated calls give equal results).
+
+### 23.5 `SteeringSource`
+
+```java
+public interface SteeringSource extends TestotterExtension {
+    SteeringLayer layer();                             // PACK (default) | REPO | MODULE
+    List<RuleSetDocument> load(SteeringSourceContext ctx);   // markdown + front matter, as in §7.1
+}
+```
+
+Built-in sources: JAR packs (`testotter-steering/*.md` resources) and directories. A private registry is a custom source. Loaded documents enter resolution (§7.2) at their declared layer, ordered by `order()`.
+
+### 23.6 `ReportSink`
+
+```java
+public interface ReportSink extends TestotterExtension {
+    Set<ReportKind> accepts();                         // LINT, VERIFY, COVERAGE, GENERATE
+    void publish(ReportKind kind, ReportDocument doc); // doc = the same JSON as written to build/testotter/...
+}
+```
+
+Failures in a sink are logged and do **not** change the outcome of verify/coverage (reporting must not become a second gate). Built-in sinks: file writers for JSON, Cobertura and HTML.
+
+### 23.7 `CredentialProvider`
+
+```java
+public interface CredentialProvider extends TestotterExtension {
+    Optional<Credential> resolve(String name);         // e.g. "anthropic.apiKey", "aws.default"
+}
+```
+
+Chain: providers are asked in `order()`; first non-empty wins. Built-ins: `env` (maps `anthropic.apiKey` → `ANTHROPIC_API_KEY`, configurable), `aws` (default AWS credential chain). `Credential` values are never logged, never part of hashes and never written to audit records.
+
+### 23.8 `PolicyEnforcer` and `AuditSink` — §28
+
+### 23.9 `GenerationService` (internal boundary, not for third parties)
+
+```java
+public interface GenerationService {                   // implemented by testotter-generate
+    GenerateResult generate(GenerateRequest request, GenerationEnvironment env);
+}
+```
+
+The engine only knows this interface; the implementation is loaded from the isolated generation class path (§25.3).
+
+---
+
+## 24. Extension Discovery, Enablement and Versioning
+
+1. **Discovery:** `ServiceLoader` over the extension class path (CLI: `lib/` and `--extensions-dir`; Gradle: `testotterExtensions` / `testotterGenerator`).
+2. **Enablement:** built-in extensions are enabled by default; any other extension runs only if its `id` is listed in `extensions.enabled`. An enabled ID that is not found → configuration error.
+3. **Compatibility:** the engine compares each extension's `spiRange()` with its own `testotter-spi` version; incompatible → configuration error naming the extension and both versions.
+4. **Settings:** `extensions.<id>.settings` (map) is passed to `init`.
+5. **Disabling built-ins:** `extensions.disabled` may switch off built-in agent adapters and sinks (e.g. a private distribution removing `anthropic`). The built-in `default` context policy and built-in guardrails cannot be disabled.
+6. **Versioning policy:** `testotter-spi` follows strict semver from 1.0. Additions are minor (default methods only); removals or signature changes are major and are preceded by one minor release with `@Deprecated(forRemoval = true)`.
+
+---
+
+## 25. Engine API (`testotter-engine`)
+
+### 25.1 Interface
+
+```java
+public final class TestotterEngine implements AutoCloseable {
+    public static TestotterEngine create(TestotterConfig config, EngineEnvironment env);   // env: project dir, layout, extension class loaders, clock, logger
+
+    public LintResult        lint(LintOptions options);
+    public VerifyResult      verify(VerifyOptions options);
+    public CoverageResult    coverage(CoverageOptions options);
+    public BaselineResult    baseline(BaselineOptions options);
+    public LockResult        lock(LockOptions options);                 // manual lock (0.1 workflow)
+    public GenerateResult    generate(GenerateOptions options);         // requires env.generationService()
+    public ImpactResult      impact(ImpactOptions options);
+    public EffectiveConfig   effectiveConfig();
+}
+```
+
+Results are immutable records with a `boolean failed()` and the same JSON documents that are written to `build/testotter/...`. Front ends decide how to fail (Gradle exception, CLI exit code).
+
+### 25.2 Engine responsibilities
+- Load and validate configuration (§26); discover and initialise extensions (§24).
+- Build `ProjectLayout` from the environment (front ends supply source directories and class paths).
+- Run operations from `testotter-core`; route results through `ReportSink`s.
+- Wrap every agent call with policy and audit (§28).
+
+### 25.3 Generation isolation
+- `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI).
+- Deterministic operations never touch that class loader. An ArchUnit rule forbids `testotter-engine` from referencing `io.github.testotter.generate..` classes.
+
+---
+
+## 26. Configuration (`testotter.yaml`)
+
+### 26.1 Schema (format version 1)
+
+```yaml
+testotter: 1                          # required
+specs: [specs]                    # roots; default [specs]
+language: java
+layout:                           # optional; front ends usually supply this
+  mainSources: [src/main/java]
+  supportSources: [src/testotterSupport/java]
+  managedTests: { unit: src/testotterTest/java, integration: src/testotterIntegrationTest/java }
+  handWrittenTests: [src/test/java]
+steering:
+  packs: []                       # artifact coordinates (Gradle) or JAR paths (CLI)
+  dirs: [testotter/steering]
+agent:
+  generate: { adapter: anthropic, settings: { model: "…" } }
+  review:   { adapter: claude-code }
+  budget:   { maxCostUsd: 5, maxTokens: 2000000, maxClauses: 200 }
+  maxAttempts: 3
+generate:
+  contextAllowlist: ["src/main/java/**"]
+  redact: []
+  runIntegration: false
+  maxTimeoutSeconds: 30
+verify:
+  inputsChanged: warn             # warn | fail
+  orphans: { baseline: testotter/baseline.json, failOnNew: true, exclude: [] }
+  pending: { enabled: false }
+coverage: { minPassing: 0.0, minStrong: 0.0, cobertura: true, html: true }
+extensions:
+  enabled: []
+  disabled: []
+  <extension-id>: { settings: {} }
+```
+
+### 26.2 Resolution order
+1. Built-in defaults.
+2. `testotter.yaml` at the project root (or `--config` / `configFile`).
+3. Front-end overrides (Gradle DSL, CLI options).
+4. `PolicyEnforcer.checkConfig` on the effective result (§28) — may reject, never silently change.
+
+`testotter config` (CLI) and `testotterConfig` (Gradle) print the effective configuration with the source of each value.
+
+---
+
+## 27. CLI (`testotter-cli`)
+
+| Command | Engine operation | Exit codes |
+|---------|------------------|------------|
+| `testotter lint [--fix]` | lint | 0 ok · 1 findings with errors · 2 configuration error |
+| `testotter verify` | verify | 0 ok · 1 failing states · 2 configuration error |
+| `testotter coverage --results <dir>…` | coverage | 0 ok · 1 below threshold · 2 configuration error |
+| `testotter baseline` | baseline | 0 · 2 |
+| `testotter lock --spec <path> [--clause <id>]` | lock | 0 · 1 · 2 |
+| `testotter generate [--spec] [--clause] [--force] [--tdd] [--strict] [--dry-run]` | generate | 0 ok · 1 strict failures · 2 configuration error · 3 blocked by policy |
+| `testotter impact` | impact | 0 · 2 |
+| `testotter config` | effectiveConfig | 0 · 2 |
+
+Common options: `--project-dir`, `--config`, `--extensions-dir`, `--classpath` (compile class path for subject/support resolution), `--format text|json`.
+
+Distribution layout:
+
+```
+testotter-<version>/
+├── bin/testotter, bin/testotter.bat
+├── lib/              # engine + deterministic dependencies
+└── lib/generate/     # testotter-generate + reference agent adapters (loaded only by `testotter generate`)
+```
+
+Integrations with other build systems call the CLI (or embed `testotter-engine`) and pass layout and class paths explicitly.
+
+---
+
+## 28. Policy and Audit
+
+### 28.1 `PolicyEnforcer`
+
+```java
+public interface PolicyEnforcer extends TestotterExtension {
+    PolicyDecision checkConfig(EffectiveConfigView config);             // ALLOW | DENY(reason)
+    PolicyDecision checkAgentCall(AgentCallView call);                  // adapter id, model, settings, context file list, size
+}
+```
+
+- Enforcement points: after configuration resolution (all operations) and immediately before every agent call.
+- All enabled enforcers must allow; the first denial stops the operation (`TOE-401 PolicyDenied`, CLI exit 3) and is written to the audit log.
+- The core ships no enforcer that allows overrides; a denial can only be resolved by changing configuration or the policy extension.
+
+### 28.2 `AuditSink`
+
+```java
+public interface AuditSink extends TestotterExtension {
+    void record(AuditRecord record);
+}
+
+public record AuditRecord(
+    Instant timestamp, String testotterVersion, String operation,      // generate | review | import
+    String user,                                                    // from EngineEnvironment (OS user or CI identity)
+    String projectId, List<String> clauseIds,
+    String adapterId, String modelId,
+    List<String> contextFiles, int redactions,
+    long inputTokens, long outputTokens, BigDecimal costUsd,
+    String outcome,                                                 // accepted | retry | ambiguous | failed | denied
+    Optional<String> denialReason) {}
+```
+
+- Prompt and response bodies are **not** in the record (they may contain code); a sink that needs them must be explicitly configured with `includeBodies: true` and is subject to the same context policies.
+- Built-in `file` sink: JSON lines at `build/testotter/audit/audit.jsonl`, enabled by default.
+- Sink failures: by default logged; `extensions.<id>.settings.required: true` makes a failing sink stop the operation (for environments where unaudited calls are not acceptable).
+
+---
+
+## 29. Compatibility Kit (`testotter-tck`)
+
+One abstract JUnit 5 test class per SPI; an extension project extends it and provides a factory.
+
+| Contract | Checks |
+|----------|--------|
+| `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials |
+| `LanguageAdapterContract` | discovery on the shared fixture project; hash stability; guardrail rules deterministic |
+| `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
+| `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
+| `SteeringSourceContract` | documents parse with the core parser; IDs unique |
+| `ReportSinkContract` | accepts every declared kind; exceptions do not escape `publish` when `required` is false |
+| `CredentialProviderContract` | unknown names return empty; values not present in `toString()` |
+| `PolicyEnforcerContract` | decisions are pure functions of input; denial carries a reason |
+| `AuditSinkContract` | records are written in order; no prompt bodies unless configured |
+
+`testotter-tck` versions match `testotter-spi`. An extension is **compatible** with a core release when its TCK run against that release's `testotter-tck` passes; private distributions run the TCK on every core upgrade before rollout.
+
+---
+
+## 30. Revision History
+
+| Version | Date | Summary |
+|---------|------|---------|
+| 1.0 | 2026-12-19 | Initial low-level design: modules, data model, spec format, lint, steering, hashing, Java adapter, generation, persistent files, verifier, coverage, agent SPI, Gradle plugin; proposed decisions O1–O7 |
+| 2.0 | 2026-12-19 | `otter-lang-spi` and `otter-agent-spi` merged into `otter-spi`; new `otter-engine`, `otter-cli`, `otter-tck`; extension SPIs, discovery and versioning (§23–§24); engine API and `otter.yaml` (§25–§26); CLI (§27); policy and audit (§28); TCK (§29); redaction, guardrails, credentials and Gradle plugin rewired through SPIs and engine |
+| 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |

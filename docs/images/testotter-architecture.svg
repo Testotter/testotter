@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200" font-family="Inter, Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<radialGradient id="bg" cx="50%" cy="35%" r="80%"><stop offset="0" stop-color="#151b45"/><stop offset="1" stop-color="#0a0e26"/></radialGradient>
+<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="glowStrong" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c3cbf5"/></marker>
+<linearGradient id="wave" x1="0" x2="1"><stop offset="0" stop-color="#f59e0b" stop-opacity="0"/><stop offset="0.5" stop-color="#f59e0b" stop-opacity="0.55"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0.05"/></linearGradient>
+</defs>
+<rect width="1920" height="1200" fill="url(#bg)"/>
+<text x="40" y="66" font-size="44" font-weight="800"><tspan fill="#f59e0b">Testotter</tspan><tspan fill="#f3f4f6" dx="14">spec-driven test generation</tspan></text>
+<text x="40" y="100" font-size="17" fill="#aab0c8">HLD 2.1 · Phase 1: Java + JUnit Jupiter + Gradle · the generation path uses an LLM, the verification path is deterministic and offline</text>
+<rect x="1660" y="38" width="220" height="40" rx="9" fill="#f59e0b" fill-opacity="0.08" stroke="#f59e0b" stroke-width="2"/>
+<text x="1770" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#fbbf24">Draft · HLD 2.1</text>
+<rect x="260" y="160" width="350" height="870" rx="20" fill="#a855f7" fill-opacity="0.035" stroke="#a855f7" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="280" y="190" font-size="14.5" font-weight="600" fill="#a855f7">Repository · authored and committed</text>
+<rect x="650" y="160" width="850" height="530" rx="20" fill="#f43f5e" fill-opacity="0.035" stroke="#f43f5e" stroke-opacity="0.85" stroke-width="2"/>
+<text x="670" y="190" font-size="14.5" font-weight="600" fill="#f43f5e">Generation path · AI · testotterGenerate / testotterImport / testotterAdopt · dev machine or CI bot</text>
+<rect x="650" y="720" width="850" height="310" rx="20" fill="#06b6d4" fill-opacity="0.035" stroke="#06b6d4" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="670" y="750" font-size="14.5" font-weight="600" fill="#06b6d4">Verification path · deterministic · offline</text>
+<text x="1480" y="750" text-anchor="end" font-size="12.5" fill="#aab0c8">runs in every build: ./gradlew check</text>
+<rect x="1540" y="160" width="340" height="530" rx="20" fill="#22c55e" fill-opacity="0.035" stroke="#22c55e" stroke-opacity="0.85" stroke-width="2"/>
+<text x="1560" y="190" font-size="14.5" font-weight="600" fill="#22c55e">Agent SPI · pluggable (R7)</text>
+<rect x="1540" y="720" width="340" height="310" rx="20" fill="#38bdf8" fill-opacity="0.035" stroke="#38bdf8" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="1560" y="750" font-size="14.5" font-weight="600" fill="#38bdf8">Outside the build</text>
+<rect x="40" y="235" width="180" height="110" rx="14" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="40" y="235" width="180" height="110" rx="14" fill="#141a3d"/>
+<rect x="40" y="235" width="180" height="110" rx="14" fill="#60a5fa" fill-opacity="0.09" stroke="#60a5fa" stroke-width="2"/>
+<g transform="translate(115.7,250.7) scale(1.1)" fill="none" stroke="#60a5fa" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="8" r="5"/><path d="M3 24 C3 16 23 16 23 24"/></g>
+<text x="130.0" y="306.0" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Spec author</text>
+<text x="130.0" y="326.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">engineer · PO · QA</text>
+<rect x="40" y="535" width="180" height="110" rx="14" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="40" y="535" width="180" height="110" rx="14" fill="#141a3d"/>
+<rect x="40" y="535" width="180" height="110" rx="14" fill="#60a5fa" fill-opacity="0.09" stroke="#60a5fa" stroke-width="2"/>
+<g transform="translate(115.7,550.7) scale(1.1)" fill="none" stroke="#60a5fa" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="8" r="5"/><path d="M3 24 C3 16 23 16 23 24"/></g>
+<text x="130.0" y="606.0" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Developer</text>
+<text x="130.0" y="626.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">support code · steering</text>
+<rect x="40" y="790" width="180" height="120" rx="10" fill="#f59e0b" fill-opacity="0.08" stroke="#f59e0b" stroke-width="1.6"/>
+<g transform="translate(52.95,802.95) scale(0.85)" fill="none" stroke="#fbbf24" stroke-width="2.24" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 L24 22 H2 Z"/><path d="M13 10 V15 M13 18.5 V19"/></g>
+<text x="82" y="819" font-size="13.5" font-weight="700" fill="#fbbf24">Open item</text>
+<text x="56" y="846" font-size="12.5" fill="#fde7b0">Core language:</text>
+<text x="56" y="864" font-size="12.5" fill="#fde7b0">Kotlin/JVM + native CLI</text>
+<text x="56" y="882" font-size="12.5" fill="#fde7b0">vs Rust / Go core</text>
+<text x="56" y="900" font-size="12.5" fill="#fde7b0">(decide before LLD)</text>
+<rect x="285" y="235" width="300" height="110" rx="14" fill="none" stroke="#a855f7" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="285" y="235" width="300" height="110" rx="14" fill="#141a3d"/>
+<rect x="285" y="235" width="300" height="110" rx="14" fill="#a855f7" fill-opacity="0.09" stroke="#a855f7" stroke-width="2"/>
+<g transform="translate(420.7,250.7) scale(1.1)" fill="none" stroke="#a855f7" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="16" height="22" rx="2"/><path d="M9 8 H17 M9 13 H17 M9 18 H14"/></g>
+<text x="435.0" y="306.0" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Specs</text>
+<text x="435.0" y="326.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">specs/**/*.md · clauses with stable IDs</text>
+<rect x="285" y="385" width="300" height="110" rx="14" fill="none" stroke="#8b5cf6" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="285" y="385" width="300" height="110" rx="14" fill="#141a3d"/>
+<rect x="285" y="385" width="300" height="110" rx="14" fill="#8b5cf6" fill-opacity="0.09" stroke="#8b5cf6" stroke-width="2"/>
+<g transform="translate(420.7,392.2) scale(1.1)" fill="none" stroke="#8b5cf6" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6 H23 M3 13 H23 M3 20 H23"/><circle cx="9" cy="6" r="2.6" fill="#0d1230"/><circle cx="17" cy="13" r="2.6" fill="#0d1230"/><circle cx="11" cy="20" r="2.6" fill="#0d1230"/></g>
+<text x="435.0" y="447.5" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Steering</text>
+<text x="435.0" y="467.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">layered: org packs → repo → module</text>
+<text x="435.0" y="484.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">→ spec → clause notes</text>
+<rect x="285" y="535" width="300" height="110" rx="14" fill="none" stroke="#d946ef" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="285" y="535" width="300" height="110" rx="14" fill="#141a3d"/>
+<rect x="285" y="535" width="300" height="110" rx="14" fill="#d946ef" fill-opacity="0.09" stroke="#d946ef" stroke-width="2"/>
+<g transform="translate(420.7,542.2) scale(1.1)" fill="none" stroke="#d946ef" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 L3 13 L9 20 M17 6 L23 13 L17 20 M15 4 L11 22"/></g>
+<text x="435.0" y="597.5" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Support code</text>
+<text x="435.0" y="617.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">src/testotterSupport · fixtures, builders,</text>
+<text x="435.0" y="634.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">drivers, probes, custom assertions</text>
+<rect x="285" y="790" width="300" height="120" rx="14" fill="none" stroke="#fb923c" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="285" y="790" width="300" height="120" rx="14" fill="#141a3d"/>
+<rect x="285" y="790" width="300" height="120" rx="14" fill="#fb923c" fill-opacity="0.09" stroke="#fb923c" stroke-width="2"/>
+<g transform="translate(420.7,802.2) scale(1.1)" fill="none" stroke="#fb923c" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="16" height="12" rx="2"/><path d="M8 11 V8 A5 5 0 0 1 18 8 V11"/><path d="M13 15 V19"/></g>
+<text x="435.0" y="857.5" text-anchor="middle" font-size="17" font-weight="700" fill="#f3f4f6">Managed tests</text>
+<text x="435.0" y="877.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">src/testotterTest · generated, read-only</text>
+<text x="435.0" y="894.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">hash-locked to its clause (D1)</text>
+<text x="435" y="955" text-anchor="middle" font-size="12.5" fill="#aab0c8">Hand-written tests in src/test: baselined,</text>
+<text x="435" y="973" text-anchor="middle" font-size="12.5" fill="#aab0c8">exempt, or adopted (orphan ratchet, D5)</text>
+<rect x="680" y="235" width="220" height="110" rx="14" fill="none" stroke="#3b82f6" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="680" y="235" width="220" height="110" rx="14" fill="#141a3d"/>
+<rect x="680" y="235" width="220" height="110" rx="14" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-width="2"/>
+<g transform="translate(775.7,242.7) scale(1.1)" fill="none" stroke="#3b82f6" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M16 16 L23 23"/></g>
+<text x="790.0" y="297.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Spec Parser + Linter</text>
+<text x="790.0" y="317.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">markdown → clause model</text>
+<text x="790.0" y="334.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">lint rules (R14)</text>
+<rect x="680" y="385" width="220" height="110" rx="14" fill="none" stroke="#22d3ee" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="680" y="385" width="220" height="110" rx="14" fill="#141a3d"/>
+<rect x="680" y="385" width="220" height="110" rx="14" fill="#22d3ee" fill-opacity="0.09" stroke="#22d3ee" stroke-width="2"/>
+<g transform="translate(775.7,392.7) scale(1.1)" fill="none" stroke="#22d3ee" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 L23 8 L13 13 L3 8 Z M3 13 L13 18 L23 13 M3 18 L13 23 L23 18"/></g>
+<text x="790.0" y="447.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Steering Resolver</text>
+<text x="790.0" y="467.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">effective steering per clause</text>
+<text x="790.0" y="484.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">+ steering hash</text>
+<rect x="680" y="535" width="220" height="110" rx="14" fill="none" stroke="#14b8a6" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="680" y="535" width="220" height="110" rx="14" fill="#141a3d"/>
+<rect x="680" y="535" width="220" height="110" rx="14" fill="#14b8a6" fill-opacity="0.09" stroke="#14b8a6" stroke-width="2"/>
+<g transform="translate(775.7,542.7) scale(1.1)" fill="none" stroke="#14b8a6" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="20" cy="6" r="3"/><circle cx="13" cy="20" r="3"/><path d="M9 6 H17 M8 8.5 L11.5 17.5 M18 8.5 L14.5 17.5"/></g>
+<text x="790.0" y="597.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Context Builder</text>
+<text x="790.0" y="617.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">subject signatures, Javadoc</text>
+<text x="790.0" y="634.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">no method bodies (D9)</text>
+<rect x="960" y="255" width="260" height="370" rx="14" fill="none" stroke="#f59e0b" stroke-width="4" opacity="0.75" filter="url(#glowStrong)"/>
+<rect x="960" y="255" width="260" height="370" rx="14" fill="#141a3d"/>
+<rect x="960" y="255" width="260" height="370" rx="14" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="2.6"/>
+<g transform="translate(1073.75,340.75) scale(1.25)" fill="none" stroke="#f59e0b" stroke-width="1.52" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="18" height="14" rx="4"/><circle cx="10" cy="15" r="1.8"/><circle cx="16" cy="15" r="1.8"/><path d="M13 8 V5"/><circle cx="13" cy="3.5" r="1.6"/><path d="M1.5 13 V17 M24.5 13 V17"/></g>
+<text x="1090.0" y="403.0" text-anchor="middle" font-size="22" font-weight="700" fill="#f3f4f6">Generation</text>
+<text x="1090.0" y="429.0" text-anchor="middle" font-size="22" font-weight="700" fill="#f3f4f6">Orchestrator</text>
+<text x="1090.0" y="449.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">plan changed clauses</text>
+<text x="1090.0" y="466.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">→ call agent → validate</text>
+<text x="1090.0" y="483.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">→ accept, retry or ask</text>
+<text x="1090.0" y="500.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd"></text>
+<text x="1090.0" y="517.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">one test method per clause</text>
+<text x="1090.0" y="534.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">budgets · provenance · PRs</text>
+<rect x="1270" y="235" width="210" height="260" rx="14" fill="none" stroke="#ec4899" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1270" y="235" width="210" height="260" rx="14" fill="#141a3d"/>
+<rect x="1270" y="235" width="210" height="260" rx="14" fill="#ec4899" fill-opacity="0.09" stroke="#ec4899" stroke-width="2"/>
+<g transform="translate(1360.7,275.2) scale(1.1)" fill="none" stroke="#ec4899" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 L22 6 V13 C22 19 17 23 13 24 C9 23 4 19 4 13 V6 Z"/><path d="M9 13 L12 16 L17 10"/></g>
+<text x="1375.0" y="329.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Validation loop</text>
+<text x="1375.0" y="349.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">1  compile</text>
+<text x="1375.0" y="366.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">2  guardrails (R10)</text>
+<text x="1375.0" y="383.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">3  run · green / TDD red</text>
+<text x="1375.0" y="400.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">4  PIT strength (R11)</text>
+<text x="1375.0" y="417.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd"></text>
+<text x="1375.0" y="434.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">no @Disabled, no weakened</text>
+<text x="1375.0" y="451.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">asserts, no prod changes</text>
+<rect x="1270" y="535" width="210" height="110" rx="14" fill="none" stroke="#84cc16" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1270" y="535" width="210" height="110" rx="14" fill="#141a3d"/>
+<rect x="1270" y="535" width="210" height="110" rx="14" fill="#84cc16" fill-opacity="0.09" stroke="#84cc16" stroke-width="2"/>
+<g transform="translate(1360.7,542.7) scale(1.1)" fill="none" stroke="#84cc16" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 V16 M8 11 L13 16 L18 11 M4 18 V23 H22 V18"/></g>
+<text x="1375.0" y="597.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Importers</text>
+<text x="1375.0" y="617.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">OpenAPI · interface · orphan</text>
+<text x="1375.0" y="634.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">→ draft specs only (D7)</text>
+<rect x="1565" y="215" width="290" height="92" rx="14" fill="none" stroke="#22c55e" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="215" width="290" height="92" rx="14" fill="#141a3d"/>
+<rect x="1565" y="215" width="290" height="92" rx="14" fill="#22c55e" fill-opacity="0.09" stroke="#22c55e" stroke-width="2"/>
+<g transform="translate(1695.7,222.2) scale(1.1)" fill="none" stroke="#22c55e" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="12" height="12" rx="2"/><rect x="10.5" y="10.5" width="5" height="5"/><path d="M10 7 V3 M16 7 V3 M10 19 V23 M16 19 V23 M7 10 H3 M7 16 H3 M19 10 H23 M19 16 H23"/></g>
+<text x="1710.0" y="276.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Amazon Bedrock</text>
+<text x="1710.0" y="296.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">model adapter · Testotter runs the loop</text>
+<rect x="1565" y="320" width="290" height="92" rx="14" fill="none" stroke="#10b981" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="320" width="290" height="92" rx="14" fill="#141a3d"/>
+<rect x="1565" y="320" width="290" height="92" rx="14" fill="#10b981" fill-opacity="0.09" stroke="#10b981" stroke-width="2"/>
+<g transform="translate(1695.7,327.2) scale(1.1)" fill="none" stroke="#10b981" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 C4 4 5 11 2 13 C5 15 4 22 8 22 M18 4 C22 4 21 11 24 13 C21 15 22 22 18 22"/><circle cx="13" cy="13" r="1.6"/></g>
+<text x="1710.0" y="381.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Anthropic API · OpenAI</text>
+<text x="1710.0" y="401.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">model adapters</text>
+<rect x="1565" y="425" width="290" height="92" rx="14" fill="none" stroke="#34d399" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="425" width="290" height="92" rx="14" fill="#141a3d"/>
+<rect x="1565" y="425" width="290" height="92" rx="14" fill="#34d399" fill-opacity="0.09" stroke="#34d399" stroke-width="2"/>
+<g transform="translate(1695.7,432.2) scale(1.1)" fill="none" stroke="#34d399" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="20" height="16" rx="2"/><path d="M7 10 L10 13 L7 16 M12 16 H18"/></g>
+<text x="1710.0" y="486.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Claude Code CLI</text>
+<text x="1710.0" y="506.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">agent adapter · Testotter still validates</text>
+<rect x="1565" y="530" width="290" height="92" rx="14" fill="none" stroke="#4ade80" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="530" width="290" height="92" rx="14" fill="#141a3d"/>
+<rect x="1565" y="530" width="290" height="92" rx="14" fill="#4ade80" fill-opacity="0.09" stroke="#4ade80" stroke-width="2"/>
+<g transform="translate(1695.7,537.2) scale(1.1)" fill="none" stroke="#4ade80" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="18" height="7" rx="1.5"/><rect x="4" y="15" width="18" height="7" rx="1.5"/><path d="M8 7.5 H9 M8 18.5 H9"/></g>
+<text x="1710.0" y="591.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Local models</text>
+<text x="1710.0" y="611.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">Ollama · vLLM · private data (R20)</text>
+<text x="1710" y="660" text-anchor="middle" font-size="12.5" fill="#aab0c8">later: Kiro CLI · Copilot CLI · Codex CLI</text>
+<rect x="680" y="790" width="180" height="120" rx="14" fill="none" stroke="#06b6d4" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="680" y="790" width="180" height="120" rx="14" fill="#141a3d"/>
+<rect x="680" y="790" width="180" height="120" rx="14" fill="#06b6d4" fill-opacity="0.09" stroke="#06b6d4" stroke-width="2"/>
+<g transform="translate(755.7,794.2) scale(1.1)" fill="none" stroke="#06b6d4" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="10"/><path d="M8 13 L12 17 L18 9"/></g>
+<text x="770.0" y="848.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Verifier</text>
+<text x="770.0" y="868.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">10 drift states</text>
+<text x="770.0" y="885.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">fails the build</text>
+<text x="770.0" y="902.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">names the fix</text>
+<rect x="900" y="790" width="170" height="120" rx="14" fill="none" stroke="#0ea5e9" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="900" y="790" width="170" height="120" rx="14" fill="#141a3d"/>
+<rect x="900" y="790" width="170" height="120" rx="14" fill="#0ea5e9" fill-opacity="0.09" stroke="#0ea5e9" stroke-width="2"/>
+<g transform="translate(970.7,803.2) scale(1.1)" fill="none" stroke="#0ea5e9" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="16" height="12" rx="2"/><path d="M8 11 V8 A5 5 0 0 1 18 8 V11"/><path d="M13 15 V19"/></g>
+<text x="985.0" y="856.5" text-anchor="middle" font-size="15" font-weight="700" fill="#f3f4f6">Lock &amp; Provenance</text>
+<text x="985.0" y="876.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">testotter/locks/*.lock.json</text>
+<text x="985.0" y="893.5" text-anchor="middle" font-size="12.5" fill="#c3c8dd">clause · inputs · test</text>
+<rect x="1110" y="790" width="170" height="120" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1110" y="790" width="170" height="120" rx="14" fill="#141a3d"/>
+<rect x="1110" y="790" width="170" height="120" rx="14" fill="#38bdf8" fill-opacity="0.09" stroke="#38bdf8" stroke-width="2"/>
+<g transform="translate(1180.7,802.7) scale(1.1)" fill="none" stroke="#38bdf8" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M3 23 H23 M7 19 V13 M13 19 V7 M19 19 V11"/></g>
+<text x="1195.0" y="857.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Coverage Engine</text>
+<text x="1195.0" y="877.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">L0–L3 per clause</text>
+<text x="1195.0" y="894.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">JUnit XML + PIT</text>
+<rect x="1310" y="790" width="170" height="120" rx="14" fill="none" stroke="#60a5fa" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1310" y="790" width="170" height="120" rx="14" fill="#141a3d"/>
+<rect x="1310" y="790" width="170" height="120" rx="14" fill="#60a5fa" fill-opacity="0.09" stroke="#60a5fa" stroke-width="2"/>
+<g transform="translate(1380.7,802.7) scale(1.1)" fill="none" stroke="#60a5fa" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="16" height="22" rx="2"/><path d="M9 19 V15 M13 19 V10 M17 19 V13"/></g>
+<text x="1395.0" y="857.0" text-anchor="middle" font-size="16" font-weight="700" fill="#f3f4f6">Reporters</text>
+<text x="1395.0" y="877.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">HTML · JSON</text>
+<text x="1395.0" y="894.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">Cobertura XML</text>
+<rect x="1565" y="765" width="290" height="72" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="765" width="290" height="72" rx="14" fill="#141a3d"/>
+<rect x="1565" y="765" width="290" height="72" rx="14" fill="#38bdf8" fill-opacity="0.09" stroke="#38bdf8" stroke-width="2"/>
+<text x="1710.0" y="795.0" text-anchor="middle" font-size="15" font-weight="700" fill="#f3f4f6">Quality dashboards</text>
+<text x="1710.0" y="815.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">SonarQube · GitLab MR · Codecov</text>
+<rect x="1565" y="850" width="290" height="72" rx="14" fill="none" stroke="#a78bfa" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="850" width="290" height="72" rx="14" fill="#141a3d"/>
+<rect x="1565" y="850" width="290" height="72" rx="14" fill="#a78bfa" fill-opacity="0.09" stroke="#a78bfa" stroke-width="2"/>
+<text x="1710.0" y="880.0" text-anchor="middle" font-size="15" font-weight="700" fill="#f3f4f6">SpecGate</text>
+<text x="1710.0" y="900.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">endpoint coverage · operationId join</text>
+<rect x="1565" y="935" width="290" height="72" rx="14" fill="none" stroke="#f472b6" stroke-width="3" opacity="0.45" filter="url(#glow)"/>
+<rect x="1565" y="935" width="290" height="72" rx="14" fill="#141a3d"/>
+<rect x="1565" y="935" width="290" height="72" rx="14" fill="#f472b6" fill-opacity="0.09" stroke="#f472b6" stroke-width="2"/>
+<text x="1710.0" y="965.0" text-anchor="middle" font-size="15" font-weight="700" fill="#f3f4f6">Semantic Reviewer</text>
+<text x="1710.0" y="985.0" text-anchor="middle" font-size="12.5" fill="#c3c8dd">testotterReview · advisory, optional CI</text>
+<path d="M 220 290 L 283 290" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="217.0" y="278" width="66.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="250" y="294.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">writes</text>
+<path d="M 220 590 L 283 590" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="217.0" y="578" width="66.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="250" y="594.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">writes</text>
+<path d="M 130 535 L 130 440 L 283 440" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="165.5" y="428" width="59.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="195" y="444.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">tunes</text>
+<path d="M 585 290 L 678 290" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="606.0" y="278" width="52.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="632" y="294.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">read</text>
+<path d="M 585 440 L 678 440" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="599.0" y="428" width="66.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="632" y="444.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">layers</text>
+<path d="M 585 590 L 678 590" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="602.5" y="578" width="59.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="632" y="594.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">index</text>
+<path d="M 900 290 L 958 290" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 900 440 L 958 440" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 900 590 L 958 590" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1220 330 L 1268 330" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1270 420 L 1222 420" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1090 255 L 1090 205 L 1563 205" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="1283.0" y="193" width="234.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="1400" y="209.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">generate(request) → file edits</text>
+<path d="M 1375 645 L 1375 668 L 612 668" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" stroke-dasharray="6 6" marker-end="url(#arrow)"/>
+<rect x="1077.0" y="656" width="206.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="1180" y="672.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">draft specs → human review</text>
+<path d="M 985 625 L 985 788" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 985 700 L 435 700 L 435 788" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="597.0" y="688" width="206.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="700" y="704.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">write accepted test + lock</text>
+<path d="M 585 850 L 678 850" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="592.0" y="838" width="80.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="632" y="854.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">AST hash</text>
+<path d="M 900 850 L 862 850" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 770 910 L 770 958 L 1195 958 L 1195 912" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<rect x="1032.5" y="946" width="115.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="1090" y="962.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">clause states</text>
+<path d="M 1280 850 L 1308 850" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1480 850 L 1522 850 L 1522 801 L 1563 801" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1522 850 L 1522 886 L 1563 886" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" marker-end="url(#arrow)"/>
+<path d="M 1565 990 L 985 990 L 985 912" fill="none" stroke="#aeb8f0" stroke-width="2" stroke-opacity="0.85" stroke-dasharray="6 6" marker-end="url(#arrow)"/>
+<rect x="1277.0" y="978" width="206.0" height="24" rx="12" fill="#1a2050" stroke="#3d4785" stroke-width="1.2"/>
+<text x="1380" y="994.5" text-anchor="middle" font-size="12.5" fill="#e4e7f5">cached verdicts (advisory)</text>
+<g transform="translate(87.0,1072.0) scale(1.0)" fill="none" stroke="#22c55e" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="13" r="10"/><path d="M8 13 L12 17 L18 9"/></g>
+<text x="126" y="1091" font-size="17" fill="#d6d9ea">Spec is the source of truth</text>
+<g transform="translate(447.0,1072.0) scale(1.0)" fill="none" stroke="#fb923c" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="16" height="12" rx="2"/><path d="M8 11 V8 A5 5 0 0 1 18 8 V11"/><path d="M13 15 V19"/></g>
+<text x="486" y="1091" font-size="17" fill="#d6d9ea">Generated tests are read-only</text>
+<g transform="translate(807.0,1072.0) scale(1.0)" fill="none" stroke="#06b6d4" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4 L22 22"/><path d="M3 10 C9 4 17 4 23 10 M7 14 C10.5 11 15.5 11 19 14"/><circle cx="13" cy="19" r="1.5"/></g>
+<text x="846" y="1091" font-size="17" fill="#d6d9ea">The build never calls an LLM</text>
+<g transform="translate(1167.0,1072.0) scale(1.0)" fill="none" stroke="#a855f7" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 V8 M17 3 V8 M6 8 H20 V12 C20 16 17 18 13 18 C9 18 6 16 6 12 Z M13 18 V24"/></g>
+<text x="1206" y="1091" font-size="17" fill="#d6d9ea">Pluggable agents and models</text>
+<g transform="translate(1527.0,1072.0) scale(1.0)" fill="none" stroke="#f59e0b" stroke-width="1.90" stroke-linecap="round" stroke-linejoin="round"><path d="M3 23 H23 M7 19 V13 M13 19 V7 M19 19 V11"/></g>
+<text x="1566" y="1091" font-size="17" fill="#d6d9ea">Spec coverage as Cobertura</text>
+<path d="M0 1170 C 400 1130, 800 1120, 1200 1135 S 1700 1160, 1920 1150" fill="none" stroke="url(#wave)" stroke-width="2.5"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmNDczMTY0MC1iOTRmLTRhN2UtOTBlOS00YTkyODU2NzE1M2UAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHYPuQVZlk2vRZPthaf7UL0AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmNTM1YjQwYy1jNWQ2LTRhOTItYWY3ZS1lOTA2NGY4NjBiZGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo9QNxNt0ZAt+8xmLHRPveAQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggPYIdPeQ/C2f4NsaZVqk5Xm+cqA4NUNYy9endRC73r4OkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaElsMuU4TFrd2C5XsqytfXMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAaJblfN5Cl7HvLcEaEr7JWPR9YVwpK9ceW7hb4wH0UfZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GX4pZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmY0NzMxNjQwLWI5NGYtNGE3ZS05MGU5LTRhOTI4NTY3MTUzZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmEwOTY2OTdmLWFjOTgtNDdhYS1iY2U1LWI5NTI3ODA0MDdlY3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA9gh095D8LZ/g2xplWqTleb5yoDg1Q1jL16d1ELvevg6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggocN35O5bAa7P9zqgSiUAX2zZmMpY3jg++kE9A0rV9AKiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggPjNLt6ysh53NJjOXzJziNnkf43E2KIbsYJooiauyS0N0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQF1dAR+Y9fVKtcUIL4R0u8qGEwWQhuGn3clyi/VN+empA9T+YgYUNoMLmCRkT9zWOdPVyyT4Z8/U6ngcIXs+bLM=</c2pa:manifest></metadata></svg>
