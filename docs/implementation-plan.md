@@ -89,7 +89,7 @@ M0 ───────────┴→ M8 ───────────�
 #### T0.2 CI pipeline
 - **Goal:** every PR is built and tested.
 - **Depends on:** T0.1
-- **Deliverables:** `.github/workflows/ci.yml` — JDK 21 (Temurin), Gradle cache, `./gradlew build functionalTest`, upload test reports on failure; matrix on `ubuntu-latest` and `macos-latest`.
+- **Deliverables:** `.github/workflows/ci.yml` (already in the repository; the build job activates once `gradlew` exists) — Markdown link check; Gradle wrapper validation; JDK 21 (Temurin); `gradle/actions/setup-gradle` cache (written only from `main`); `./gradlew build` (add `functionalTest` with T7.1); test reports uploaded on failure; Linux on every PR, macOS and Windows on `main` and nightly; Dependabot for GitHub Actions.
 - **Acceptance:** workflow green on the bootstrap PR.
 
 #### T0.3 Architecture rules

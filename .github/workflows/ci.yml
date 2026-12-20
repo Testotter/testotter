@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"   # nightly, also runs the macOS/Windows builds
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    name: Docs (links and images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check relative links and images in Markdown
+        run: python3 .github/scripts/check_md_links.py
+
+  build:
+    name: Build (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect Gradle build
+        id: detect
+        run: |
+          if [ -f gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::No gradlew yet (task T0.1); build skipped."; fi
+
+      - name: Validate Gradle wrapper
+        if: steps.detect.outputs.present == 'true'
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Set up JDK 21
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        if: steps.detect.outputs.present == 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        # Add functionalTest here once the Gradle plugin module has it (T7.1).
+        run: ./gradlew build --stacktrace
+
+      - name: Upload reports
+        if: failure() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-linux
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
+
+  build-cross-platform:
+    name: Build (${{ matrix.os }})
+    # macOS and Windows minutes cost more on private repositories:
+    # run them on main and nightly only, not on every pull request.
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect Gradle build
+        id: detect
+        shell: bash
+        run: |
+          if [ -f gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Set up JDK 21
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        if: steps.detect.outputs.present == 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        shell: bash
+        run: ./gradlew build --stacktrace
+
+      - name: Upload reports
+        if: failure() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ matrix.os }}
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
