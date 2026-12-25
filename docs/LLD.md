@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.4 |
+| Version | 2.5 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -816,7 +816,12 @@ All Testotter exceptions extend `TestotterException(code, message, hint)`; codes
 | Live adapters | `@Tag("live")`, manual or nightly with secrets |
 | End-to-end | `examples/payments-unit` built in CI with the `scripted` adapter |
 
-Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
+Coverage gate for Testotter's own code: ≥ 85% line coverage on `testotter-core` and `testotter-engine`, ≥ 80% on every other module with production code (JaCoCo, enforced in `check`); every line and branch a change adds is covered unless it is unreachable, justified in the PR. Modules without production classes are skipped.
+
+Static analysis:
+- **Checkstyle**, in `check`, any violation fails the build. Rule set `config/checkstyle/checkstyle.xml` covers only what Spotless (formatting) and Error Prone (bug patterns) do not: Javadoc on public types and members, naming, no star imports, no `System.out`/`System.err`/`printStackTrace`, file and method length, cyclomatic complexity, `final` parameters. No formatting modules.
+- **PMD** (with CPD), in `check`, any violation fails the build. Curated rule set `config/pmd/ruleset.xml` limited to what Error Prone and Checkstyle do not cover: design (god classes, coupling, excessive nesting), unused code, best practices, simple performance issues; CPD reports duplicated blocks above 100 tokens.
+- **SonarQube Cloud** replaces the dashboard-less local setup once the repository is public (free for public projects; a paid plan is not used while it is private). It then runs in CI on every PR and `main` with the JaCoCo XML reports, and its quality gate becomes a required PR check (T7.7). PMD rules duplicated by Sonar are reviewed then.
 
 ---
 
@@ -836,7 +841,7 @@ Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
 | HTTP | `java.net.http.HttpClient` |
 | CLI | picocli; distributed as a zip/tar with `bin/testotter` launcher and `lib/` + `lib/generate/` |
 | Testing (Testotter's own tests) | JUnit Jupiter 6 + AssertJ; user-facing modules (`testotter-junit`, `testotter-tck`) compile against `junit-jupiter-api` 5.10.x (O3) |
-| Quality | Spotless, Error Prone, ArchUnit |
+| Quality | Spotless, Error Prone, Checkstyle, PMD + CPD, ArchUnit, JaCoCo (coverage gate); SonarQube Cloud once the repository is public (§20) |
 | CI | GitHub Actions |
 
 ---
@@ -1137,3 +1142,4 @@ One abstract JUnit Jupiter test class per SPI (compiled against `junit-jupiter-a
 | 2.2 | 2026-12-20 | Design review fixes: per-class `fixtureHash` and test identity check in the verifier (§9.3, §12.2); pending clauses declared in the spec with `@TestotterPending` tests excluded from `check` (§5.5, §15, §16.4); new states `RENAME_PENDING` and `DUPLICATE_TEST`; rename migration procedure (§12.5) and lint TOL012; `idPrefix`, `testClass`, `contextBodies`, `pending` in front matter and `Spec`; TOL001 prefix derivation; clause-relative `assertedThenSteps` replace line numbers; formatter version pinned; `testotter-junit` depends on `junit-jupiter-api` (compileOnly); L1 definition aligned with the HLD |
 | 2.3 | 2026-12-25 | Design review round 2: `aws` credential provider moved to new module `testotter-credentials-aws` on the generation class path, ArchUnit rule extended (§3, §3.1, §18, §23.7, §27); pending `until` inclusive in UTC and `evaluationDate` input of `testotterVerify` (§5.5, §12.3, §16.4); `pendingFlag` defined from the effective pending and only while pending is enabled (§8); lint lookups `SymbolLookup`, `LockLookup`, `SteeringLookup` (§6); prompt templates are language-adapter resources exposed by `LanguageAdapter.promptTemplate`, immutable per ID, empty `templateId` for manual lock entries (O5, §8, §9.1, §10.3, §11.1) |
 | 2.4 | 2026-12-25 | O3: Java 21 is the minimum for user projects and the Gradle JVM; all artifacts compile for Java 21 (no `--release 17`), because the Gradle plugin loads the engine into the build JVM (§3, §15, §16.1, §21); Testotter's own tests use JUnit Jupiter 6, `testotter-junit` and `testotter-tck` compile against `junit-jupiter-api` 5.10.x (§3.1, §15, §20, §21, §29) |
+| 2.5 | 2026-12-25 | Coverage gate (JaCoCo in `check`): ≥85% line on `testotter-core` and `testotter-engine`, ≥80% elsewhere, new lines and branches covered; static analysis with Checkstyle (non-formatting rules, in `check`) and PMD + CPD (in `check`); SonarQube Cloud deferred until the repository is public (§20, §21) |

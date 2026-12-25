@@ -11,6 +11,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Intentional floor: testotter-junit and testotter-tck compile against the oldest
+      # supported JUnit API (LLD O3). Only patch updates within 5.10.x are allowed.
+      - dependency-name: "org.junit.jupiter:junit-jupiter-api"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       gradle:
         patterns: ["*"]

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.4 |
+| Version | 2.5 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-25 |
@@ -40,6 +40,14 @@ Guiding principles:
 ### 2.2 Task card format
 Each task lists: **Goal**, **Depends on**, **Modules**, **LLD refs**, **Deliverables**, **Acceptance criteria** (testable statements), **Verify** (commands).
 
+Every card starts with a **Status** line, kept up to date by whoever works on the task:
+
+| Status | Meaning | Set when |
+|--------|---------|----------|
+| `todo` | not started | — |
+| `in review — PR #n` | implemented, PR open | in the task's own PR, once the PR number is known |
+| `done — PR #n` | PR merged into `main` | after the merge, in the next task's PR (or a status-only PR if no task follows) |
+
 ### 2.3 Agent instructions file
 Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the repository root with the content of Appendix A, so coding agents pick up these rules automatically.
 
@@ -49,14 +57,14 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 
 | Milestone | Tasks | Estimate (1 dev) | Release |
 |-----------|-------|------------------|---------|
-| M0 Foundations | T0.1–T0.5 | 1.5 weeks | — |
+| M0 Foundations | T0.1–T0.8 | 2 weeks | — |
 | M1 Specs and lint | T1.1–T1.5 | 1.5 weeks | — |
 | M2 Steering, hashing, lock | T2.1–T2.4 | 1 week | — |
 | M3 Java adapter (deterministic) | T3.1–T3.4 | 1.5 weeks | — |
 | M4 Verifier and baseline | T4.1–T4.3 | 1 week | — |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.6 | 1.5 weeks | **0.1** |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** |
@@ -78,6 +86,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M0 — Foundations
 
 #### T0.1 Repository bootstrap
+- **Status:** done — PR #4
 - **Goal:** multi-project build that compiles and enforces quality gates.
 - **Depends on:** —
 - **Modules:** root, `build-logic`, all module skeletons from LLD §3
@@ -87,12 +96,14 @@ M0 ───────────┴→ M8 ───────────�
 - **Verify:** `./gradlew build`
 
 #### T0.2 CI pipeline
+- **Status:** done — PR #4 (workflow added in 0e1675f; green on PR #4 and on `main` for Linux, macOS and Windows)
 - **Goal:** every PR is built and tested.
 - **Depends on:** T0.1
 - **Deliverables:** `.github/workflows/ci.yml` (already in the repository; the build job activates once `gradlew` exists) — Markdown link check; Gradle wrapper validation; JDK 21 (Temurin); `gradle/actions/setup-gradle` cache (written only from `main`); `./gradlew build` (add `functionalTest` with T7.1); test reports uploaded on failure; Linux on every PR, macOS and Windows on `main` and nightly; Dependabot for GitHub Actions.
 - **Acceptance:** workflow green on the bootstrap PR.
 
 #### T0.3 Architecture rules
+- **Status:** todo
 - **Goal:** enforce HLD D4 structurally.
 - **Depends on:** T0.1
 - **Modules:** `testotter-core`, `testotter-engine` (tests)
@@ -101,6 +112,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** adding a deliberate `import java.net.http.HttpClient;` to a core or engine class makes the build fail (prove in the PR, then revert).
 
 #### T0.4 Model types
+- **Status:** todo
 - **Goal:** shared records used by every module.
 - **Depends on:** T0.1
 - **Modules:** `testotter-model`
@@ -110,6 +122,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Verify:** `./gradlew :testotter-model:test`
 
 #### T0.5 SPI skeleton and TCK harness
+- **Status:** todo
 - **Goal:** the extension contract exists from day one.
 - **Depends on:** T0.4
 - **Modules:** `testotter-spi`, `testotter-tck`
@@ -117,29 +130,58 @@ M0 ───────────┴→ M8 ───────────�
 - **Deliverables:** `TestotterExtension`, `ExtensionContext`; interfaces `LanguageAdapter`, `AgentAdapter`, `AgentAdapterFactory`, `SteeringSource`, `ContextPolicy`, `GuardrailRule`, `ReportSink`, `CredentialProvider`, `PolicyEnforcer`, `AuditSink`, `GenerationService` with their records and view types; `testotter-tck` with one abstract contract class per SPI (initially only the generic checks: id format, `spiRange` parseable, `init` tolerates empty settings).
 - **Acceptance:** a trivial in-test implementation of each SPI passes its contract; `testotter-spi` has no dependency except `testotter-model` (build check).
 
+#### T0.6 Coverage gate
+- **Status:** todo
+- **Goal:** enforce the coverage bar from LLD §20 in every build, before production code lands.
+- **Depends on:** T0.1 · **Modules:** `build-logic`, `testotter-core`, `testotter-engine` (build scripts only) · **LLD refs:** §20, §21
+- **Deliverables:** JaCoCo in the `testotter.java-library` convention; `jacocoTestReport` (XML + HTML) and `jacocoTestCoverageVerification` wired into `check`; a `testotterCoverageGate { minLine }` convention setting, default 0.80, set to 0.85 in `testotter-core` and `testotter-engine`; verification skipped for modules without production classes; JaCoCo XML reports uploaded by CI on failure.
+- **Acceptance:** `./gradlew check` fails when a module with production code drops below its threshold (prove in the PR with a temporary uncovered class, then revert); modules without production classes pass; `build/reports/jacoco/test/html` exists for modules with code.
+- **Note:** implement right after T0.2, before T0.3, so every later task is measured from its first line of code.
+
+#### T0.7 Checkstyle
+- **Status:** todo
+- **Goal:** enforce the code rules that Spotless and Error Prone do not cover.
+- **Depends on:** T0.1 · **Modules:** `build-logic`, `config/checkstyle` · **LLD refs:** §20, §21
+- **Deliverables:** Checkstyle (latest stable) in the `testotter.java-library` convention, running on main and test sources and wired into `check`, failing on any violation (`maxWarnings = 0`); rule set `config/checkstyle/checkstyle.xml` per LLD §20 without formatting modules; suppressions file `config/checkstyle/suppressions.xml` (empty, every future entry needs a reason comment).
+- **Acceptance:** `./gradlew check` fails on a public method without Javadoc, a star import and a `System.out.println` (prove each in the PR with a temporary change, then revert); a Spotless-formatted file never triggers a Checkstyle violation; the existing build stays green.
+- **Note:** implement after T0.6, before T0.3.
+
+#### T0.8 PMD and CPD
+- **Status:** todo
+- **Goal:** local design and code-quality analysis until SonarQube Cloud is available (T7.7).
+- **Depends on:** T0.1 · **Modules:** `build-logic`, `config/pmd` · **LLD refs:** §20, §21
+- **Deliverables:** PMD 7 (latest stable) via the Gradle `pmd` plugin in the `testotter.java-library` convention, on main and test sources, wired into `check`, failing on any violation (`ignoreFailures = false`, console output on); curated rule set `config/pmd/ruleset.xml` per LLD §20 with every excluded rule commented; CPD over main sources (minimum 100 tokens) wired into `check`.
+- **Acceptance:** `./gradlew check` fails on an unused private field, an empty `catch` block and a duplicated 100-token block (prove each in the PR with a temporary change, then revert); no rule in the set duplicates an Error Prone or Checkstyle check (list the overlaps removed in the PR); the existing build stays green.
+- **Note:** implement after T0.7, before T0.3.
+
 ### M1 — Specs and Lint
 
 #### T1.1 Front matter and spec discovery
+- **Status:** todo
 - **Depends on:** T0.4 · **Modules:** `testotter-core` (`.spec`) · **LLD refs:** §5.1, §5.2
 - **Deliverables:** `SpecDiscovery.find(Path root, List<String> globs)`; `FrontMatterParser` (snakeyaml-engine) producing typed values + unknown keys.
 - **Acceptance:** files without `testotter:` are ignored; missing required keys produce typed errors with line numbers; paths are repo-relative with `/` on Windows too.
 
 #### T1.2 Clause parser
+- **Status:** todo
 - **Depends on:** T1.1 · **Modules:** `testotter-core` · **LLD refs:** §5.3
 - **Deliverables:** `SpecParser.parse(Path) → Spec` using commonmark-java with GFM tables and source spans; step detection; `> impl:` notes; tables; rename and pending markers; front-matter `idPrefix`, `testClass`, `contextBodies`, `pending`; `lineRoles`.
 - **Acceptance:** golden tests for: the HLD refund spec (unit), the integration spec, a spec with a table, a spec with headings inside fenced code (ignored), list-marker steps, `And` after `Then` mapped to `THEN` effective kind. Line numbers match the source exactly.
 
 #### T1.3 Clause normalization and `clauseHash`
+- **Status:** todo
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.hash`) · **LLD refs:** §5.4, §8
 - **Deliverables:** `ClauseNormalizer`, `Hashes.sha256(String)`.
 - **Acceptance:** whitespace reflow, `-`→`*` list marker swap, blank lines, table column alignment → same hash; changing a number, a word or step order → different hash.
 
 #### T1.4 Linter rules
+- **Status:** todo
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.lint`) · **LLD refs:** §6
 - **Deliverables:** `Linter`, one class per rule (TOL001–TOL012, TOL020) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
 - **Acceptance:** one positive and one negative fixture per rule. Rules needing data from later tasks use the lookup interfaces from LLD §6, stubbed in tests: `SymbolLookup` for TOL005/TOL006 (real implementation in T3.1), `LockLookup` for TOL007/TOL012 (T2.3), `SteeringLookup` for TOL011 (T2.2).
 
 #### T1.5 Lint auto-fix (TOL001)
+- **Status:** todo
 - **Depends on:** T1.4 · **LLD refs:** §6
 - **Deliverables:** `LintFixer` assigning the next free ID (prefix from `idPrefix`, else the dominant prefix, else the file name; LLD §6); removal of completed `renamed-from` markers (TOL012, via a stubbed `LockLookup`); byte-preserving rewrite.
 - **Acceptance:** after fix, file differs only in the fixed lines; running twice is idempotent; a spec with no IDs and no `idPrefix` gets a prefix derived from its file name; an underivable prefix leaves TOL001 unfixed.
@@ -147,21 +189,25 @@ M0 ───────────┴→ M8 ───────────�
 ### M2 — Steering, Hashing, Lock
 
 #### T2.1 Steering file parser
+- **Status:** todo
 - **Depends on:** T1.1 · **Modules:** `testotter-core` (`.steering`) · **LLD refs:** §7.1
 - **Deliverables:** `RuleSet`, `SteeringRule`, `LintCheck` (sealed: `ForbidImport`, `ForbidCall`, `ForbidAnnotation`, `RequireImport`, `MaxTimeoutSeconds`).
 - **Acceptance:** parses the `assertj` example from the LLD; unknown lint check type → error with file:line.
 
 #### T2.2 Steering resolution and built-in steering sources
+- **Status:** todo
 - **Depends on:** T2.1, T0.5 · **Modules:** `testotter-core` · **LLD refs:** §7.2, §23.5
 - **Deliverables:** `SteeringResolver.resolve(sources, spec, clause) → EffectiveSteering`, `steeringHash`, `SteeringLookup` implementation for lint TOL011 (LLD §6); built-in `SteeringSource` implementations for JAR packs and directories.
 - **Acceptance:** tests for layer precedence, `overrides`, `appliesTo` filtering, clause impl notes appended, `order()` within a layer; hash stable across runs and changes when any rule text changes; built-in sources pass `SteeringSourceContract`.
 
 #### T2.3 Lock store
+- **Status:** todo
 - **Depends on:** T1.3 · **Modules:** `testotter-core` (`.lock`) · **LLD refs:** §11.1
 - **Deliverables:** `LockFile`, `LockEntry`, `Provenance` records; `LockStore.read/write` (Jackson, sorted keys, 2-space indent, trailing newline); path mapping `specs/a/b.md → testotter/locks/specs/a/b.md.lock.json`; `LockLookup` implementation for lint TOL007/TOL012 (LLD §6).
 - **Acceptance:** write → read round-trip equality; TOL007/TOL012 fixtures from T1.4 pass against real lock files; output byte-identical on repeated writes; schema version mismatch → `TestotterException` with hint.
 
 #### T2.4 Baseline store and `inputsHash`
+- **Status:** todo
 - **Depends on:** T2.2, T2.3 · **LLD refs:** §8, §11.2
 - **Deliverables:** `BaselineStore`; `InputsHash.of(steeringHash, subjectHash, supportHash, templateId, pendingFlag)` with `pendingFlag` derived from the effective pending (LLD §8, §5.5) and `templateId` empty for manual lock entries (LLD §11.1).
 - **Acceptance:** deterministic ordering in baseline file; `inputsHash` changes when any component changes; adding or removing a clause pending marker, or a front-matter `pending`, changes it only while `verify.pending.enabled` is true; toggling `verify.pending.enabled` changes it only for effectively pending clauses.
@@ -169,21 +215,25 @@ M0 ───────────┴→ M8 ───────────�
 ### M3 — Java Adapter (deterministic parts)
 
 #### T3.1 Java subject model
+- **Status:** todo
 - **Depends on:** T0.5 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.1, §9.4
 - **Deliverables:** `JavaLanguageAdapter` (registered via `ServiceLoader`; methods not yet implemented throw `UnsupportedOperationException`), `describeSubject` (signatures + Javadoc, bodies replaced by `;`), `subjectHash`; `SymbolLookup` implementation for lint TOL005; `promptTemplate(level)` returning IDs `junit-unit@1` / `junit-integration@1` (resource text is a placeholder until T9.3 / T10.2, allowed because no ID is released before 0.2).
 - **Acceptance:** fixture class → canonical text matches golden file; changing a method body does **not** change `subjectHash`; changing a signature or Javadoc does.
 
 #### T3.2 `testotter-junit` annotations
+- **Status:** todo
 - **Depends on:** T0.1 · **Modules:** `testotter-junit` · **LLD refs:** §15
 - **Deliverables:** the seven annotations; compiled for Java 21 (LLD O3); only `junit-jupiter-api` 5.10.x (oldest supported API, LLD O3) as `compileOnly` (assert in a build check).
 - **Acceptance:** compiled class version is 65; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.
 
 #### T3.3 Test discovery
+- **Status:** todo
 - **Depends on:** T3.1, T3.2 · **LLD refs:** §9.2
 - **Deliverables:** `discoverTests` returning `DiscoveredTest` for managed and hand-written source sets; exempt and pending parsing.
 - **Acceptance:** fixtures cover all five test annotations, nested classes, qualified annotation names, `@TestotterExempt` with empty reason (reported), `@TestotterPending` with invalid date (reported).
 
 #### T3.4 `testHash`, support index, `LanguageAdapterContract`
+- **Status:** todo
 - **Depends on:** T3.3 · **LLD refs:** §9.3, §10.2 (support index), §8, §29
 - **Deliverables:** `testHash`, `fixtureHash`, `indexSupport`, `supportHash`; `LanguageAdapterContract` in `testotter-tck` with the shared fixture project; the Java adapter passes it.
 - **Acceptance:** reformatting a method, changing comments or `@DisplayName` → same hash; changing a literal, an assertion or a used import → different hash. Editing a field, a lifecycle method or a helper changes `fixtureHash` and no `testHash`. Support index includes `@TestotterDriver`/`@TestotterProbe`/`@TestotterSupport` classes and `.support` package statics.
@@ -191,16 +241,19 @@ M0 ───────────┴→ M8 ───────────�
 ### M4 — Verifier and Baseline
 
 #### T4.1 Verifier state machine
+- **Status:** todo
 - **Depends on:** T2.3, T2.4, T3.4 · **Modules:** `testotter-core` (`.verify`) · **LLD refs:** §12.2
 - **Deliverables:** `Verifier.verify(VerifyInput) → VerifyResult` with per-clause and per-test states; test identity and `fixtureHash` checks; rename detection (`RENAME_PENDING`).
 - **Acceptance:** table-driven test with one fixture per state (`IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING`), plus precedence test (edited test + changed spec → `TEST_EDITED`), a moved test class → `TEST_EDITED`, and an edited `@BeforeEach` → `TEST_EDITED` for every clause of the class.
 
 #### T4.2 Policies and reporting
+- **Status:** todo
 - **Depends on:** T4.1 · **LLD refs:** §12.3, §12.4
 - **Deliverables:** `VerifyPolicy`, console formatter with fix hints (format from HLD), `verify.json` writer.
 - **Acceptance:** golden console output; policy overrides (e.g. `INPUTS_CHANGED=FAIL`) change the outcome; pending expires correctly using an injected `Clock` (passes on the `until` date, fails the next UTC day).
 
 #### T4.3 Baseline creation
+- **Status:** todo
 - **Depends on:** T4.1 · **LLD refs:** §11.2
 - **Deliverables:** `BaselineService.create(discoveredTests)` and "baseline can shrink" info.
 - **Acceptance:** creating a baseline then verifying the same project yields zero `ORPHAN_NEW`; adding a hand-written test yields exactly one.
@@ -208,26 +261,31 @@ M0 ───────────┴→ M8 ───────────�
 ### M5 — Coverage and Reports
 
 #### T5.1 JUnit XML parsing
+- **Status:** todo
 - **Depends on:** T4.1 · **Modules:** `testotter-core` (`.coverage`) · **LLD refs:** §13
 - **Deliverables:** `JUnitXmlReader` mapping test cases to test IDs; parameterized aggregation.
 - **Acceptance:** fixtures from real Gradle output (passed, failed, skipped, parameterized with one failing invocation → FAILED).
 
 #### T5.2 Coverage engine and JSON
+- **Status:** todo
 - **Depends on:** T5.1 · **LLD refs:** §13, §11.3
 - **Deliverables:** `CoverageEngine` (L0–L3 rules for Phase 1), `coverage.json` writer, thresholds.
 - **Acceptance:** one fixture per level; ratios computed correctly; threshold breach → typed failure.
 
 #### T5.3 Cobertura writer
+- **Status:** todo
 - **Depends on:** T5.2 · **LLD refs:** §11.4
 - **Deliverables:** `CoberturaWriter`.
 - **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage derived from `assertedThenSteps`; inserting lines above a clause does not change its conditions.
 
 #### T5.4 HTML report
+- **Status:** todo
 - **Depends on:** T5.2 · **LLD refs:** §11.5
 - **Deliverables:** `HtmlReportWriter` (index + one page per spec, inline CSS, no JS).
 - **Acceptance:** snapshot test of generated HTML for the refund fixture; opens without network access.
 
 #### T5.5 Built-in report sinks
+- **Status:** todo
 - **Depends on:** T5.3, T5.4, T0.5 · **LLD refs:** §23.6
 - **Deliverables:** JSON, Cobertura and HTML writers exposed as built-in `ReportSink`s; `ReportSinkContract` completed in `testotter-tck`.
 - **Acceptance:** built-in sinks pass the contract; a failing test sink does not change a verify/coverage outcome.
@@ -235,31 +293,37 @@ M0 ───────────┴→ M8 ───────────�
 ### M6 — Engine, Configuration, CLI, Governance
 
 #### T6.1 `testotter.yaml` model, loader and resolution
+- **Status:** todo
 - **Depends on:** T0.5 · **Modules:** `testotter-engine` · **LLD refs:** §26
 - **Deliverables:** `TestotterConfig` (typed, immutable), YAML loader with schema validation and line-numbered errors, merge of defaults → file → front-end overrides, `EffectiveConfig` with the source of every value.
 - **Acceptance:** golden tests for the full LLD §26.1 example; unknown keys and wrong types reported with file:line; override precedence tested per property.
 
 #### T6.2 Extension discovery, enablement and versioning
+- **Status:** todo
 - **Depends on:** T6.1 · **LLD refs:** §24
 - **Deliverables:** `ExtensionRegistry` (ServiceLoader over supplied class loaders), enablement via `extensions.enabled` / `disabled`, `spiRange` compatibility check, settings passed to `init`, ordering by `order()`.
 - **Acceptance:** an extension on the class path but not enabled never runs; enabled but missing → configuration error; incompatible `spiRange` → error naming extension and versions; built-in `default` context policy and built-in guardrails cannot be disabled.
 
 #### T6.3 Credentials, policy and audit
+- **Status:** todo
 - **Depends on:** T6.2 · **LLD refs:** §23.7, §28
 - **Deliverables:** credential provider chain and the built-in `env` `CredentialProvider` (the `aws` provider is T8.5); `PolicyEnforcer` chain with `checkConfig` and `checkAgentCall` hooks; `AuditRecord` and built-in `file` audit sink (`build/testotter/audit/audit.jsonl`); `required` sink handling; `PolicyEnforcerContract`, `AuditSinkContract`, `CredentialProviderContract` completed in `testotter-tck`.
 - **Acceptance:** a test enforcer denying a model stops the operation with `TOE-401`; audit records contain no credentials and no prompt bodies; a failing `required` audit sink stops the operation; built-ins pass their contracts.
 
 #### T6.4 `TestotterEngine` deterministic operations
+- **Status:** todo
 - **Depends on:** T6.2, T4.3, T5.5, T1.5 · **LLD refs:** §25
 - **Deliverables:** `TestotterEngine.create`, `lint`, `verify`, `coverage`, `baseline`, `lock` (manual lock, `provenance.agent = "manual"`, empty `templateId`), `impact` (Phase 1: list `INPUTS_CHANGED` by cause), `effectiveConfig`; results routed through `ReportSink`s; `checkConfig` applied before every operation.
 - **Acceptance:** engine API tests on fixture projects reproduce the verifier/coverage golden outputs; `lock` refuses clauses without a test; no class in `testotter-engine` references generation (ArchUnit).
 
 #### T6.5 CLI
+- **Status:** todo
 - **Depends on:** T6.4 · **Modules:** `testotter-cli` · **LLD refs:** §27
 - **Deliverables:** picocli commands `lint [--fix]`, `verify`, `coverage`, `baseline`, `lock`, `impact`, `config` with common options; text and JSON output; exit codes per LLD; distribution zip/tar (`bin/`, `lib/`, empty `lib/generate/`).
 - **Acceptance:** CLI tests on the same fixtures as T6.4 produce identical JSON and the documented exit codes; `testotter config` prints the source of each value.
 
 #### T6.6 Engine/CLI hardening
+- **Status:** todo
 - **Depends on:** T6.5
 - **Deliverables:** error codes `TOE-xxx` with hints documented in `docs/errors.md`; `--project-dir`, `--classpath`, `--extensions-dir` handling; Windows path tests.
 - **Acceptance:** every `TestotterException` code in the codebase is documented; CLI passes on Windows in CI (add `windows-latest` to the matrix).
@@ -267,58 +331,78 @@ M0 ───────────┴→ M8 ───────────�
 ### M7 — Gradle Plugin and Release 0.1
 
 #### T7.1 Plugin skeleton, source sets, configurations
+- **Status:** todo
 - **Depends on:** T3.2, T6.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.1, §16.2
 - **Deliverables:** `TestotterPlugin` registering `testotterSupport`, `testotterTest`, `testotterIntegrationTest`, configurations (`testotterSteering`, `testotterGenerator`, `testotterExtensions`), `testotter-junit` dependency, `testotterTest`/`testotterIntegrationTest` test tasks excluding tag `testotter-pending`, `testotterPendingTest` (`ignoreFailures`); `functionalTest` source set with Gradle TestKit.
 - **Acceptance:** TestKit project applies the plugin, compiles a support class and a managed test, runs `testotterTest`; configuration cache reused on second run.
 
 #### T7.2 DSL and configuration merge
+- **Status:** todo
 - **Depends on:** T7.1, T6.1 · **LLD refs:** §16.3, §26.2
 - **Deliverables:** `TestotterExtension` DSL mirroring `testotter.yaml` one to one; `configFile` property; mapping of DSL values onto `TestotterConfig` overrides; `testotterConfig` task.
 - **Acceptance:** a project with only `testotter.yaml`, one with only DSL, and one with both produce the expected `EffectiveConfig` (DSL wins per property).
 
 #### T7.3 `testotterLint` and `testotterVerify`
+- **Status:** todo
 - **Depends on:** T7.2 · **LLD refs:** §16.4
 - **Deliverables:** cacheable tasks calling the engine, wired into `check`.
 - **Acceptance:** TestKit scenarios: in-sync project passes; edited managed test fails with the `TEST_EDITED` hint; UP-TO-DATE on re-run; FROM-CACHE after `clean` with build cache; with pending enabled, moving the evaluation date past `until` re-executes `testotterVerify` (neither UP-TO-DATE nor FROM-CACHE) and fails; with pending disabled the task has no date input; output identical to `testotter verify` on the same project.
 
 #### T7.4 `testotterCoverage`, `testotterBaseline`, `testotterImpact`
+- **Status:** todo
 - **Depends on:** T7.3 · **LLD refs:** §16.4
 - **Deliverables:** tasks calling the engine; `testotterCoverage` wired into `check` after `testotterTest`.
 - **Acceptance:** TestKit project produces `coverage.json`, `cobertura.xml`, HTML; `testotterBaseline` writes the file and a following `check` passes.
 
 #### T7.5 `testotterLock`
+- **Status:** todo
 - **Depends on:** T7.3 · **LLD refs:** §11.1, §12.2, §16.4
 - **Deliverables:** `testotterLock --spec <path> [--clause <id>]` calling `engine.lock`, including rename migration (LLD §12.5).
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
 
 #### T7.6 Release 0.1
+- **Status:** todo
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
 
+#### T7.7 SonarQube Cloud
+- **Status:** todo
+- **Goal:** continuous static analysis, dashboard and a quality gate on every PR, once the repository is public.
+- **Depends on:** T0.6, T0.8, repository made public (needed for release 0.1 anyway; SonarQube Cloud is free only for public projects) · **Modules:** root build, `.github/workflows`, `config/pmd` · **LLD refs:** §20, §21
+- **Prerequisites (repository owner):** repository public; a SonarQube Cloud organization bound to the GitHub organization `Testotter`, project key `Testotter_testotter`, automatic analysis off, and a repository secret `SONAR_TOKEN`. The implementer stops and asks if any are missing.
+- **Deliverables:** `org.sonarqube` Gradle plugin on the root project (organization, project key, JaCoCo XML report paths); a CI job running `./gradlew build sonar` on PRs from this repository and on `main`, skipped when `SONAR_TOKEN` is unavailable (fork PRs); README badge for the quality gate; review of PMD rules duplicated by Sonar (keep PMD as the offline gate, drop only duplicates, documented in the PR).
+- **Acceptance:** a PR from this repository shows the SonarQube Cloud analysis and quality-gate check with coverage populated; the `main` analysis appears on the dashboard; a fork PR skips the job without failing CI; `./gradlew build` without a token never contacts SonarQube.
+- **Note:** start as soon as the repository is public, before or together with T7.6.
+
 ### M8 — Agent Adapters
 
 #### T8.1 Agent contract and retry helper
+- **Status:** todo
 - **Depends on:** T0.5 · **Modules:** `testotter-spi`, `testotter-tck` · **LLD refs:** §14, §14.2
 - **Deliverables:** complete `AgentAdapterContract` (usage, timeout, resource closing, no credentials in logs); transport retry helper (429/5xx, backoff 1s/4s/16s).
 - **Acceptance:** contract runs against a trivial in-test adapter.
 
 #### T8.2 Scripted adapter
+- **Status:** todo
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-scripted`
 - **Deliverables:** adapter replaying canned responses keyed by `metadata["clauseIds"]` + attempt number.
 - **Acceptance:** passes the contract; missing script → clear error naming the expected file.
 
 #### T8.3 Anthropic adapter
+- **Status:** todo
 - **Depends on:** T8.1, T6.3 · **Modules:** `testotter-agent-anthropic` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** Messages API client over `java.net.http`, credentials via `CredentialProvider`, usage + cost (price table resource), JSON extraction.
 - **Acceptance:** tests against a local stub HTTP server; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.4 Amazon Bedrock adapter
+- **Status:** todo
 - **Depends on:** T8.1, T8.5 · **Modules:** `testotter-agent-bedrock` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** `BedrockRuntimeClient.converse` wrapper, region setting, credentials via `CredentialProvider`, usage + cost.
 - **Acceptance:** unit tests with a mocked client; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.5 AWS credential provider
+- **Status:** todo
 - **Depends on:** T6.3 · **Modules:** `testotter-credentials-aws` · **LLD refs:** §3.1, §23.7, §25.3
 - **Deliverables:** built-in `aws` `CredentialProvider` over the AWS SDK v2 default credential chain (`aws.default`, plus named profiles via `aws.profile.<name>`); registered via `ServiceLoader`, enabled by default, shipped on the generation class path only (`testotterGenerator`, CLI `lib/generate/`).
 - **Acceptance:** passes `CredentialProviderContract`; unknown names return empty; credential values never appear in `toString()` or logs; ArchUnit (T0.3) still passes, and `testotter verify` never loads `software.amazon.awssdk` classes (class-loading listener).
@@ -326,43 +410,52 @@ M0 ───────────┴→ M8 ───────────�
 ### M9 — Generation Pipeline and Release 0.2
 
 #### T9.1 Planner
+- **Status:** todo
 - **Depends on:** T4.1 · **Modules:** `testotter-generate` · **LLD refs:** §10.1
 - **Acceptance:** given verifier fixtures, selects exactly the documented states; `TEST_EDITED` skipped unless `--force`; deterministic order.
 
 #### T9.2 Context builder and context policies
+- **Status:** todo
 - **Depends on:** T9.1, T2.2, T3.4, T6.2 · **LLD refs:** §10.2, §23.3, §18
 - **Deliverables:** `ContextBuilder` running the `ContextPolicy` chain; built-in `default` policy (secret patterns, `generate.redact`, `generate.contextAllowlist`); `ContextPolicyContract` completed.
 - **Acceptance:** redaction tests for each built-in pattern; files outside the allowlist never appear in the context; a `BLOCK` from a test policy stops the unit with `blocked_by_policy`; method bodies absent unless `contextBodies: true`; built-in policy passes the contract.
 
 #### T9.3 Prompt templates and response parsing
+- **Status:** todo
 - **Depends on:** T9.2 · **Modules:** `testotter-generate`, `testotter-lang-java` (template resource) · **LLD refs:** §9.1, §10.3, O5
 - **Deliverables:** `prompts/junit-unit@1.md` in `testotter-lang-java` resources; template checksum manifest test (text of a released ID is immutable); `PromptRenderer` reading templates through `LanguageAdapter.promptTemplate`; `ResponseParser` with JSON schema validation.
 - **Acceptance:** golden rendered prompt for the refund fixture; editing the text of a template without bumping its `@n` fails the build; bumping the ID makes locked generated clauses `INPUTS_CHANGED` and leaves manual entries `IN_SYNC`; malformed responses produce feedback text usable for a retry.
 
 #### T9.4 Guardrail rules G001–G012
+- **Status:** todo
 - **Depends on:** T3.4, T2.1, T0.5 · **Modules:** `testotter-lang-java`, `testotter-tck` · **LLD refs:** §10.4, §23.4
 - **Deliverables:** G001–G012 as built-in `GuardrailRule`s; `GuardrailRuleContract` completed; rule runner merging built-in and extension rules.
 - **Acceptance:** one violating and one clean fixture per rule; steering lint checks from the `assertj` example enforced; an extension rule (`X-TEST-001`) participates; all built-ins pass the contract.
 
 #### T9.5 Compile and run in-process
+- **Status:** todo
 - **Depends on:** T3.1 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.5
 - **Acceptance:** compile errors mapped to file/line; passing and failing tests reported correctly; class loader closed after run (no file locks on Windows).
 
 #### T9.6 Orchestrator and validation loop
+- **Status:** todo
 - **Depends on:** T9.3, T9.4, T9.5, T8.2, T6.3 · **LLD refs:** §10.5, §10.8, §28
 - **Deliverables:** orchestrator with every agent call wrapped by `PolicyEnforcer.checkAgentCall` and `AuditSink.record`.
 - **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded and no file written; budget stop; TDD mode generates red only for pending clauses and adds `@TestotterPending` from the spec; removing a pending marker leads to annotation removal and relock without an agent call; policy denial → `denied` audit record and no agent call.
 
 #### T9.7 Merge, write, lock update, report
+- **Status:** todo
 - **Depends on:** T9.6, T2.3 · **LLD refs:** §10.6, §10.7
 - **Acceptance:** regenerating one clause leaves all other methods byte-identical; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
 #### T9.8 `GenerationService` and engine integration
+- **Status:** todo
 - **Depends on:** T9.7, T6.4 · **Modules:** `testotter-generate`, `testotter-engine`, `testotter-cli` · **LLD refs:** §23.9, §25.3, §27
 - **Deliverables:** `GenerationService` implementation; `engine.generate` using the isolated class loader; `testotter generate` loading `lib/generate/` only for that command; CLI exit code 3 for policy denial.
 - **Acceptance:** `testotter verify` never opens `lib/generate/` (asserted with a class-loading listener); `testotter generate` with the scripted adapter then `testotter verify` passes end to end.
 
 #### T9.9 `testotterGenerate` task + release 0.2
+- **Status:** todo
 - **Depends on:** T9.8, T7.2, T8.3, T8.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.4, §16.5
 - **Deliverables:** `TestotterGenerateTask` with options; Worker API class-loader isolation over `testotterGenerator`; publish `testotter-generate`, `testotter-agent-*`, `testotter-credentials-aws`; CLI distribution with `lib/generate/`; `docs/generating-tests.md`.
 - **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes; `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
@@ -370,40 +463,48 @@ M0 ───────────┴→ M8 ───────────�
 ### M10 — Integration Level, CLI Agent, Packs, Examples, Release 0.3
 
 #### T10.1 Integration level in parser, lint and context
+- **Status:** todo
 - **Depends on:** T9.2 · **LLD refs:** §5.2, §6 (TOL006), §10.2
 - **Acceptance:** driver/probe APIs appear in context; unknown driver → TOL006; `subjectHash` for integration = driver + probe signatures.
 
 #### T10.2 Integration prompt template and generation
+- **Status:** todo
 - **Depends on:** T10.1, T9.6 · **LLD refs:** §10.3, §9.5
 - **Deliverables:** `prompts/junit-integration@1.md` in `testotter-lang-java` resources (added to the checksum manifest); managed output to `src/testotterIntegrationTest/java`; compile-only by default.
 - **Acceptance:** scripted scenario generating an Awaitility-based test using a probe; G005 enforced.
 
 #### T10.3 Claude Code CLI adapter
+- **Status:** todo
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-claude-code` · **LLD refs:** §14.1, §18
 - **Deliverables:** process runner with temp working copy containing only allowlisted files; reads only `expectedOutputFile`; timeout and kill; pinned CLI flags verified against a fake `claude` script on PATH.
 - **Acceptance:** passes the contract with the fake script; documented `@Tag("live")` test.
 
 #### T10.4 Steering packs
+- **Status:** todo
 - **Depends on:** T2.2 · **Modules:** `testotter-steering/*`
 - **Deliverables:** `junit-core` (naming `@DisplayName` with clause ID and title, AAA layout, one behaviour per test, no logic in tests), `assertj`, `awaitility` (eventual outcomes, bounded waits, poll intervals), `aws-integration` (driver/probe usage, idempotent setup, no shared mutable state).
 - **Acceptance:** each pack has lint counterparts where applicable and a test that loads it through the resolver.
 
 #### T10.5 Example projects
+- **Status:** todo
 - **Depends on:** T10.2, T10.4
 - **Deliverables:** `examples/payments-unit` and `examples/payments-integration` (LocalStack via Testcontainers, SQS probe) with specs, support code, scripted responses so CI runs them without real LLMs.
 - **Acceptance:** CI builds both examples; integration example runs in a separate CI job with Docker.
 
 #### T10.6 Sample private extension
+- **Status:** todo
 - **Depends on:** T6.3, T9.4
 - **Deliverables:** `examples/sample-extension` for a fictional organization ("Acme"): a `PolicyEnforcer` allowing one model, an `AuditSink` writing to a custom location, a `ContextPolicy` with an extra redaction pattern, a `GuardrailRule`, and a `SteeringSource`; each runs its TCK contract.
 - **Acceptance:** the example extension is built as a separate artifact, enabled via `testotter.yaml` in `payments-unit`, and changes behaviour as documented (denied model → exit 3, extra redaction visible in the audit count).
 
 #### T10.7 Documentation
+- **Status:** todo
 - **Depends on:** T10.5, T10.6
 - **Deliverables:** `docs/` — getting started (Gradle and CLI), spec format reference, steering authoring guide, drivers & probes guide, configuration reference (`testotter.yaml`, generated from the schema), extension authoring guide with TCK, adopting Testotter in private environments, error codes, FAQ.
 - **Acceptance:** every configuration property, SPI, lint and guardrail rule is documented; docs link-check passes.
 
 #### T10.8 Release 0.3 (Phase 1 MVP)
+- **Status:** todo
 - **Depends on:** T10.3, T10.5, T10.6, T10.7
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
@@ -434,7 +535,7 @@ M0 ───────────┴→ M8 ───────────�
 
 See LLD §20. Gates per PR: unit tests, ArchUnit, Spotless, Error Prone; TCK contracts for every built-in extension; functional tests (TestKit) for plugin tasks; CLI tests on shared fixtures; examples built in CI with the scripted adapter. Live-model tests are manual or nightly, never blocking.
 
-Quality bars: `testotter-core` and `testotter-engine` ≥ 85% line coverage; every lint rule, guardrail rule and verifier state has at least one positive and one negative test; every SPI has a TCK contract.
+Quality bars: ≥ 85% line coverage on `testotter-core` and `testotter-engine`, ≥ 80% on every other module with production code (JaCoCo, enforced in `check`); every line and branch a change adds is covered unless it is unreachable, justified in the PR (T0.6); every lint rule, guardrail rule and verifier state has at least one positive and one negative test; every SPI has a TCK contract.
 
 ---
 
@@ -523,6 +624,8 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 ## Definition of done
 - ./gradlew build passes (and ./gradlew functionalTest when the task touches the plugin).
 - Every acceptance criterion in the task card has a test that would fail without the change.
+- Every line and branch you add is covered; the JaCoCo gate (≥85% line on testotter-core and testotter-engine, ≥80% elsewhere) passes.
+- Checkstyle, PMD and CPD pass locally (and, once T7.7 is done, the SonarQube Cloud quality gate on the PR).
 - PR description lists: task ID, LLD sections implemented, acceptance criteria → test names.
 ```
 
@@ -567,3 +670,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.2 | 2026-12-20 | Aligned with HLD/LLD 2.2 design review fixes: `fixtureHash` and test identity (T3.4, T4.1), pending clauses and `testotterPendingTest` (T1.2, T3.2, T7.1, T9.6), rename migration (T4.1, T7.5, T9.7), TOL001 prefix derivation and TOL012 (T1.4, T1.5), step-index coverage (T5.3) |
 | 2.3 | 2026-12-25 | Aligned with HLD/LLD 2.3: new task T8.5 (AWS credential provider) and T6.3/T8.4 rewired; pending-expiry caching acceptance (T4.2, T7.3); `pendingFlag` in `InputsHash` (T2.4); lint lookups stubbed in T1.4/T1.5 and implemented in T2.2/T2.3; prompt templates in `testotter-lang-java` with checksum manifest (T3.1, T9.3, T10.2); manual lock entries with empty `templateId` (T2.4, T6.4) |
 | 2.4 | 2026-12-25 | Java 21 for every module (LLD O3): T3.2 class version 65, Appendix A updated; JUnit Jupiter 6 for Testotter's own tests, `junit-jupiter-api` 5.10.x for `testotter-junit` (T0.1, T3.2, Appendix A) |
+| 2.5 | 2026-12-25 | Task status line on every card (§2.2); T0.1 and T0.2 done; new tasks T0.6 (coverage gate), T0.7 (Checkstyle), T0.8 (PMD + CPD), all before T0.3; T7.7 (SonarQube Cloud) once the repository is public (LLD §20) |
