@@ -1,5 +1,5 @@
 // Base convention for every Testotter module: Java 21 toolchain, Spotless (google-java-format),
-// Error Prone, Checkstyle, JUnit Jupiter + AssertJ, JaCoCo coverage gate (LLD §3, §20, §21).
+// Error Prone, Checkstyle, PMD + CPD, JUnit Jupiter + AssertJ, JaCoCo coverage gate (LLD §3, §20, §21).
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
@@ -8,6 +8,7 @@ plugins {
     id("net.ltgt.errorprone")
     jacoco
     checkstyle
+    pmd
 }
 
 val libs = versionCatalogs.named("libs")
@@ -43,6 +44,47 @@ checkstyle {
     isIgnoreFailures = false
     maxWarnings = 0
     maxErrors = 0
+}
+
+// PMD (LLD §20): curated rule set on main and test sources; any violation fails `check`.
+pmd {
+    toolVersion = libs.findVersion("pmd").get().requiredVersion
+    ruleSets = listOf()
+    ruleSetFiles = files(rootProject.layout.projectDirectory.file("config/pmd/ruleset.xml"))
+    isConsoleOutput = true
+    isIgnoreFailures = false
+}
+
+// CPD (LLD §20): duplicated blocks of 100+ tokens in main sources fail `check`.
+val cpd = configurations.create("cpd") {
+    isCanBeConsumed = false
+}
+
+dependencies {
+    cpd(libs.findLibrary("pmd-cli").get())
+    cpd(libs.findLibrary("pmd-java").get())
+}
+
+val cpdCheck = tasks.register<JavaExec>("cpdCheck") {
+    group = "verification"
+    description = "Fails on duplicated code blocks of 100 or more tokens in main sources (CPD)."
+    val sources = sourceSets.main.get().java.sourceDirectories.filter { it.exists() }
+    val report = layout.buildDirectory.file("reports/cpd/cpd.txt")
+    inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(report)
+    onlyIf("module has main sources") { !sources.isEmpty }
+    classpath = cpd
+    mainClass = "net.sourceforge.pmd.cli.PmdCli"
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("cpd", "--minimum-tokens", "100", "--language", "java", "--format", "text",
+            "--report-file", report.get().asFile.absolutePath) +
+            sources.files.flatMap { listOf("--dir", it.absolutePath) }
+    })
+    doFirst { report.get().asFile.parentFile.mkdirs() }
+}
+
+tasks.named("check") {
+    dependsOn(cpdCheck)
 }
 
 // Coverage gate (LLD §20): line coverage per module, enforced in `check`.

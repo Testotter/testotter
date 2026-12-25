@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<ruleset name="Testotter"
+    xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>
+    Testotter PMD rules (LLD §20). Covers design, unused code, best practices, error-prone
+    patterns and performance that Error Prone (bug patterns), Checkstyle (conventions, Javadoc,
+    naming, size) and Spotless (formatting) do not. Every exclusion states its reason.
+    Suppressions in code need a comment with the reason.
+  </description>
+
+  <rule ref="category/java/bestpractices.xml">
+    <!-- Checkstyle noPrintStackTrace covers it. -->
+    <exclude name="AvoidPrintStackTrace"/>
+    <!-- Checkstyle noConsoleOutput covers it. -->
+    <exclude name="SystemPrintln"/>
+    <!-- Error Prone MissingOverride covers it. -->
+    <exclude name="MissingOverride"/>
+    <!-- Error Prone UnusedVariable covers unused private fields, locals and parameters. -->
+    <exclude name="UnusedPrivateField"/>
+    <exclude name="UnusedLocalVariable"/>
+    <exclude name="UnusedFormalParameter"/>
+    <!-- Error Prone UnusedMethod covers it. -->
+    <exclude name="UnusedPrivateMethod"/>
+    <!-- AssertJ chains read better without messages; one behaviour per test (steering). -->
+    <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+    <!-- A test asserts one behaviour, which may need several AssertJ assertions. -->
+    <exclude name="UnitTestContainsTooManyAsserts"/>
+  </rule>
+
+  <rule ref="category/java/design.xml">
+    <!-- Checkstyle CyclomaticComplexity covers it. -->
+    <exclude name="CyclomaticComplexity"/>
+    <!-- Flags ordinary fluent and record-accessor code; too noisy to be useful. -->
+    <exclude name="LawOfDemeter"/>
+    <!-- Needs a per-project package list; ArchUnit (T0.3) enforces package dependencies. -->
+    <exclude name="LoosePackageCoupling"/>
+    <!-- Data types are records by design (LLD §4). -->
+    <exclude name="DataClass"/>
+  </rule>
+
+  <rule ref="category/java/errorprone.xml">
+    <!-- Error Prone EmptyCatch covers it. -->
+    <exclude name="EmptyCatchBlock"/>
+    <!-- Error Prone ReferenceEquality covers it. -->
+    <exclude name="CompareObjectsWithEquals"/>
+    <!-- javac -Xlint:serial with -Werror covers it. -->
+    <exclude name="MissingSerialVersionUID"/>
+    <!-- Golden files and fixtures repeat literals on purpose. -->
+    <exclude name="AvoidDuplicateLiterals"/>
+    <!-- Record-style accessors (field `id`, method `id()`) are the project convention. -->
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
+    <!-- Small bounded literals in conditions (0, 1, -1) are clearer than constants. -->
+    <exclude name="AvoidLiteralsInIfCondition"/>
+  </rule>
+
+  <rule ref="category/java/multithreading.xml">
+    <!-- Plain HashMap is correct for confined, non-shared maps, which is the norm here. -->
+    <exclude name="UseConcurrentHashMap"/>
+  </rule>
+
+  <rule ref="category/java/performance.xml">
+    <!-- Flags every allocation in a loop, including the immutable records the design uses. -->
+    <exclude name="AvoidInstantiatingObjectsInLoops"/>
+  </rule>
+
+  <rule ref="category/java/security.xml"/>
+
+  <!--
+    codestyle and documentation overlap with Spotless and Checkstyle; only rules without an
+    equivalent there are selected.
+  -->
+  <rule ref="category/java/codestyle.xml/UnnecessaryModifier"/>
+  <rule ref="category/java/codestyle.xml/UnnecessaryFullyQualifiedName"/>
+  <rule ref="category/java/codestyle.xml/UselessParentheses"/>
+  <rule ref="category/java/codestyle.xml/PrematureDeclaration"/>
+  <rule ref="category/java/documentation.xml/UncommentedEmptyMethodBody"/>
+  <rule ref="category/java/documentation.xml/UncommentedEmptyConstructor"/>
+</ruleset>

@@ -73,6 +73,21 @@ If `CLAUDE.local.md` describes how to run `gh` or `git` on this machine (for exa
 5. Watch CI with `gh pr checks <n> --watch`, run in the background. Once T7.7 is done (the repository must be public first), the SonarQube Cloud quality gate is one of the checks: fix its new issues and coverage findings the same way as build failures. If any check fails, fix it, amend the single commit (`git commit --amend`), and run `git push --force-with-lease`.
 6. Report the PR URL and CI status to the user, then stop. Never merge a PR yourself.
 
+## Stacked PRs (only when the user approved a stacked series)
+
+The user may approve implementing several dependent tasks at once (plan rule 2.1.3). The first M0 series was approved: T0.7 → T0.8 → T0.3 → T0.4 → T0.5.
+
+- **Branching.** Create each task branch from the previous task's branch, and open its PR with `--base <previous branch>`, so the PR shows only its own task. Every PR is still one commit, and still sets its own task's Status line. Add `Stacked on #<n>` at the top of the PR body.
+- **Changes requested on a lower PR.** Amend the lower branch first. Then, for each branch above it, in order, run `git rebase --onto <lower> <old lower tip> <upper>` and `git push --force-with-lease`.
+- **After a lower PR is merged** (rebase- or squash-merged, so it has new hashes on main):
+  1. Update main.
+  2. While the merged branch still exists locally, run `git rebase --onto main <merged branch> <next branch>`.
+  3. Retarget the next PR with `gh pr edit <n> --base main`, then run `git push --force-with-lease`.
+  4. Only then delete the merged branch, locally and on GitHub. Deleting a PR's base branch on GitHub closes that PR, so retarget first.
+  5. Repeat for the rest of the stack: each next branch is rebased onto the branch just below it (`git rebase --onto <rebased lower> <old lower tip> <upper>`).
+  6. Watch CI on every rebased PR.
+- **Status lines.** Each branch carries the Status updates of the PRs below it. Mark a task `done` in the lowest open PR once its PR is merged; if no PR is open, use a status-only PR.
+
 ## 4. Post-merge (when the user says the PR is merged)
 
 1. Confirm the PR is merged: `gh pr view <n> --json state,mergedAt`.

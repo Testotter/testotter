@@ -30,7 +30,7 @@ Guiding principles:
 ### 2.1 Working rules
 1. **One task = one pull request.** Task IDs (`T1.3`) go in the branch name (`t1.3-spec-parser`) and PR title.
 2. Read the task card **and the LLD sections it cites** before writing code. The LLD is normative; if the task and the LLD disagree, stop and raise it in the PR description.
-3. Do not start a task until all its `Depends on` tasks are merged.
+3. Do not start a task until all its `Depends on` tasks are merged. Exception, only with the repository owner's approval: dependent tasks may be **stacked** (each branch and PR based on the previous task's branch) and merged in order.
 4. Every task ends green on `./gradlew build` (compile, unit tests, Spotless, Error Prone, ArchUnit). Functional tests run with `./gradlew functionalTest` where a task says so.
 5. No task may weaken an existing test, add `@Disabled`, or lower a coverage threshold to pass.
 6. Public API changes (SPI interfaces, file formats, `testotter.yaml`, DSL, CLI) require updating the LLD section in the same PR.
@@ -147,7 +147,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Note:** implement after T0.6, before T0.3.
 
 #### T0.8 PMD and CPD
-- **Status:** todo
+- **Status:** in review — PR #9
 - **Goal:** local design and code-quality analysis until SonarQube Cloud is available (T7.7).
 - **Depends on:** T0.1 · **Modules:** `build-logic`, `config/pmd` · **LLD refs:** §20, §21
 - **Deliverables:** PMD 7 (latest stable) via the Gradle `pmd` plugin in the `testotter.java-library` convention, on main and test sources, wired into `check`, failing on any violation (`ignoreFailures = false`, console output on); curated rule set `config/pmd/ruleset.xml` per LLD §20 with every excluded rule commented; CPD over main sources (minimum 100 tokens) wired into `check`.
@@ -670,4 +670,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.2 | 2026-12-20 | Aligned with HLD/LLD 2.2 design review fixes: `fixtureHash` and test identity (T3.4, T4.1), pending clauses and `testotterPendingTest` (T1.2, T3.2, T7.1, T9.6), rename migration (T4.1, T7.5, T9.7), TOL001 prefix derivation and TOL012 (T1.4, T1.5), step-index coverage (T5.3) |
 | 2.3 | 2026-12-25 | Aligned with HLD/LLD 2.3: new task T8.5 (AWS credential provider) and T6.3/T8.4 rewired; pending-expiry caching acceptance (T4.2, T7.3); `pendingFlag` in `InputsHash` (T2.4); lint lookups stubbed in T1.4/T1.5 and implemented in T2.2/T2.3; prompt templates in `testotter-lang-java` with checksum manifest (T3.1, T9.3, T10.2); manual lock entries with empty `templateId` (T2.4, T6.4) |
 | 2.4 | 2026-12-25 | Java 21 for every module (LLD O3): T3.2 class version 65, Appendix A updated; JUnit Jupiter 6 for Testotter's own tests, `junit-jupiter-api` 5.10.x for `testotter-junit` (T0.1, T3.2, Appendix A) |
-| 2.5 | 2026-12-25 | Task status line on every card (§2.2); T0.1 and T0.2 done; new tasks T0.6 (coverage gate), T0.7 (Checkstyle), T0.8 (PMD + CPD), all before T0.3; T7.7 (SonarQube Cloud) once the repository is public (LLD §20) |
+| 2.5 | 2026-12-25 | Rule 2.1.3 allows approved stacked PRs; task status line on every card (§2.2); T0.1 and T0.2 done; new tasks T0.6 (coverage gate), T0.7 (Checkstyle), T0.8 (PMD + CPD), all before T0.3; T7.7 (SonarQube Cloud) once the repository is public (LLD §20) |
