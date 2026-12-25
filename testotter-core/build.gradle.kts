@@ -7,6 +7,7 @@ description = "Testotter deterministic core: parser, lint, steering, lock, verif
 dependencies {
     api(project(":testotter-model"))
     api(project(":testotter-spi"))
+    implementation(libs.snakeyaml.engine)
 }
 
 testotterCoverageGate {

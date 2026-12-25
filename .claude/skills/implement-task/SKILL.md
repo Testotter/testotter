@@ -86,6 +86,10 @@ The user may approve implementing several dependent tasks at once (plan rule 2.1
   4. Only then delete the merged branch, locally and on GitHub. Deleting a PR's base branch on GitHub closes that PR, so retarget first.
   5. Repeat for the rest of the stack: each next branch is rebased onto the branch just below it (`git rebase --onto <rebased lower> <old lower tip> <upper>`).
   6. Watch CI on every rebased PR.
+- **Merging the stack.** A PR whose base is another stack branch merges into that branch, not into main. In the first series, #9–#12 were merged that way and had to be landed again on main through #14. When the user asks how to merge a stack, recommend one of these:
+  - **All at once:** retarget only the top PR to main (`gh pr edit <top> --base main`) and rebase-merge it, so main gets one commit per task; then close the lower PRs with "Merged via #<top>".
+  - **One at a time, bottom-up:** after each merge, follow the steps above, so the next PR targets main before it is merged.
+  - Before the user merges, check that the PR being merged has base `main`. If a PR merged into a stack branch anyway, replay its commits onto main in a new PR (`git rebase --onto main <commit already on main> <top branch>`), and delete the stack branches only after `git diff` against main is empty.
 - **Status lines.** Each branch carries the Status updates of the PRs below it. Mark a task `done` in the lowest open PR once its PR is merged; if no PR is open, use a status-only PR.
 
 ## 4. Post-merge (when the user says the PR is merged)

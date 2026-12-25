@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.6 |
+| Version | 2.7 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -160,6 +160,7 @@ public record Pending(String ticket, LocalDate until) {}   // §5.5
 ### 5.1 File discovery
 - Default root `specs/`, glob `**/*.md`. Files without front matter key `testotter:` are ignored (allows README files).
 - Spec path in lock files and reports is repo-relative with `/` separators.
+- `SpecDiscovery.find(Path root, List<String> globs) → List<SpecFile(path, file, text, frontMatter)>`, sorted by path. Globs are relative to the project root with `/` separators; each `specs` root `r` (§26.1) becomes the glob `r/**/*.md` (default `specs/**/*.md`). `*` and `?` stay within one directory; a `**` segment matches zero or more directories. Absolute globs and `.`, `..`, `\` or empty segments are rejected. Only the literal directory prefix of each glob is walked; overlapping globs yield each file once. Files are read as UTF-8; invalid bytes are replaced, never fatal.
 
 ### 5.2 Front matter (YAML, between `---` lines at file start)
 
@@ -179,6 +180,13 @@ public record Pending(String ticket, LocalDate until) {}   // §5.5
 | `pending` | map `{ticket, until}` | no | marks every clause of the spec as pending (§5.5) |
 
 Unknown keys → lint warning `TOL010`.
+
+`FrontMatterParser.parse(String text) → Optional<FrontMatterResult>`:
+- Front matter is the text between a first line `---` and the next line `---` (a byte-order mark, CRLF and trailing spaces on the delimiter lines are accepted). It is YAML 1.2, core schema.
+- Empty result (not a spec): no front matter, or front matter that is not a mapping with the key `testotter`. If the YAML is malformed or unterminated, a top-level line starting with `testotter:` makes the file a spec, so it is reported instead of skipped.
+- `Parsed(FrontMatter, bodyLine)` holds the typed values of the table above, plus `unknownKeys` (`UnknownKey(key, line)`; nested keys dotted, e.g. `pending.owner`) and the line of every top-level key. `bodyLine` is the first line after the closing `---`.
+- `Invalid(errors, bodyLine)` lists every `FrontMatterError(kind, key, line, message)`, ordered by line. Kinds: `UNTERMINATED`, `MALFORMED_YAML` (also non-string keys), `DUPLICATE_KEY`, `MISSING_KEY`, `WRONG_TYPE`, `INVALID_VALUE`. Lines are 1-based file lines; a missing top-level key reports line 1, a missing `subject` / `driver` the line of `level`, a missing `pending` field the line of `pending`.
+- Required: `testotter` (decimal integer, must be 1), `level`, and `subject` for unit or `driver` for integration specs. A key with a YAML null value counts as absent. Strings accept any non-null scalar; lists must contain only such scalars; `contextBodies` must be a YAML boolean; `pending.until` must be an ISO date (`YYYY-MM-DD`). An empty `pending.ticket` is parsed and left to lint (TOL020).
 
 ### 5.3 Clauses
 - A clause starts at a level-2 heading matching `^##\s+(?<id>[A-Z][A-Z0-9]{1,15}-\d{3,5})\s+(?<title>.+)$` and ends before the next level-1 or level-2 heading or EOF.
@@ -1230,3 +1238,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.4 | 2026-12-25 | O3: Java 21 is the minimum for user projects and the Gradle JVM; all artifacts compile for Java 21 (no `--release 17`), because the Gradle plugin loads the engine into the build JVM (§3, §15, §16.1, §21); Testotter's own tests use JUnit Jupiter 6, `testotter-junit` and `testotter-tck` compile against `junit-jupiter-api` 5.10.x (§3.1, §15, §20, §21, §29) |
 | 2.5 | 2026-12-25 | Coverage gate (JaCoCo in `check`): ≥85% line on `testotter-core` and `testotter-engine`, ≥80% elsewhere, new lines and branches covered; static analysis with Checkstyle (non-formatting rules, in `check`) and PMD + CPD (in `check`, without rules duplicated by Error Prone); SonarQube Cloud deferred until the repository is public (§20, §21) |
 | 2.6 | 2026-12-25 | T0.5: `LanguageAdapter` extends `TestotterExtension`, gains `fixtureHash`, and exposes `guardrailRules()` instead of `checkGuardrails` (§9.1); `AgentAdapter.close()` throws no checked exception (§14); `ExtensionContext` and `SpiVersionRange` (§23); SPI value types (§23.10); `ExtensionContract` generic TCK checks (§29) |
+| 2.7 | 2026-12-25 | T1.1: `SpecDiscovery` glob semantics and `FrontMatterParser` results, errors and line numbers (§5.1, §5.2) |

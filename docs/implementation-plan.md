@@ -157,7 +157,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M1 — Specs and Lint
 
 #### T1.1 Front matter and spec discovery
-- **Status:** todo
+- **Status:** in review — PR #15
 - **Depends on:** T0.4 · **Modules:** `testotter-core` (`.spec`) · **LLD refs:** §5.1, §5.2
 - **Deliverables:** `SpecDiscovery.find(Path root, List<String> globs)`; `FrontMatterParser` (snakeyaml-engine) producing typed values + unknown keys.
 - **Acceptance:** files without `testotter:` are ignored; missing required keys produce typed errors with line numbers; paths are repo-relative with `/` on Windows too.
