@@ -103,7 +103,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** workflow green on the bootstrap PR.
 
 #### T0.3 Architecture rules
-- **Status:** in review — PR #10
+- **Status:** done — PR #10
 - **Goal:** enforce HLD D4 structurally.
 - **Depends on:** T0.1
 - **Modules:** `testotter-core`, `testotter-engine` (tests)
@@ -112,7 +112,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** adding a deliberate `import java.net.http.HttpClient;` to a core or engine class makes the build fail (prove in the PR, then revert).
 
 #### T0.4 Model types
-- **Status:** in review — PR #11
+- **Status:** done — PR #11
 - **Goal:** shared records used by every module.
 - **Depends on:** T0.1
 - **Modules:** `testotter-model`
@@ -122,7 +122,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Verify:** `./gradlew :testotter-model:test`
 
 #### T0.5 SPI skeleton and TCK harness
-- **Status:** todo
+- **Status:** done — PR #12
 - **Goal:** the extension contract exists from day one.
 - **Depends on:** T0.4
 - **Modules:** `testotter-spi`, `testotter-tck`
@@ -139,7 +139,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Note:** implement right after T0.2, before T0.3, so every later task is measured from its first line of code.
 
 #### T0.7 Checkstyle
-- **Status:** in review — PR #8
+- **Status:** done — PR #8
 - **Goal:** enforce the code rules that Spotless and Error Prone do not cover.
 - **Depends on:** T0.1 · **Modules:** `build-logic`, `config/checkstyle` · **LLD refs:** §20, §21
 - **Deliverables:** Checkstyle (latest stable) in the `testotter.java-library` convention, running on main and test sources and wired into `check`, failing on any violation (`maxWarnings = 0`); rule set `config/checkstyle/checkstyle.xml` per LLD §20 without formatting modules; suppressions file `config/checkstyle/suppressions.xml` (empty, every future entry needs a reason comment).
@@ -147,7 +147,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Note:** implement after T0.6, before T0.3.
 
 #### T0.8 PMD and CPD
-- **Status:** in review — PR #9
+- **Status:** done — PR #9
 - **Goal:** local design and code-quality analysis until SonarQube Cloud is available (T7.7).
 - **Depends on:** T0.1 · **Modules:** `build-logic`, `config/pmd` · **LLD refs:** §20, §21
 - **Deliverables:** PMD 7 (latest stable) via the Gradle `pmd` plugin in the `testotter.java-library` convention, on main and test sources, wired into `check`, failing on any violation (`ignoreFailures = false`, console output on); curated rule set `config/pmd/ruleset.xml` per LLD §20 with every excluded rule commented; CPD over main sources (minimum 100 tokens) wired into `check`.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.5 |
+| Version | 2.6 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -305,15 +305,15 @@ All hashes are formatted `sha256:<64 hex>`.
 ### 9.1 SPI
 
 ```java
-public interface LanguageAdapter {
-    String id();                                             // "java"
+public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     SubjectModel describeSubject(Spec spec, ProjectLayout layout);     // signatures, Javadoc; no bodies by default
     SupportIndex indexSupport(ProjectLayout layout);
     List<DiscoveredTest> discoverTests(ProjectLayout layout); // managed + unmanaged
     String testHash(DiscoveredTest test);
+    String fixtureHash(Path testClassFile);                  // per managed test class (§9.3)
     GeneratedFilePlan planFile(Spec spec);                   // target path + class name
     PromptTemplate promptTemplate(Level level);              // current template; verify reads only id(), generate renders text()
-    List<GuardrailViolation> checkGuardrails(GeneratedFile file, EffectiveSteering steering, Clause clause);
+    List<GuardrailRule> guardrailRules();                    // built-in rules of this language (§10.4)
     CompileResult compile(List<GeneratedFile> files, ProjectLayout layout);
     TestRunResult run(List<String> testIds, ProjectLayout layout);
 }
@@ -334,7 +334,7 @@ public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
                              Optional<Pending> pending) {}
 ```
 
-Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `testotter.yaml` (§24). `checkGuardrails` returns the adapter's built-in `GuardrailRule` set (§10.4) instead of evaluating rules itself.
+Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `testotter.yaml` (§24). `guardrailRules` returns the adapter's built-in `GuardrailRule` set (§10.4); the adapter does not evaluate rules itself. The remaining value types are listed in §23.10.
 
 ### 9.2 Java adapter: test discovery
 - Parse every `.java` file in managed and hand-written test source sets with JavaParser (language level 21).
@@ -640,6 +640,7 @@ public interface AgentAdapter extends AutoCloseable {
     String id();                                       // "anthropic", "bedrock", "claude-code", "scripted"
     AgentKind kind();                                  // MODEL or CLI_AGENT
     AgentResponse generate(AgentRequest request) throws AgentException;
+    @Override void close();                            // releases resources; throws no checked exception
 }
 
 public record AgentRequest(String systemPrompt, String userPrompt, Path workDir,
@@ -878,7 +879,17 @@ public interface TestotterExtension {
     default int order() { return 0; }    // lower runs first within the same SPI
     default void init(ExtensionContext ctx) {}   // settings from testotter.yaml extensions.<id>.settings
 }
+
+public record ExtensionContext(String extensionId, Map<String, String> settings) {}
+
+public record SpiVersionRange(String lower, boolean lowerInclusive,
+                              Optional<String> upper, boolean upperInclusive) {
+    public static SpiVersionRange parse(String text);   // "[1.0,2.0)", "(0.9,]", "[1,1]"
+    public boolean contains(String version);            // numeric, dot-separated; "1" == "1.0"
+}
 ```
+
+`spiRange()` must parse with `SpiVersionRange.parse`: `[` / `(` lower bound, comma, optional upper bound, `]` / `)`; bounds are dot-separated numbers and the upper bound is not below the lower. The engine uses `contains` for the compatibility check (§24).
 
 ### 23.1 `AgentAdapterFactory` — §14 (unchanged contract, now a `TestotterExtension`)
 
@@ -951,6 +962,79 @@ public interface GenerationService {                   // implemented by testott
 ```
 
 The engine only knows this interface; the implementation is loaded from the isolated generation class path (§25.3).
+
+### 23.10 SPI value types
+
+Records and enums used by the SPIs above that earlier sections do not define. Until `testotter-spi` 1.0 they may still change (§24.6 applies from 1.0). All records reject `null` components and copy their collections; refusals need a non-blank reason.
+
+```java
+// io.github.testotter.spi.lang
+public record SubjectModel(String canonicalText, String hash) {}
+public record SupportIndex(String canonicalText, String hash) {}
+public record GeneratedFilePlan(Path path, String className) {}
+public record GeneratedFile(Path path, String source) {}
+public record CompileResult(List<CompileError> errors) { public boolean success(); }   // no errors
+public record CompileError(Path file, int line, String message) {}
+public record TestRunResult(List<TestOutcome> outcomes) {}
+public record TestOutcome(String testId, TestStatus status, Duration duration,
+                          Optional<String> failureMessage, Optional<String> stackTrace) {}
+public enum TestStatus { PASSED, FAILED, SKIPPED }
+
+// io.github.testotter.spi.agent
+public enum AgentKind { MODEL, CLI_AGENT }
+public class AgentException extends Exception {}         // checked; message and optional cause
+// Usage.ZERO; negative token counts or cost are rejected
+
+// io.github.testotter.spi.context
+public sealed interface FileDecision { record Allow(); record Deny(String reason); }
+public sealed interface ContextDecision { record Allow(); record Block(String reason); }
+public enum ContextPurpose { SUBJECT, SUPPORT, MANAGED_TEST }
+public enum ContentKind { SOURCE_FILE, SPEC, STEERING, PROMPT }
+public record ContentOrigin(ContentKind kind, Optional<Path> file) {}
+public record GenerationContextView(String specPath, List<ClauseId> clauseIds,
+                                    List<Path> files, long contentChars) {}
+
+// io.github.testotter.spi.guardrail
+public record GeneratedFileView(Path path, String source) {}
+public record ClauseView(String specPath, Level level, Clause clause, List<Integer> assertedThenSteps) {}
+public record EffectiveSteeringView(String renderedMarkdown, String hash, List<SteeringLint> lints) {}
+public record SteeringLint(String ruleId, String check, String argument) {}   // §7.1 lint entries
+public record GuardrailViolation(String ruleId, String message, Optional<Integer> line) {}
+
+// io.github.testotter.spi.steering
+public enum SteeringLayer { PACK, REPO, MODULE }
+public record RuleSetDocument(String origin, String content) {}   // origin: resource or file path
+public record SteeringSourceContext(Path projectDir) {}
+
+// io.github.testotter.spi.report
+public enum ReportKind { LINT, VERIFY, COVERAGE, GENERATE }
+public record ReportDocument(String json) {}
+
+// io.github.testotter.spi.credentials
+public record Credential(String name, String secret) {}   // toString() never shows the secret
+
+// io.github.testotter.spi.policy
+public sealed interface PolicyDecision { record Allow(); record Deny(String reason); }
+public record EffectiveConfigView(Map<String, String> values) { public Optional<String> get(String key); }
+public record AgentCallView(String operation, String adapterId, String modelId,
+                            Map<String, String> settings, List<String> contextFiles, long promptChars) {}
+
+// io.github.testotter.spi.generate
+public record GenerateRequest(List<String> specs, List<ClauseId> clauses,
+                              boolean force, boolean tdd, boolean strict, boolean dryRun) {}
+public record GenerateResult(List<ClauseResult> clauses, Usage usage) {}
+public record ClauseResult(String specPath, ClauseId clause, ClauseStatus status, Optional<String> detail) {}
+public enum ClauseStatus { ACCEPTED, AMBIGUOUS, FAILED, SKIPPED, BLOCKED_BY_POLICY }
+public record GenerationEnvironment(ProjectLayout layout, EffectiveConfigView config,
+        LanguageAdapter language, List<AgentAdapterFactory> agents, CredentialProvider credentials,
+        List<ContextPolicy> contextPolicies, List<GuardrailRule> guardrails,
+        List<SteeringSource> steeringSources, List<PolicyEnforcer> policies,
+        List<AuditSink> auditSinks, Clock clock) {}
+```
+
+Every decision type has static factories: `FileDecision.allow()` / `deny(reason)`, `ContextDecision.allow()` / `block(reason)`, `PolicyDecision.allow()` / `deny(reason)`.
+
+`testotter-spi` depends on `testotter-model` only; the `verifySpiDependencies` task in `check` fails the build if any other dependency is added.
 
 ---
 
@@ -1114,7 +1198,9 @@ public record AuditRecord(
 
 ## 29. Compatibility Kit (`testotter-tck`)
 
-One abstract JUnit Jupiter test class per SPI (compiled against `junit-jupiter-api` 5.10.x, so extensions on JUnit 5.10+ or 6.x can run it); an extension project extends it and provides a factory.
+One abstract JUnit Jupiter test class per extension SPI (compiled against `junit-jupiter-api` 5.10.x, so extensions on JUnit 5.10+ or 6.x can run it); an extension project extends it and implements `extension()`, which returns a new instance of the extension under test. `GenerationService` is internal (§23.9) and has no contract.
+
+Every contract extends `ExtensionContract<T extends TestotterExtension>`, which checks, for every SPI: `id()` is kebab-case (`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`); `spiRange()` parses with `SpiVersionRange.parse` (§23); `init` accepts an `ExtensionContext` with empty settings. The SPI-specific checks below are added with the first built-in implementation of each SPI.
 
 | Contract | Checks |
 |----------|--------|
@@ -1143,3 +1229,4 @@ One abstract JUnit Jupiter test class per SPI (compiled against `junit-jupiter-a
 | 2.3 | 2026-12-25 | Design review round 2: `aws` credential provider moved to new module `testotter-credentials-aws` on the generation class path, ArchUnit rule extended (§3, §3.1, §18, §23.7, §27); pending `until` inclusive in UTC and `evaluationDate` input of `testotterVerify` (§5.5, §12.3, §16.4); `pendingFlag` defined from the effective pending and only while pending is enabled (§8); lint lookups `SymbolLookup`, `LockLookup`, `SteeringLookup` (§6); prompt templates are language-adapter resources exposed by `LanguageAdapter.promptTemplate`, immutable per ID, empty `templateId` for manual lock entries (O5, §8, §9.1, §10.3, §11.1) |
 | 2.4 | 2026-12-25 | O3: Java 21 is the minimum for user projects and the Gradle JVM; all artifacts compile for Java 21 (no `--release 17`), because the Gradle plugin loads the engine into the build JVM (§3, §15, §16.1, §21); Testotter's own tests use JUnit Jupiter 6, `testotter-junit` and `testotter-tck` compile against `junit-jupiter-api` 5.10.x (§3.1, §15, §20, §21, §29) |
 | 2.5 | 2026-12-25 | Coverage gate (JaCoCo in `check`): ≥85% line on `testotter-core` and `testotter-engine`, ≥80% elsewhere, new lines and branches covered; static analysis with Checkstyle (non-formatting rules, in `check`) and PMD + CPD (in `check`, without rules duplicated by Error Prone); SonarQube Cloud deferred until the repository is public (§20, §21) |
+| 2.6 | 2026-12-25 | T0.5: `LanguageAdapter` extends `TestotterExtension`, gains `fixtureHash`, and exposes `guardrailRules()` instead of `checkGuardrails` (§9.1); `AgentAdapter.close()` throws no checked exception (§14); `ExtensionContext` and `SpiVersionRange` (§23); SPI value types (§23.10); `ExtensionContract` generic TCK checks (§29) |

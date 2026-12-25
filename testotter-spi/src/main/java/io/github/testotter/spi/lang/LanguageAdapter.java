@@ -1,0 +1,99 @@
+package io.github.testotter.spi.lang;
+
+import io.github.testotter.model.Level;
+import io.github.testotter.model.Spec;
+import io.github.testotter.spi.TestotterExtension;
+import io.github.testotter.spi.guardrail.GuardrailRule;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * Adapter for one language and test framework, for example Java + JUnit Jupiter (LLD §9.1).
+ * Selected by {@code language} in {@code testotter.yaml}.
+ */
+public interface LanguageAdapter extends TestotterExtension {
+
+  /**
+   * Describes the subject (unit) or driver and probes (integration) of a spec: signatures and
+   * documentation, without method bodies unless the spec opts in (LLD §9.4, D9).
+   *
+   * @param spec the spec
+   * @param layout the project layout
+   * @return the canonical subject text and its hash
+   */
+  SubjectModel describeSubject(Spec spec, ProjectLayout layout);
+
+  /**
+   * Indexes the developer-owned support code (LLD §10.2).
+   *
+   * @param layout the project layout
+   * @return the canonical support index and its hash
+   */
+  SupportIndex indexSupport(ProjectLayout layout);
+
+  /**
+   * Discovers managed and hand-written tests (LLD §9.2).
+   *
+   * @param layout the project layout
+   * @return every discovered test method
+   */
+  List<DiscoveredTest> discoverTests(ProjectLayout layout);
+
+  /**
+   * Hashes one test method over its normalized syntax tree (LLD §9.3).
+   *
+   * @param test the test
+   * @return the {@code testHash}, formatted {@code sha256:<hex>}
+   */
+  String testHash(DiscoveredTest test);
+
+  /**
+   * Hashes the shared fixture code of a managed test class: everything except its clause methods
+   * (LLD §9.3).
+   *
+   * @param testClassFile the managed test class source file
+   * @return the {@code fixtureHash}, formatted {@code sha256:<hex>}
+   */
+  String fixtureHash(Path testClassFile);
+
+  /**
+   * Plans the managed test file of a spec.
+   *
+   * @param spec the spec
+   * @return the target path and class name
+   */
+  GeneratedFilePlan planFile(Spec spec);
+
+  /**
+   * Returns the adapter's built-in guardrail rules (LLD §9.1, §10.4: G001 to G012 for Java).
+   *
+   * @return the guardrail rules; the orchestrator runs them together with extension rules
+   */
+  List<GuardrailRule> guardrailRules();
+
+  /**
+   * Compiles generated files with the support sources (LLD §9.5; generation only).
+   *
+   * @param files the generated files
+   * @param layout the project layout
+   * @return the compile errors, empty on success
+   */
+  CompileResult compile(List<GeneratedFile> files, ProjectLayout layout);
+
+  /**
+   * Runs tests in process (LLD §9.5; generation only).
+   *
+   * @param testIds the test IDs, such as {@code com.acme.FooSpecTest#bar}
+   * @param layout the project layout
+   * @return one outcome per test
+   */
+  TestRunResult run(List<String> testIds, ProjectLayout layout);
+
+  /**
+   * Returns the current prompt template for a level (LLD §9.1, §10.3, O5).
+   *
+   * @param level the test level
+   * @return the template; verify reads only its ID
+   */
+  PromptTemplate promptTemplate(Level level);
+}
