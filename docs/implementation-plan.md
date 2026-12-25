@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.3 |
+| Version | 2.4 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-25 |
@@ -82,7 +82,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Depends on:** —
 - **Modules:** root, `build-logic`, all module skeletons from LLD §3
 - **LLD refs:** §3, §21
-- **Deliverables:** `settings.gradle.kts` with all modules (`testotter-model`, `testotter-spi`, `testotter-core`, `testotter-engine`, `testotter-cli`, `testotter-tck`, `testotter-lang-java`, `testotter-agent-*`, `testotter-credentials-aws`, `testotter-generate`, `testotter-junit`, `testotter-gradle-plugin`, `testotter-steering/*`); `gradle/libs.versions.toml`; convention plugins `testotter.java-library` (toolchain 21, Spotless with google-java-format, Error Prone, JUnit 5 + AssertJ) and `testotter.publishing`; `gradle.properties` with `group=io.github.testotter`, `version=0.1.0-SNAPSHOT`; `AGENTS.md` + `CLAUDE.md` (Appendix A); `LICENSE` (Apache-2.0); `README.md` stub; `.editorconfig`; `docs/` with HLD, LLD, this plan and images.
+- **Deliverables:** `settings.gradle.kts` with all modules (`testotter-model`, `testotter-spi`, `testotter-core`, `testotter-engine`, `testotter-cli`, `testotter-tck`, `testotter-lang-java`, `testotter-agent-*`, `testotter-credentials-aws`, `testotter-generate`, `testotter-junit`, `testotter-gradle-plugin`, `testotter-steering/*`); `gradle/libs.versions.toml`; convention plugins `testotter.java-library` (toolchain 21, Spotless with google-java-format, Error Prone, JUnit Jupiter 6 + AssertJ) and `testotter.publishing`; `gradle.properties` with `group=io.github.testotter`, `version=0.1.0-SNAPSHOT`; `AGENTS.md` + `CLAUDE.md` (Appendix A); `LICENSE` (Apache-2.0); `README.md` stub; `.editorconfig`; `docs/` with HLD, LLD, this plan and images.
 - **Acceptance:** `./gradlew build` succeeds on a clean clone; each module has one placeholder test that passes; Spotless check fails on a badly formatted file.
 - **Verify:** `./gradlew build`
 
@@ -175,8 +175,8 @@ M0 ───────────┴→ M8 ───────────�
 
 #### T3.2 `testotter-junit` annotations
 - **Depends on:** T0.1 · **Modules:** `testotter-junit` · **LLD refs:** §15
-- **Deliverables:** the seven annotations; `--release 17`; only `junit-jupiter-api` as `compileOnly` (assert in a build check).
-- **Acceptance:** compiled class version is 61; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.
+- **Deliverables:** the seven annotations; compiled for Java 21 (LLD O3); only `junit-jupiter-api` 5.10.x (oldest supported API, LLD O3) as `compileOnly` (assert in a build check).
+- **Acceptance:** compiled class version is 65; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.
 
 #### T3.3 Test discovery
 - **Depends on:** T3.1, T3.2 · **LLD refs:** §9.2
@@ -517,8 +517,8 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 - Every built-in extension must pass its TCK contract from testotter-tck.
 - Never weaken or disable a test, never lower a threshold, never add @Disabled.
 - Public API, SPI, file format, testotter.yaml, DSL or CLI changes must update the LLD in the same PR.
-- Use Java 21, records for data, no Lombok. User-facing artifacts compile with --release 17.
-- Tests: JUnit 5 + AssertJ. Golden files live in src/test/resources/golden/.
+- Use Java 21 for every module (LLD O3), records for data, no Lombok.
+- Tests: JUnit Jupiter 6 + AssertJ. Golden files live in src/test/resources/golden/.
 
 ## Definition of done
 - ./gradlew build passes (and ./gradlew functionalTest when the task touches the plugin).
@@ -566,3 +566,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
 | 2.2 | 2026-12-20 | Aligned with HLD/LLD 2.2 design review fixes: `fixtureHash` and test identity (T3.4, T4.1), pending clauses and `testotterPendingTest` (T1.2, T3.2, T7.1, T9.6), rename migration (T4.1, T7.5, T9.7), TOL001 prefix derivation and TOL012 (T1.4, T1.5), step-index coverage (T5.3) |
 | 2.3 | 2026-12-25 | Aligned with HLD/LLD 2.3: new task T8.5 (AWS credential provider) and T6.3/T8.4 rewired; pending-expiry caching acceptance (T4.2, T7.3); `pendingFlag` in `InputsHash` (T2.4); lint lookups stubbed in T1.4/T1.5 and implemented in T2.2/T2.3; prompt templates in `testotter-lang-java` with checksum manifest (T3.1, T9.3, T10.2); manual lock entries with empty `templateId` (T2.4, T6.4) |
+| 2.4 | 2026-12-25 | Java 21 for every module (LLD O3): T3.2 class version 65, Appendix A updated; JUnit Jupiter 6 for Testotter's own tests, `junit-jupiter-api` 5.10.x for `testotter-junit` (T0.1, T3.2, Appendix A) |

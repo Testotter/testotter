@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.3 |
+| Version | 2.4 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -23,7 +23,7 @@ Phase 1 scope (from HLD Phasing): spec format + lint, layered steering, Java ada
 |---|---------------|-------------------|-----------|
 | O1 | Core implementation language | **Java 21** for all modules; Gradle build scripts in Kotlin DSL. JVM CLI in Phase 1; GraalVM native-image CLI in Phase 3. | Same ecosystem as the Phase 1 target; JavaParser, PIT, JUnit Platform are Java libraries; one language for contributors and agents |
 | O2 | Clause ID scheme | Author-assigned `PREFIX-NNN` (regex `^[A-Z][A-Z0-9]{1,15}-\d{3,5}$`). `testotter lint --fix` assigns the next free number for a prefix. Renames are explicit via `<!-- testotter:renamed-from OLD-ID -->` | Human-readable IDs in reports and test names; deterministic rename handling keeps the lock history |
-| O3 | JUnit / Java baseline | User projects: **Java 17+**, **JUnit Jupiter 5.10+ or 6.x**. Generated code uses only APIs common to both. Testotter itself builds on Java 21 and compiles its user-facing artifacts (`testotter-junit`, Gradle plugin) to release 17 | Broad compatibility for adopters |
+| O3 | JUnit / Java baseline | User projects: **Java 21+** (the Gradle plugin and everything it loads run in the build JVM, so Gradle must also run on JDK 21+), **JUnit Jupiter 5.10+ or 6.x**. Generated code uses only JUnit APIs common to both. All Testotter artifacts compile for Java 21 | One Java level for every module, the Gradle daemon and generated tests; Java 21 is an LTS release; raising the minimum later is easy, lowering it is not |
 | O4 | Guardrail rule set | Fixed set G001–G012 (§10.4); steering rules may declare additional lint counterparts using the same rule engine | Enforce the important rules deterministically |
 | O5 | Prompt template versioning | Templates are text resources `prompts/<name>@<n>.md` of the language adapter, exposed by `LanguageAdapter.promptTemplate` (§9.1); `<name>@<n>` is recorded in provenance and is part of `inputsHash` (empty for manual lock entries, §11.1); the text of a released ID never changes | Template changes trigger `INPUTS_CHANGED`, making regeneration explicit |
 | O6 | Cobertura mapping | §11.4 | Standard tools render spec coverage on markdown |
@@ -41,7 +41,7 @@ testotter/
 ├── gradle/libs.versions.toml
 ├── build-logic/                             # convention plugins
 │   └── src/main/kotlin/
-│       ├── testotter.java-library.gradle.kts   # toolchain 21, release 17 where needed, spotless, errorprone
+│       ├── testotter.java-library.gradle.kts   # toolchain 21, spotless, errorprone
 │       └── testotter.publishing.gradle.kts
 ├── testotter-model/                         # pure data types, no dependencies
 ├── testotter-spi/                           # ALL extension interfaces (agent, language, steering source, context policy,
@@ -73,7 +73,7 @@ testotter/
 ### 3.1 Dependency rules
 
 ```
-testotter-junit         → junit-jupiter-api (compileOnly)
+testotter-junit         → junit-jupiter-api 5.10.x, the oldest supported API (compileOnly)
 testotter-model                     (no deps)
 testotter-spi           → testotter-model
 testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
@@ -84,7 +84,7 @@ testotter-agent-*       → testotter-spi + own SDK
 testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth`
 testotter-cli           → testotter-engine, picocli
 testotter-gradle-plugin → testotter-engine
-testotter-tck           → testotter-spi, junit-jupiter-api, assertj
+testotter-tck           → testotter-spi, junit-jupiter-api 5.10.x (oldest supported API), assertj
 ```
 
 Enforced by ArchUnit tests (`DeterministicPathHasNoAiDependencyTest`): no class in `io.github.testotter.core..`, `io.github.testotter.engine..` or `io.github.testotter.lang..` may depend on `io.github.testotter.generate..`, `io.github.testotter.agent..` or `io.github.testotter.credentials.aws..`, and none may reference `java.net.http`, `software.amazon.awssdk..` or `com.anthropic..`. `testotter-engine` reaches generation only through the `GenerationService` interface in `testotter-spi`, loaded from a separate class loader (§25.3). This makes HLD decision D4 ("the build never calls an LLM") structural.
@@ -684,14 +684,14 @@ Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff 
 @Retention(RUNTIME) @Target(METHOD) public @interface TestotterPending { String ticket(); String until(); } // ISO date
 ```
 
-Only dependency: `junit-jupiter-api`, declared `compileOnly` (every user project already has it on the test class path); it is needed for the tag meta-annotations. Compiled with `--release 17`. `@TestotterClause` carries `@Tag("testotter")` and `@TestotterPending` carries `@Tag("testotter-pending")`, so build tools can filter them.
+Only dependency: `junit-jupiter-api`, declared `compileOnly` at the oldest supported version (5.10.x, O3), so an API that exists only in JUnit 6 fails to compile (every user project already has it on the test class path); it is needed for the tag meta-annotations. Compiled for Java 21 (O3). `@TestotterClause` carries `@Tag("testotter")` and `@TestotterPending` carries `@Tag("testotter-pending")`, so build tools can filter them.
 
 ---
 
 ## 16. Gradle Plugin (`testotter-gradle-plugin`)
 
 ### 16.1 Plugin ID and application
-`plugins { id("io.github.testotter") version "x.y.z" }`. Requires Gradle 8.10+ and the `java` plugin. Configuration-cache and build-cache compatible.
+`plugins { id("io.github.testotter") version "x.y.z" }`. Requires Gradle 8.10+ running on JDK 21+ (O3) and the `java` plugin. Configuration-cache and build-cache compatible.
 
 The plugin is a **thin wrapper over `TestotterEngine`** (§25): it reads `testotter.yaml` if present, applies DSL overrides (DSL wins per property), builds a `TestotterConfig`, and every task calls one engine operation. No Testotter logic lives in the plugin beyond Gradle wiring.
 
@@ -804,7 +804,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint)`; codes
 
 | Layer | Approach |
 |-------|----------|
-| Model, parser, lint, steering, hashing | Plain JUnit 5 + AssertJ; golden files under `src/test/resources/golden/` |
+| Model, parser, lint, steering, hashing | Plain JUnit Jupiter 6 + AssertJ; golden files under `src/test/resources/golden/` |
 | Java adapter | Fixture source trees; hash stability tests (reformatting must not change `testHash`; token change must) |
 | Verifier | Table-driven tests: one fixture project per state |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
@@ -824,7 +824,7 @@ Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
 
 | Concern | Choice |
 |---------|--------|
-| Language / runtime | Java 21 (user-facing artifacts `--release 17`) |
+| Language / runtime | Java 21 for all artifacts (O3) |
 | Build | Gradle 8.10+, Kotlin DSL, version catalog, convention plugins |
 | Markdown | commonmark-java + GFM tables + front-matter (YAML via snakeyaml-engine) |
 | JSON | Jackson (sorted keys for lock files) |
@@ -835,6 +835,7 @@ Coverage target for Testotter's own code: 85% line coverage on `testotter-core`.
 | AWS | AWS SDK for Java v2 (Bedrock Runtime in `testotter-agent-bedrock`; `auth` in `testotter-credentials-aws`) |
 | HTTP | `java.net.http.HttpClient` |
 | CLI | picocli; distributed as a zip/tar with `bin/testotter` launcher and `lib/` + `lib/generate/` |
+| Testing (Testotter's own tests) | JUnit Jupiter 6 + AssertJ; user-facing modules (`testotter-junit`, `testotter-tck`) compile against `junit-jupiter-api` 5.10.x (O3) |
 | Quality | Spotless, Error Prone, ArchUnit |
 | CI | GitHub Actions |
 
@@ -1108,7 +1109,7 @@ public record AuditRecord(
 
 ## 29. Compatibility Kit (`testotter-tck`)
 
-One abstract JUnit 5 test class per SPI; an extension project extends it and provides a factory.
+One abstract JUnit Jupiter test class per SPI (compiled against `junit-jupiter-api` 5.10.x, so extensions on JUnit 5.10+ or 6.x can run it); an extension project extends it and provides a factory.
 
 | Contract | Checks |
 |----------|--------|
@@ -1135,3 +1136,4 @@ One abstract JUnit 5 test class per SPI; an extension project extends it and pro
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
 | 2.2 | 2026-12-20 | Design review fixes: per-class `fixtureHash` and test identity check in the verifier (§9.3, §12.2); pending clauses declared in the spec with `@TestotterPending` tests excluded from `check` (§5.5, §15, §16.4); new states `RENAME_PENDING` and `DUPLICATE_TEST`; rename migration procedure (§12.5) and lint TOL012; `idPrefix`, `testClass`, `contextBodies`, `pending` in front matter and `Spec`; TOL001 prefix derivation; clause-relative `assertedThenSteps` replace line numbers; formatter version pinned; `testotter-junit` depends on `junit-jupiter-api` (compileOnly); L1 definition aligned with the HLD |
 | 2.3 | 2026-12-25 | Design review round 2: `aws` credential provider moved to new module `testotter-credentials-aws` on the generation class path, ArchUnit rule extended (§3, §3.1, §18, §23.7, §27); pending `until` inclusive in UTC and `evaluationDate` input of `testotterVerify` (§5.5, §12.3, §16.4); `pendingFlag` defined from the effective pending and only while pending is enabled (§8); lint lookups `SymbolLookup`, `LockLookup`, `SteeringLookup` (§6); prompt templates are language-adapter resources exposed by `LanguageAdapter.promptTemplate`, immutable per ID, empty `templateId` for manual lock entries (O5, §8, §9.1, §10.3, §11.1) |
+| 2.4 | 2026-12-25 | O3: Java 21 is the minimum for user projects and the Gradle JVM; all artifacts compile for Java 21 (no `--release 17`), because the Gradle plugin loads the engine into the build JVM (§3, §15, §16.1, §21); Testotter's own tests use JUnit Jupiter 6, `testotter-junit` and `testotter-tck` compile against `junit-jupiter-api` 5.10.x (§3.1, §15, §20, §21, §29) |

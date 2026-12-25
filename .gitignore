@@ -33,4 +33,5 @@ CLAUDE.local.md
 # Temporal files
 .tmp
 
-
+# Kotlin compiler data (build-logic)
+.kotlin/

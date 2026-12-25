@@ -7,4 +7,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  # Add a "gradle" entry once settings.gradle.kts exists (task T0.1).
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]

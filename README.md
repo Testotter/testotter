@@ -14,6 +14,16 @@
 
 Phase 1 targets Java + JUnit Jupiter + Gradle, with a CLI for other build systems. Python, TypeScript and Rust follow through language adapters.
 
+## Building
+
+Requires JDK 21.
+
+```
+./gradlew build
+```
+
+Contributors and coding agents: see [AGENTS.md](AGENTS.md).
+
 ## Documentation
 
 - [High-level design](docs/HLD.md)
