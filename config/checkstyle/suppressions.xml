@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!--
+  Checkstyle suppressions. Keep this list short: fix findings instead.
+  Every entry needs an XML comment directly above it giving the reason.
+-->
+<suppressions>
+</suppressions>

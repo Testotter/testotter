@@ -1,5 +1,5 @@
 // Base convention for every Testotter module: Java 21 toolchain, Spotless (google-java-format),
-// Error Prone, JUnit Jupiter + AssertJ, JaCoCo coverage gate (LLD §3, §20, §21).
+// Error Prone, Checkstyle, JUnit Jupiter + AssertJ, JaCoCo coverage gate (LLD §3, §20, §21).
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
@@ -7,6 +7,7 @@ plugins {
     id("com.diffplug.spotless")
     id("net.ltgt.errorprone")
     jacoco
+    checkstyle
 }
 
 val libs = versionCatalogs.named("libs")
@@ -33,6 +34,15 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// Checkstyle (LLD §20): non-formatting rules on main and test sources; any violation fails `check`.
+checkstyle {
+    toolVersion = libs.findVersion("checkstyle").get().requiredVersion
+    configDirectory = rootProject.layout.projectDirectory.dir("config/checkstyle")
+    isIgnoreFailures = false
+    maxWarnings = 0
+    maxErrors = 0
 }
 
 // Coverage gate (LLD §20): line coverage per module, enforced in `check`.

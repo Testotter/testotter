@@ -1,5 +1,6 @@
 [versions]
 assertj = "3.27.7"
+checkstyle = "14.5.0"
 errorprone = "2.54.0"
 errorprone-plugin = "5.2.0"
 # Also the formatter Testotter pins for managed test files (LLD §10.6).
