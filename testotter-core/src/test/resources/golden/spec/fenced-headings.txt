@@ -1,0 +1,11 @@
+path: specs/fenced-headings.md
+clause DOC-001 "Code blocks are rendered verbatim" lines 8-17
+  step 0 GIVEN line 9: a spec containing this code block:
+  step 1 WHEN line 16: it is rendered
+  step 2 THEN line 17: the block appears unchanged
+  roles: 8=HEADING 9=GIVEN 11=PROSE 12=PROSE 13=PROSE 14=PROSE 16=WHEN 17=THEN
+clause DOC-002 "Indented code is verbatim too" lines 22-27
+  step 0 GIVEN line 23: the text
+  step 1 THEN line 27: nothing is parsed from it
+  roles: 22=HEADING 23=GIVEN 25=PROSE 27=THEN
+unidentified heading 19: Background

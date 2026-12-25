@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.7 |
+| Version | 2.8 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -198,6 +198,24 @@ Unknown keys → lint warning `TOL010`.
 - Pending marker: HTML comment `<!-- testotter:pending ticket=PAY-123 until=2027-01-31 -->` anywhere inside the clause (§5.5).
 
 Parsing uses `commonmark-java` with the GFM tables extension and source spans enabled (`IncludeSourceSpans.BLOCKS_AND_INLINES`) to get exact line numbers.
+
+`SpecParser.parse(SpecFile) → ParsedSpec(path, frontMatter, clauses, unidentifiedHeadings, markerErrors)`; `ParsedSpec.spec()` returns the `Spec` when the front matter is valid. Clauses are parsed even when it is not, so lint can report both. Details:
+- **Lines.** All line numbers are 1-based lines of the file, front matter included. Front matter lines are blanked before Markdown parsing, so they never become blocks.
+- **Headings.** ATX (`## …`, optional closing `#`s) and setext headings both count. The ID regex is applied to the heading text. A level-2 heading that does not match becomes `UnidentifiedHeading(line, text)` and still ends the previous clause. Level-3+ headings stay inside the clause as `PROSE` lines.
+- **Range.** `range` runs from the heading to the last non-blank line before the next level-1/2 heading or EOF.
+- **Steps.** Paragraph and list lines become steps. A line whose first word is a keyword gets that `StepKind`, and its `text` has the list marker and keyword removed. Every other such line is a `PROSE` step with the list marker removed. Fenced and indented code, table rows, blockquotes, HTML blocks, sub-headings and lines outside any block (thematic breaks, link definitions) are not steps.
+- **Effective kind.** `Steps.effectiveKinds(steps)`: `AND`/`BUT` take the kind of the nearest preceding `GIVEN`/`WHEN`/`THEN`; `PROSE` steps are skipped. A leading `AND`/`BUT` keeps its own kind.
+- **`lineRoles`.** Every non-blank clause line gets one role:
+  - `HEADING`: the clause heading;
+  - `GIVEN`, `WHEN`, `THEN`: step lines, by their effective kind (`AND` only for a leading `And`/`But`);
+  - `TABLE_ROW`: lines of any table, including the delimiter row;
+  - `NOTE`: `> impl:` lines and marker-only lines;
+  - `PROSE`: everything else.
+- **Tables.** `ExampleTable.firstLine` is the header line. Cell text is the cell's literal text: inline markup is dropped and `\|` becomes `|`.
+- **Markers** may appear on any non-code line and are removed from the step text.
+  - `renamed-from` takes exactly one clause ID.
+  - `pending` takes exactly `ticket=…` and `until=YYYY-MM-DD`, and values may be double-quoted. An empty ticket is accepted here and reported by lint (TOL020).
+  - A malformed, unknown (`testotter:<other>`) or repeated marker becomes a `MarkerError(line, marker, message)`, and the clause keeps the first valid value.
 
 ### 5.4 Normalization for `clauseHash`
 Input: the clause's source lines excluding the heading's ID token, rename and pending markers, and blank lines.
@@ -1239,3 +1257,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.5 | 2026-12-25 | Coverage gate (JaCoCo in `check`): ≥85% line on `testotter-core` and `testotter-engine`, ≥80% elsewhere, new lines and branches covered; static analysis with Checkstyle (non-formatting rules, in `check`) and PMD + CPD (in `check`, without rules duplicated by Error Prone); SonarQube Cloud deferred until the repository is public (§20, §21) |
 | 2.6 | 2026-12-25 | T0.5: `LanguageAdapter` extends `TestotterExtension`, gains `fixtureHash`, and exposes `guardrailRules()` instead of `checkGuardrails` (§9.1); `AgentAdapter.close()` throws no checked exception (§14); `ExtensionContext` and `SpiVersionRange` (§23); SPI value types (§23.10); `ExtensionContract` generic TCK checks (§29) |
 | 2.7 | 2026-12-25 | T1.1: `SpecDiscovery` glob semantics and `FrontMatterParser` results, errors and line numbers (§5.1, §5.2) |
+| 2.8 | 2026-12-25 | T1.2: `SpecParser`/`ParsedSpec`, step and line-role rules, effective kinds, marker syntax and errors (§5.3) |

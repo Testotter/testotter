@@ -1,0 +1,7 @@
+path: specs/refund-integration.md
+clause REFUND-010 "Successful refund publishes an event" lines 8-12
+  step 0 GIVEN line 9: a captured payment of 100 EUR
+  step 1 WHEN line 10: a refund of 40 EUR is requested
+  step 2 THEN line 11: the response is 202 Accepted
+  step 3 AND->THEN line 12: a RefundRequested event for 40 EUR appears on refund-events within 10 seconds
+  roles: 8=HEADING 9=GIVEN 10=WHEN 11=THEN 12=THEN

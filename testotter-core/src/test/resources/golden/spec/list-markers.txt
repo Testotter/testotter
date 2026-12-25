@@ -1,0 +1,9 @@
+path: specs/list-markers.md
+clause CART-001 "Adding an item updates the total" lines 6-12
+  step 0 GIVEN line 7: an empty cart
+  step 1 WHEN line 8: an item for 5 EUR is added
+  step 2 THEN line 9: the total is 5 EUR
+  step 3 AND->THEN line 10: the item count is 1
+  step 4 BUT->THEN line 11: no discount is applied
+  step 5 PROSE line 12: A list item that is not a step
+  roles: 6=HEADING 7=GIVEN 8=WHEN 9=THEN 10=THEN 11=THEN 12=PROSE

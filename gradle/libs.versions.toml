@@ -1,6 +1,7 @@
 [versions]
 archunit = "1.5.1"
 assertj = "3.27.7"
+commonmark = "0.33.0"
 checkstyle = "14.5.0"
 errorprone = "2.54.0"
 errorprone-plugin = "5.2.0"
@@ -17,6 +18,8 @@ spotless = "8.12.0"
 [libraries]
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }

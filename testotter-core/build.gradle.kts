@@ -7,6 +7,8 @@ description = "Testotter deterministic core: parser, lint, steering, lock, verif
 dependencies {
     api(project(":testotter-model"))
     api(project(":testotter-spi"))
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.snakeyaml.engine)
 }
 

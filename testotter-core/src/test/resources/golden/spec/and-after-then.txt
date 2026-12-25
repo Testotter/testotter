@@ -1,0 +1,16 @@
+path: specs/and-after-then.md
+clause REFUND-020 "Refund of a refunded payment" lines 6-22
+  step 0 AND line 7: nothing happened before
+  step 1 GIVEN line 8: a payment refunded in full
+  step 2 WHEN line 9: another refund is requested
+  step 3 AND->WHEN line 10: the request is retried
+  step 4 THEN line 11: it is rejected
+  step 5 AND->THEN line 12: no money moves
+  step 6 BUT->THEN line 13: the request is logged
+  step 7 PROSE line 14: The rejection reason is shown to the customer.
+  step 8 AND->THEN line 15: the audit log has one entry
+  step 9 PROSE line 22: Extra prose.
+  impl: reuse the refund fixture
+  renamed-from: REFUND-002
+  pending: PAY-123 until 2027-01-31
+  roles: 6=HEADING 7=AND 8=GIVEN 9=WHEN 10=WHEN 11=THEN 12=THEN 13=THEN 14=PROSE 15=THEN 16=NOTE 17=NOTE 18=NOTE 19=PROSE 21=PROSE 22=PROSE

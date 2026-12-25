@@ -1,0 +1,11 @@
+path: specs/table.md
+clause LIMIT-001 "Refund amount must be positive and within the captured amount" lines 8-23
+  step 0 GIVEN line 9: a captured payment of 100 EUR
+  step 1 WHEN line 10: a refund of `amount` EUR is requested
+  step 2 THEN line 11: the result is `result`
+  step 3 PROSE line 19: A second table is plain content:
+  table line 13: [amount, result]
+    [0, INVALID_AMOUNT]
+    [100, ACCEPTED]
+    [100.01, EXCEEDS_REFUNDABLE]
+  roles: 8=HEADING 9=GIVEN 10=WHEN 11=THEN 13=TABLE_ROW 14=TABLE_ROW 15=TABLE_ROW 16=TABLE_ROW 17=TABLE_ROW 19=PROSE 21=TABLE_ROW 22=TABLE_ROW 23=TABLE_ROW

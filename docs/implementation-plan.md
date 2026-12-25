@@ -163,7 +163,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** files without `testotter:` are ignored; missing required keys produce typed errors with line numbers; paths are repo-relative with `/` on Windows too.
 
 #### T1.2 Clause parser
-- **Status:** todo
+- **Status:** in review — PR #16
 - **Depends on:** T1.1 · **Modules:** `testotter-core` · **LLD refs:** §5.3
 - **Deliverables:** `SpecParser.parse(Path) → Spec` using commonmark-java with GFM tables and source spans; step detection; `> impl:` notes; tables; rename and pending markers; front-matter `idPrefix`, `testClass`, `contextBodies`, `pending`; `lineRoles`.
 - **Acceptance:** golden tests for: the HLD refund spec (unit), the integration spec, a spec with a table, a spec with headings inside fenced code (ignored), list-marker steps, `And` after `Then` mapped to `THEN` effective kind. Line numbers match the source exactly.

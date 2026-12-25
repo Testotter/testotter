@@ -1,0 +1,19 @@
+path: specs/refund-unit.md
+clause REFUND-001 "Partial refund reduces refundable amount" lines 10-14
+  step 0 GIVEN line 11: a captured payment of 100 EUR
+  step 1 WHEN line 12: a refund of 40 EUR is requested
+  step 2 THEN line 13: the refund is accepted
+  step 3 AND->THEN line 14: the remaining refundable amount is 60 EUR
+  roles: 10=HEADING 11=GIVEN 12=WHEN 13=THEN 14=THEN
+clause REFUND-003 "Refund rejected after 30 days" lines 16-21
+  step 0 GIVEN line 17: a payment captured 31 days ago
+  step 1 WHEN line 18: a refund is requested
+  step 2 THEN line 19: it is rejected with REFUND_WINDOW_EXPIRED
+  impl: use FixedClock from support code, never Thread.sleep
+  roles: 16=HEADING 17=GIVEN 18=WHEN 19=THEN 21=NOTE
+clause REFUND-005 "Refund amount validation" lines 23-28
+  table line 24: [amount, result]
+    [0, INVALID_AMOUNT]
+    [-1, INVALID_AMOUNT]
+    [101, EXCEEDS_REFUNDABLE]
+  roles: 23=HEADING 24=TABLE_ROW 25=TABLE_ROW 26=TABLE_ROW 27=TABLE_ROW 28=TABLE_ROW
