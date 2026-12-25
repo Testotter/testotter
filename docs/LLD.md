@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.8 |
+| Version | 2.9 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -191,9 +191,9 @@ Unknown keys → lint warning `TOL010`.
 ### 5.3 Clauses
 - A clause starts at a level-2 heading matching `^##\s+(?<id>[A-Z][A-Z0-9]{1,15}-\d{3,5})\s+(?<title>.+)$` and ends before the next level-1 or level-2 heading or EOF.
 - Level-2 headings that do not match are lint error `TOL001` (missing ID) unless they are inside a fenced code block.
-- Step lines: a line whose first word (case-insensitive) is `Given|When|Then|And|But`, optionally prefixed by a list marker (`-`, `*`, `1.`). Other non-empty lines inside a clause are `PROSE`.
+- Step lines: a line whose first word (case-insensitive) is `Given|When|Then|And|But`, optionally prefixed by a list marker (`-`, `*`, `1.`). The keyword must not be followed by a letter, digit, `_` or `-` (`Given-like` is prose; `Then,` is a step). Other non-empty lines inside a clause are `PROSE`.
 - Implementation notes: blockquote lines starting with `> impl:`; multiple allowed; each becomes one `implNotes` entry.
-- Example table: the first GFM table inside a clause. Header row = parameter names. Each data row becomes one invocation of a `@ParameterizedTest`.
+- Example table: the first GFM table inside a clause. Header row = parameter names. Each data row becomes one invocation of a `@ParameterizedTest`. As in any CommonMark document, a table directly after a list item or paragraph line continues that paragraph; leave a blank line before it.
 - Rename marker: HTML comment `<!-- testotter:renamed-from OLD-ID -->` anywhere inside the clause (§12.5).
 - Pending marker: HTML comment `<!-- testotter:pending ticket=PAY-123 until=2027-01-31 -->` anywhere inside the clause (§5.5).
 
@@ -226,6 +226,15 @@ Input: the clause's source lines excluding the heading's ID token, rename and pe
 5. Join with `\n`, UTF-8, SHA-256 → `sha256:<hex>`.
 
 Consequence: reflowing whitespace or switching `-` to `*` does not cause drift; changing a value or a word does. Renaming a clause ID or adding/removing a pending marker does not change `clauseHash`.
+
+`ClauseNormalizer.normalize(specText, clause)` / `clauseHash(specText, clause)` read the clause's lines from the spec text by `range` and `lineRoles`:
+- the heading line becomes the title alone (no `#`s and no ID);
+- marker-only lines disappear, and markers inside a line are removed;
+- only step lines (`GIVEN`/`WHEN`/`THEN`/`AND` roles) have their keyword lowercased;
+- table rows are split on unescaped `|`, outer pipes are optional, and the delimiter row is dropped;
+- every other line, code included, keeps its text after steps 1–2.
+
+Normalization works line by line, so "whitespace reflow" means spacing within lines: indentation, runs of spaces or tabs, trailing spaces and blank lines. Re-wrapping a paragraph onto different lines changes the hash. `Hashes.sha256(text)` hashes UTF-8 text as `sha256:<hex>`.
 
 ### 5.5 Pending clauses (TDD)
 A clause is **pending** when its behaviour is specified but not yet implemented. Pending is declared in the spec, not only in test code, so it can exist before any test does.
@@ -1258,3 +1267,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.6 | 2026-12-25 | T0.5: `LanguageAdapter` extends `TestotterExtension`, gains `fixtureHash`, and exposes `guardrailRules()` instead of `checkGuardrails` (§9.1); `AgentAdapter.close()` throws no checked exception (§14); `ExtensionContext` and `SpiVersionRange` (§23); SPI value types (§23.10); `ExtensionContract` generic TCK checks (§29) |
 | 2.7 | 2026-12-25 | T1.1: `SpecDiscovery` glob semantics and `FrontMatterParser` results, errors and line numbers (§5.1, §5.2) |
 | 2.8 | 2026-12-25 | T1.2: `SpecParser`/`ParsedSpec`, step and line-role rules, effective kinds, marker syntax and errors (§5.3) |
+| 2.9 | 2026-12-25 | T1.3: `ClauseNormalizer` and `Hashes` details (§5.4); step keywords must be whole words, blank line before a table after a list (§5.3) |

@@ -169,7 +169,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** golden tests for: the HLD refund spec (unit), the integration spec, a spec with a table, a spec with headings inside fenced code (ignored), list-marker steps, `And` after `Then` mapped to `THEN` effective kind. Line numbers match the source exactly.
 
 #### T1.3 Clause normalization and `clauseHash`
-- **Status:** todo
+- **Status:** in review — PR #17
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.hash`) · **LLD refs:** §5.4, §8
 - **Deliverables:** `ClauseNormalizer`, `Hashes.sha256(String)`.
 - **Acceptance:** whitespace reflow, `-`→`*` list marker swap, blank lines, table column alignment → same hash; changing a number, a word or step order → different hash.

@@ -19,9 +19,8 @@ import java.util.regex.Pattern;
 /** Reads the lines of one clause into a {@link Clause} (LLD §5.3). Not thread-safe. */
 final class ClauseReader {
 
-  private static final Pattern LIST_MARKER = Pattern.compile("^\\s*(?:[-*+]|\\d{1,9}[.)])\\s+");
-  private static final Pattern STEP =
-      Pattern.compile("^(given|when|then|and|but)\\b\\s*(.*)$", Pattern.CASE_INSENSITIVE);
+  private static final Pattern LIST_MARKER = SpecSyntax.LIST_MARKER;
+  private static final Pattern STEP = SpecSyntax.STEP;
   private static final Pattern IMPL_NOTE = Pattern.compile("^\\s*>\\s*impl:\\s*(.*)$");
   private static final Pattern QUOTE_PREFIX = Pattern.compile("^\\s*(?:>\\s*)+");
 

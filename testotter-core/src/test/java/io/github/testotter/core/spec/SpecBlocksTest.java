@@ -58,4 +58,17 @@ class SpecBlocksTest {
           assertThat(table.firstLine()).isEqualTo(12);
         });
   }
+
+  @Test
+  void aKeywordMustBeAWholeWord() {
+    final ParsedSpec spec =
+        parse(FRONT + "## AB-001 First\nGiven-like prose\nThen, done\nAndrew agrees\n");
+
+    assertThat(spec.clauses().get(0).steps())
+        .extracting(io.github.testotter.model.Step::kind)
+        .containsExactly(
+            io.github.testotter.model.StepKind.PROSE,
+            io.github.testotter.model.StepKind.THEN,
+            io.github.testotter.model.StepKind.PROSE);
+  }
 }

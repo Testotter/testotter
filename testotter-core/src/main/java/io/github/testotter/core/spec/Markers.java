@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Reads the {@code renamed-from} and {@code pending} markers of one clause (LLD §5.3). */
 final class Markers {
 
-  private static final Pattern MARKER = Pattern.compile("<!--\\s*testotter:([A-Za-z-]+)(.*?)-->");
+  private static final Pattern MARKER = SpecSyntax.MARKER;
   private static final Pattern ATTRIBUTE = Pattern.compile("([A-Za-z]+)=(\"[^\"]*\"|[^\\s\"]*)");
   private static final String RENAMED_FROM = "renamed-from";
   private static final String PENDING = "pending";
