@@ -7,6 +7,10 @@ description = "Testotter engine API, configuration loading and extension discove
 dependencies {
     api(project(":testotter-spi"))
     implementation(project(":testotter-core"))
+
+    // Architecture rules (LLD §3.1) analyse the whole deterministic path, including the language adapter.
+    testImplementation(project(":testotter-lang-java"))
+    testImplementation(libs.archunit)
 }
 
 testotterCoverageGate {

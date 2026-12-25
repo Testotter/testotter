@@ -103,7 +103,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** workflow green on the bootstrap PR.
 
 #### T0.3 Architecture rules
-- **Status:** todo
+- **Status:** in review — PR #10
 - **Goal:** enforce HLD D4 structurally.
 - **Depends on:** T0.1
 - **Modules:** `testotter-core`, `testotter-engine` (tests)
