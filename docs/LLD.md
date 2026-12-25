@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.9 |
+| Version | 2.10 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -199,7 +199,7 @@ Unknown keys → lint warning `TOL010`.
 
 Parsing uses `commonmark-java` with the GFM tables extension and source spans enabled (`IncludeSourceSpans.BLOCKS_AND_INLINES`) to get exact line numbers.
 
-`SpecParser.parse(SpecFile) → ParsedSpec(path, frontMatter, clauses, unidentifiedHeadings, markerErrors)`; `ParsedSpec.spec()` returns the `Spec` when the front matter is valid. Clauses are parsed even when it is not, so lint can report both. Details:
+`SpecParser.parse(SpecFile) → ParsedSpec(file, clauses, unidentifiedHeadings, markerErrors)` (with `path()`, `frontMatter()` from the file); `ParsedSpec.spec()` returns the `Spec` when the front matter is valid. Clauses are parsed even when it is not, so lint can report both. Details:
 - **Lines.** All line numbers are 1-based lines of the file, front matter included. Front matter lines are blanked before Markdown parsing, so they never become blocks.
 - **Headings.** ATX (`## …`, optional closing `#`s) and setext headings both count. The ID regex is applied to the heading text. A level-2 heading that does not match becomes `UnidentifiedHeading(line, text)` and still ends the previous clause. Level-3+ headings stay inside the clause as `PROSE` lines.
 - **Range.** `range` runs from the heading to the last non-blank line before the next level-1/2 heading or EOF.
@@ -273,9 +273,34 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL010 | warn | unknown front matter key | — |
 | TOL011 | error | spec `steering:` references a rule-set ID that no layer defines | — |
 | TOL012 | warn | `renamed-from` marker whose migration is complete (old ID already in the entry's `previousIds`) | remove the marker |
+| TOL013 | error | invalid front matter (YAML syntax, unterminated, missing `testotter`/`level`, wrong types or values) or an unknown `testotter:` marker, unless a rule above or TOL020 covers the key or marker | — |
 | TOL020 | error | `@TestotterExempt` with an empty reason; `@TestotterPending`, a pending marker or front-matter `pending` with an empty ticket or an invalid `until` date | — |
 
 `--fix` writes changes in place, preserving all other bytes.
+
+API and rule details:
+- **Linter.** `new Linter(LintContext(SymbolLookup, LockLookup, SteeringLookup)[, rules]).lint(SpecSet(List<ParsedSpec>)) → List<LintFinding>`. Findings are ordered by path, line, rule ID and message.
+- **Rules.** `LintRule { id(); severity(); check(SpecSet, LintContext) }`; `Severity { ERROR, WARN }`; `Fix(line, Optional<String> replacement)`, where an empty replacement deletes the line.
+- **Lookups:**
+  - `SymbolLookup.classExists(fqcn)`, `driverExists(name)`, `probeExists(name)`;
+  - `LockLookup.keys(specPath)`, `previousIds(specPath, key)`;
+  - `SteeringLookup.isDefined(ruleSetId)`.
+- **Per-rule details:**
+  - TOL002 reports every occurrence after the first in path order, naming the first `path:line`.
+  - TOL004: a bound is a number with a time unit (`ms`, `s`, `seconds`, `min`, `h`, `days`, …) in the same step.
+  - TOL005/TOL006 also report missing `subject`/`driver` and wrong types of those keys from the front matter parser. TOL006 reports at the `driver`/`probes` line.
+  - TOL007 also reports malformed `renamed-from` markers. It reads the spec's own lock (keys and every entry's `previousIds`).
+  - TOL008 counts keyword steps, not prose.
+  - TOL009: headers must match `[A-Za-z_][A-Za-z0-9_]*`.
+  - TOL020 in lint covers the spec: front matter `pending` errors, pending-marker errors and empty tickets. The `@TestotterExempt`/`@TestotterPending` parts are checked on test code by the language adapter (§9).
+- **Lines.** Findings on a front matter key use that key's line. Marker findings use the marker's line.
+- **`lint.json`.** Written by `LintReport.toJson/write` (Jackson, pretty-printed):
+
+```json
+{ "format" : 1, "errors" : 1, "warnings" : 0,
+  "findings" : [ { "ruleId" : "TOL001", "severity" : "error", "path" : "specs/refund.md",
+                   "line" : 12, "message" : "…", "fixable" : true } ] }
+```
 
 ---
 
@@ -807,7 +832,7 @@ AI tasks run their work via the Worker API with `classLoaderIsolation { classpat
 
 | Situation | Behaviour |
 |-----------|-----------|
-| Malformed spec (YAML / markdown) | lint error with file:line; verify treats the spec as unparseable → fail |
+| Malformed spec (YAML / markdown) | lint error (TOL013, or the rule for the affected key) with file:line; verify treats the spec as unparseable → fail |
 | Lock file schema mismatch | fail with message to run `testotterGenerate --relock` (Phase 2) or delete the lock |
 | Agent transport failure | retried (§14.1); after retries the clause is `failed` in the generate report |
 | Budget exhausted | remaining clauses `skipped: budget`; task succeeds unless `--strict` |
@@ -1268,3 +1293,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.7 | 2026-12-25 | T1.1: `SpecDiscovery` glob semantics and `FrontMatterParser` results, errors and line numbers (§5.1, §5.2) |
 | 2.8 | 2026-12-25 | T1.2: `SpecParser`/`ParsedSpec`, step and line-role rules, effective kinds, marker syntax and errors (§5.3) |
 | 2.9 | 2026-12-25 | T1.3: `ClauseNormalizer` and `Hashes` details (§5.4); step keywords must be whole words, blank line before a table after a list (§5.3) |
+| 2.10 | 2026-12-25 | T1.4: lint API, lookups and rule details, new rule TOL013 (invalid spec syntax), `lint.json` format (§6, §17) |

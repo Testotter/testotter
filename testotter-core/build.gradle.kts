@@ -9,6 +9,7 @@ dependencies {
     api(project(":testotter-spi"))
     implementation(libs.commonmark)
     implementation(libs.commonmark.ext.gfm.tables)
+    implementation(libs.jackson.databind)
     implementation(libs.snakeyaml.engine)
 }
 

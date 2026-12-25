@@ -10,26 +10,41 @@ import java.util.Optional;
 /**
  * A parsed spec file: front matter, clauses and the problems lint reports.
  *
- * @param path repo-relative path with {@code /} separators
- * @param frontMatter the front matter result
+ * @param file the spec file: path, text and front matter
  * @param clauses the clauses in file order
  * @param unidentifiedHeadings level-2 headings without a clause ID
  * @param markerErrors malformed, unknown or repeated markers
  */
 public record ParsedSpec(
-    String path,
-    FrontMatterResult frontMatter,
+    SpecFile file,
     List<Clause> clauses,
     List<UnidentifiedHeading> unidentifiedHeadings,
     List<MarkerError> markerErrors) {
 
   /** Rejects missing components and copies the lists. */
   public ParsedSpec {
-    Objects.requireNonNull(path, "path");
-    Objects.requireNonNull(frontMatter, "frontMatter");
+    Objects.requireNonNull(file, "file");
     clauses = List.copyOf(clauses);
     unidentifiedHeadings = List.copyOf(unidentifiedHeadings);
     markerErrors = List.copyOf(markerErrors);
+  }
+
+  /**
+   * Returns the repo-relative path with {@code /} separators.
+   *
+   * @return the spec path
+   */
+  public String path() {
+    return file.path();
+  }
+
+  /**
+   * Returns the front matter result.
+   *
+   * @return the parsed or invalid front matter
+   */
+  public FrontMatterResult frontMatter() {
+    return file.frontMatter();
   }
 
   /**
@@ -38,13 +53,13 @@ public record ParsedSpec(
    * @return the spec, or empty if the front matter has errors
    */
   public Optional<Spec> spec() {
-    if (!(frontMatter instanceof FrontMatterResult.Parsed parsed)) {
+    if (!(file.frontMatter() instanceof FrontMatterResult.Parsed parsed)) {
       return Optional.empty();
     }
     final FrontMatter values = parsed.frontMatter();
     return Optional.of(
         new Spec(
-            Path.of(path),
+            Path.of(file.path()),
             values.formatVersion(),
             values.level(),
             values.subject(),

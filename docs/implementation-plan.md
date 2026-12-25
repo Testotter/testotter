@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.5 |
+| Version | 2.6 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-25 |
@@ -175,9 +175,9 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** whitespace reflow, `-`→`*` list marker swap, blank lines, table column alignment → same hash; changing a number, a word or step order → different hash.
 
 #### T1.4 Linter rules
-- **Status:** todo
+- **Status:** in review — PR #18
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.lint`) · **LLD refs:** §6
-- **Deliverables:** `Linter`, one class per rule (TOL001–TOL012, TOL020) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
+- **Deliverables:** `Linter`, one class per rule (TOL001–TOL013, TOL020; TOL013 added in LLD 2.10) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
 - **Acceptance:** one positive and one negative fixture per rule. Rules needing data from later tasks use the lookup interfaces from LLD §6, stubbed in tests: `SymbolLookup` for TOL005/TOL006 (real implementation in T3.1), `LockLookup` for TOL007/TOL012 (T2.3), `SteeringLookup` for TOL011 (T2.2).
 
 #### T1.5 Lint auto-fix (TOL001)
@@ -671,3 +671,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.3 | 2026-12-25 | Aligned with HLD/LLD 2.3: new task T8.5 (AWS credential provider) and T6.3/T8.4 rewired; pending-expiry caching acceptance (T4.2, T7.3); `pendingFlag` in `InputsHash` (T2.4); lint lookups stubbed in T1.4/T1.5 and implemented in T2.2/T2.3; prompt templates in `testotter-lang-java` with checksum manifest (T3.1, T9.3, T10.2); manual lock entries with empty `templateId` (T2.4, T6.4) |
 | 2.4 | 2026-12-25 | Java 21 for every module (LLD O3): T3.2 class version 65, Appendix A updated; JUnit Jupiter 6 for Testotter's own tests, `junit-jupiter-api` 5.10.x for `testotter-junit` (T0.1, T3.2, Appendix A) |
 | 2.5 | 2026-12-25 | Rule 2.1.3 allows approved stacked PRs; task status line on every card (§2.2); T0.1 and T0.2 done; new tasks T0.6 (coverage gate), T0.7 (Checkstyle), T0.8 (PMD + CPD), all before T0.3; T7.7 (SonarQube Cloud) once the repository is public (LLD §20) |
+| 2.6 | 2026-12-25 | T1.4 includes the new lint rule TOL013 (invalid spec syntax, LLD 2.10) |

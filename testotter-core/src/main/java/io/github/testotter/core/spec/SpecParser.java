@@ -65,7 +65,7 @@ public final class SpecParser {
                   heading.line(),
                   lastLine));
     }
-    return new ParsedSpec(file.path(), file.frontMatter(), clauses, unidentified, markerErrors);
+    return new ParsedSpec(file, clauses, unidentified, markerErrors);
   }
 
   /** Returns the text of an ATX or setext heading line without its {@code #} markers. */

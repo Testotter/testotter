@@ -50,7 +50,7 @@ If `CLAUDE.local.md` describes how to run `gh` or `git` on this machine (for exa
   - Stay within LLD §21 and the module rules of §3.1. A library outside §21 is a design decision: ask first.
 - **Remove placeholders.** Delete a module's `PlaceholderTest` once the module has real tests.
 - **Negative checks.** Some acceptance criteria require proving that a check fails (for example an ArchUnit rule). Prove it with a temporary change, revert the change, and record the evidence in the PR description.
-- **Build.** Run `./gradlew spotlessApply build` (and `./gradlew functionalTest` for plugin tasks). Redirect the output to a file under `/tmp` and inspect it with `grep`/`tail`. Fix the root cause of any failure. Never weaken a test, add `@Disabled`, or lower a threshold.
+- **Build.** Run `./gradlew spotlessApply` as its own invocation, then `./gradlew build` (running both in one parallel invocation can crash Error Prone, because Spotless rewrites files javac is reading). Add `./gradlew functionalTest` for plugin tasks. Redirect the output to a file under `/tmp` and inspect it with `grep`/`tail`. Fix the root cause of any failure. Never weaken a test, add `@Disabled`, or lower a threshold.
 - **Long tasks.** Give the user a short progress note when something notable happens: a finding, a decision you made within the docs, or a change of plan.
 
 ## 3. Post-implementation

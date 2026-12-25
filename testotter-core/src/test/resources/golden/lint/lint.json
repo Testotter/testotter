@@ -1,0 +1,20 @@
+{
+  "format" : 1,
+  "errors" : 1,
+  "warnings" : 1,
+  "findings" : [ {
+    "ruleId" : "TOL001",
+    "severity" : "error",
+    "path" : "specs/refund.md",
+    "line" : 12,
+    "message" : "level-2 heading without clause ID: 'Refund \"partial\"'",
+    "fixable" : true
+  }, {
+    "ruleId" : "TOL010",
+    "severity" : "warn",
+    "path" : "specs/refund.md",
+    "line" : 4,
+    "message" : "unknown front matter key 'owner'",
+    "fixable" : false
+  } ]
+}
