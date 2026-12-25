@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.2 |
+| Version | 2.3 |
 | Status | Draft |
-| Last Updated | 2026-12-20 |
+| Last Updated | 2026-12-25 |
 
 ---
 
@@ -342,6 +342,7 @@ Rule: **the core never knows about any particular organization.** The public rep
 | `testotter-engine` | `TestotterEngine` API, configuration loading, extension discovery | yes |
 | `testotter-generate` | orchestrator, context builder, prompts, validation loop | **no** — isolated classpath |
 | `testotter-agent-*` | reference agent adapters, one artifact each | **no** — isolated classpath |
+| `testotter-credentials-aws` | `aws` credential provider (AWS SDK auth) | **no** — isolated classpath |
 | `testotter-junit` | runtime annotations for user projects | user test classpath only |
 | `testotter-cli` | command-line front end | — |
 | `testotter-gradle-plugin` | Gradle front end | — |
@@ -399,24 +400,35 @@ Two adapter kinds behind one interface (`generate(request) → proposed file edi
 Adapters are configured per module; different agents can be used for generation and for review. Credentials come from a `CredentialProvider`; every call is checked by the `PolicyEnforcer` and recorded by the `AuditSink`.
 
 ### Lock & Provenance Store
-One lock file per spec (`testotter/locks/<spec-path>.lock.json`) to minimize merge conflicts. Per clause:
+One lock file per spec (`testotter/locks/<spec-path>.lock.json`) to minimize merge conflicts; one entry per clause:
 
 ```json
 {
-  "clause": "REFUND-003",
-  "clauseHash": "sha256:9f2c…",
-  "inputsHash": "sha256:51d0…",
-  "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
-  "testHash": "sha256:a71e…",
-  "provenance": {
-    "agent": "claude-code", "model": "…", "steeringHash": "sha256:44b0…",
-    "promptTemplate": "junit-unit@3", "generatedAt": "2026-12-19T10:40:00Z"
-  },
-  "review": { "verdict": "consistent", "clauseHash": "…", "testHash": "…" }
+  "testotterLock": 1,
+  "spec": "specs/payment/refund.md",
+  "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "fixtureHash": "sha256:3c8e…",
+  "clauses": {
+    "REFUND-003": {
+      "clauseHash": "sha256:9f2c…",
+      "inputsHash": "sha256:51d0…",
+      "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
+      "testHash": "sha256:a71e…",
+      "assertedThenSteps": [2],
+      "previousIds": [],
+      "provenance": {
+        "agent": "claude-code", "model": "…", "templateId": "junit-unit@1",
+        "steeringHash": "sha256:44b0…", "generatedAt": "2026-12-19T10:40:00Z", "…": "…"
+      },
+      "review": { "verdict": "consistent", "clauseHash": "…", "testHash": "…" }
+    }
+  }
 }
 ```
 
-- `inputsHash` = effective steering + subject signature + support index (anything that would change the generated test).
+Illustrative and shortened; the normative format is LLD §11.1.
+
+- `inputsHash` = effective steering + subject signature + support index + prompt template + pending flag (anything that would change the generated test).
 - `testHash` is computed over the normalized AST (formatter-independent) of the test method; a class-level `fixtureHash` covers shared fixture code (fields, lifecycle methods, helpers), so hand edits there are detected too.
 
 ### Verifier (R5, R6, R21)
@@ -484,6 +496,7 @@ EvoMaster may be wrapped later as an OpenAPI importer source of edge cases.
 |----------------|------------------------|
 | Source model for context | JavaParser / compiled classes |
 | Test codegen conventions | JUnit Jupiter, one method per clause, `@TestotterClause` |
+| Prompt templates (versioned text resources) | `junit-unit@1`, `junit-integration@1` |
 | AST normalization for hashing | JavaParser + google-java-format |
 | Guardrail rules | Java-specific forbidden constructs |
 | Result parsing | JUnit XML (common across ecosystems) |
@@ -522,24 +535,26 @@ plugins {
 }
 
 testotter {
-    specs = fileTree("specs")
+    specs.from("specs")
     steering {
-        packs("io.github.testotter.steering:junit-core:1.+", "io.github.testotter.steering:assertj:1.+", "io.github.testotter.steering:awaitility:1.+")
-        dir("testotter/steering")
+        packs.addAll("io.github.testotter.steering:junit-core:1.+", "io.github.testotter.steering:assertj:1.+", "io.github.testotter.steering:awaitility:1.+")
+        dirs.from("testotter/steering")
     }
     agent {
-        generate = bedrock(model = "…", region = "eu-west-1")
-        review   = claudeCode()
-        budget { maxCostPerRun = 5.usd }
+        generate { adapter = "bedrock"; settings.putAll(mapOf("model" to "…", "region" to "eu-west-1")) }
+        review   { adapter = "claude-code" }
+        budget   { maxCostUsd = 5.0 }
     }
     verify {
         inputsChanged = Policy.WARN
-        orphans { baseline = file("testotter/baseline.json"); failOnNew = true; exclude("**/arch/**") }
+        orphans { baseline = file("testotter/baseline.json"); failOnNew = true; exclude.add("**/arch/**") }
         pending { enabled = false }
     }
     coverage { cobertura = true; minStrong = 0.8 }
 }
 ```
+
+Illustrative and shortened; the normative DSL is LLD §16.3. It mirrors `testotter.yaml` one to one, so adapters are selected by ID and configured through `settings`.
 
 Source sets:
 
@@ -719,3 +734,4 @@ The seven original open items (core language, clause IDs, JUnit baseline, guardr
 | 2.0 | 2026-12-19 | Open core: extension model and SPIs (R28–R30, D10–D12), `OtterEngine` + `otter.yaml` + CLI in Phase 1, policy enforcement and audit, module structure, adoption in private environments |
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
 | 2.2 | 2026-12-20 | Design review fixes (see LLD 2.2): fixture code and test location covered by drift detection; pending clauses declared in the spec; new verifier states `RENAME_PENDING` and `DUPLICATE_TEST`; L1 definition aligned with the LLD |
+| 2.3 | 2026-12-25 | Design review round 2 (see LLD 2.3): `testotter-credentials-aws` module; lock and Gradle DSL examples aligned with the LLD (marked illustrative); `inputsHash` lists prompt template and pending flag; prompt templates owned by the language adapter |
