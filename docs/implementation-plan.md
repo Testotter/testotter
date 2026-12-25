@@ -112,7 +112,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** adding a deliberate `import java.net.http.HttpClient;` to a core or engine class makes the build fail (prove in the PR, then revert).
 
 #### T0.4 Model types
-- **Status:** todo
+- **Status:** in review — PR #11
 - **Goal:** shared records used by every module.
 - **Depends on:** T0.1
 - **Modules:** `testotter-model`
