@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.10 |
+| Version | 2.11 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -277,6 +277,12 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL020 | error | `@TestotterExempt` with an empty reason; `@TestotterPending`, a pending marker or front-matter `pending` with an empty ticket or an invalid `until` date | — |
 
 `--fix` writes changes in place, preserving all other bytes.
+
+Auto-fix details:
+- **API.** `LintFixer.apply(text, List<Fix>) → String` rewrites only the fixed lines; every other line keeps its bytes and its own terminator (`\n`, `\r\n`, `\r`), and a deleted line loses its terminator too. Two fixes for one line, or a fix for a line that does not exist, throw `IllegalArgumentException`. `LintFixer.fix(SpecSet, findings) → List<String>` applies each spec's fixes, writes the changed files (UTF-8) and returns their paths.
+- **TOL001 numbers.** The next free number for a prefix is one more than the highest number used with that prefix by any clause of the module, any lock key of the module's specs, or any of their `previousIds`. Several headings in one run get successive numbers, in path and line order, formatted with at least three digits. No fix is offered when the heading text is empty or is itself a clause ID, when the prefix does not match `[A-Z][A-Z0-9]{1,15}` (for example `1.md`, `a.md`), or when the number would exceed five digits. Ties for the dominant prefix go to the alphabetically first prefix. The ID is inserted after `## ` (ATX) or after the leading spaces of a setext heading's text line.
+- **TOL012 fix.** Removes the `renamed-from` marker from its line; trailing whitespace left behind is stripped, and the line is deleted if nothing else remains.
+- **Idempotency.** Fixed specs produce no fixable findings, so a second `--fix` changes nothing.
 
 API and rule details:
 - **Linter.** `new Linter(LintContext(SymbolLookup, LockLookup, SteeringLookup)[, rules]).lint(SpecSet(List<ParsedSpec>)) → List<LintFinding>`. Findings are ordered by path, line, rule ID and message.
@@ -1294,3 +1300,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.8 | 2026-12-25 | T1.2: `SpecParser`/`ParsedSpec`, step and line-role rules, effective kinds, marker syntax and errors (§5.3) |
 | 2.9 | 2026-12-25 | T1.3: `ClauseNormalizer` and `Hashes` details (§5.4); step keywords must be whole words, blank line before a table after a list (§5.3) |
 | 2.10 | 2026-12-25 | T1.4: lint API, lookups and rule details, new rule TOL013 (invalid spec syntax), `lint.json` format (§6, §17) |
+| 2.11 | 2026-12-25 | T1.5: `LintFixer` API, TOL001 numbering and no-fix cases, TOL012 fix, idempotency (§6) |

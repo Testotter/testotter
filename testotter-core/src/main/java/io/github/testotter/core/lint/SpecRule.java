@@ -50,7 +50,11 @@ abstract class SpecRule implements LintRule {
     }
 
     void at(final int line, final String message) {
-      findings.add(new LintFinding(id, severity, spec.path(), line, message, Optional.empty()));
+      at(line, message, Optional.empty());
+    }
+
+    void at(final int line, final String message, final Optional<Fix> fix) {
+      findings.add(new LintFinding(id, severity, spec.path(), line, message, fix));
     }
   }
 }

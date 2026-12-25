@@ -181,7 +181,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** one positive and one negative fixture per rule. Rules needing data from later tasks use the lookup interfaces from LLD §6, stubbed in tests: `SymbolLookup` for TOL005/TOL006 (real implementation in T3.1), `LockLookup` for TOL007/TOL012 (T2.3), `SteeringLookup` for TOL011 (T2.2).
 
 #### T1.5 Lint auto-fix (TOL001)
-- **Status:** todo
+- **Status:** in review — PR #19
 - **Depends on:** T1.4 · **LLD refs:** §6
 - **Deliverables:** `LintFixer` assigning the next free ID (prefix from `idPrefix`, else the dominant prefix, else the file name; LLD §6); removal of completed `renamed-from` markers (TOL012, via a stubbed `LockLookup`); byte-preserving rewrite.
 - **Acceptance:** after fix, file differs only in the fixed lines; running twice is idempotent; a spec with no IDs and no `idPrefix` gets a prefix derived from its file name; an underivable prefix leaves TOL001 unfixed.
