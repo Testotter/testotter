@@ -1,11 +1,12 @@
 // Base convention for every Testotter module: Java 21 toolchain, Spotless (google-java-format),
-// Error Prone, JUnit Jupiter + AssertJ (LLD §3, §21).
+// Error Prone, JUnit Jupiter + AssertJ, JaCoCo coverage gate (LLD §3, §20, §21).
 import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     `java-library`
     id("com.diffplug.spotless")
     id("net.ltgt.errorprone")
+    jacoco
 }
 
 val libs = versionCatalogs.named("libs")
@@ -32,6 +33,47 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// Coverage gate (LLD §20): line coverage per module, enforced in `check`.
+val coverageGate = extensions.create<CoverageGateExtension>("testotterCoverageGate")
+coverageGate.minLine.convention(0.80)
+
+jacoco {
+    toolVersion = libs.findVersion("jacoco").get().requiredVersion
+}
+
+tasks.named<Test>("test") {
+    finalizedBy(tasks.named("jacocoTestReport"))
+}
+
+tasks.named<JacocoReport>("jacocoTestReport") {
+    // Modules without production classes have nothing to measure and are skipped.
+    val mainClasses = sourceSets.main.get().output.classesDirs
+    onlyIf("module has production classes") { !mainClasses.asFileTree.isEmpty }
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    // Modules without production classes have nothing to measure and are skipped.
+    val mainClasses = sourceSets.main.get().output.classesDirs
+    onlyIf("module has production classes") { !mainClasses.asFileTree.isEmpty }
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = coverageGate.minLine.map { it.toBigDecimal() }.get()
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("jacocoTestCoverageVerification"))
 }
 
 spotless {

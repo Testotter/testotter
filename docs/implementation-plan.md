@@ -131,7 +131,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** a trivial in-test implementation of each SPI passes its contract; `testotter-spi` has no dependency except `testotter-model` (build check).
 
 #### T0.6 Coverage gate
-- **Status:** todo
+- **Status:** in review — PR #7
 - **Goal:** enforce the coverage bar from LLD §20 in every build, before production code lands.
 - **Depends on:** T0.1 · **Modules:** `build-logic`, `testotter-core`, `testotter-engine` (build scripts only) · **LLD refs:** §20, §21
 - **Deliverables:** JaCoCo in the `testotter.java-library` convention; `jacocoTestReport` (XML + HTML) and `jacocoTestCoverageVerification` wired into `check`; a `testotterCoverageGate { minLine }` convention setting, default 0.80, set to 0.85 in `testotter-core` and `testotter-engine`; verification skipped for modules without production classes; JaCoCo XML reports uploaded by CI on failure.

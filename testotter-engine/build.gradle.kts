@@ -8,3 +8,7 @@ dependencies {
     api(project(":testotter-spi"))
     implementation(project(":testotter-core"))
 }
+
+testotterCoverageGate {
+    minLine = 0.85
+}
