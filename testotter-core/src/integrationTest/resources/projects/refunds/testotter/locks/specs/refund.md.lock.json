@@ -1,0 +1,48 @@
+{
+  "clauses": {
+    "REFUND-001": {
+      "assertedThenSteps": [3],
+      "clauseHash": "sha256:26c9c1f511d9019932dc3de971ac719886e4105cfd7aee8a71b61ddcbbfb0697",
+      "inputsHash": "sha256:533b2f177872028e1f4c3ab16ef5fae88219d44471ac9d6676a6953271bab67b",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-26T00:00:00Z",
+        "model": "scripted",
+        "steeringHash": "sha256:0",
+        "subjectHash": "sha256:0",
+        "supportHash": "sha256:0",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.1.0"
+      },
+      "review": null,
+      "test": "com.acme.RefundSpecTest#fullRefundInsideTheWindow",
+      "testHash": "sha256:f7dea467bcd3d3c6de859523fe738f7dab7779a7cdf1775be02a4078e32039a5"
+    },
+    "REFUND-002": {
+      "assertedThenSteps": [3],
+      "clauseHash": "sha256:977e3a6929ab0fde14b960890e7319926e514e82bc9d3bf0ccc467d4f75279ad",
+      "inputsHash": "sha256:533b2f177872028e1f4c3ab16ef5fae88219d44471ac9d6676a6953271bab67b",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-26T00:00:00Z",
+        "model": "scripted",
+        "steeringHash": "sha256:0",
+        "subjectHash": "sha256:0",
+        "supportHash": "sha256:0",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.1.0"
+      },
+      "review": null,
+      "test": "com.acme.RefundSpecTest#noRefundAfterTheWindow",
+      "testHash": "sha256:958a366aca7a8673e9614b33a5341b7c4492882a2bd8d6b91312269ad3eef499"
+    }
+  },
+  "fixtureHash": "sha256:99743d76d26913cbf05d02a185505881fe0cd87a1c1dbd92634be237664a3bfb",
+  "spec": "specs/refund.md",
+  "testClass": "com.acme.RefundSpecTest",
+  "testotterLock": 1
+}

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.7 |
+| Version | 2.8 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-26 |
@@ -247,11 +247,11 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** table-driven test with one fixture per state (`IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING`), plus precedence test (edited test + changed spec → `TEST_EDITED`), a moved test class → `TEST_EDITED`, and an edited `@BeforeEach` → `TEST_EDITED` for every clause of the class.
 
 #### T4.4 Deterministic pipeline integration tests
-- **Status:** todo
+- **Status:** in review — PR #33
 - **Note:** implement right after T4.1, before T4.2: from T4.1 on, every stage of the deterministic path exists, so it can be tested end to end.
 - **Depends on:** T4.1 · **Modules:** `testotter-core` (new `integrationTest` source set; `testotter-lang-java` as an `integrationTestImplementation` dependency) · **LLD refs:** §20, §12.2
 - **Deliverables:** an `integrationTest` source set and task in `testotter-core`, wired into `check` (the JaCoCo gate stays measured on `test`); a fixture project under `src/integrationTest/resources/projects/` with specs, steering, a lock file, managed and hand-written tests and main sources, laid out so T6.4, T6.5 and T7.x can reuse it; in-process tests that run spec parsing → lint → steering resolution → discovery → hashes → verify on a copy of the fixture project, with the real Java adapter.
-- **Acceptance:** the unchanged fixture project yields the golden `VerifyResult` (every clause state as expected, no lint findings); each of these mutations of the copy flips exactly the expected states: editing a clause (`SPEC_CHANGED`), editing a steering rule (`INPUTS_CHANGED`), editing a managed test body (`TEST_EDITED`), deleting a lock entry (`MISSING_TEST`), adding a hand-written test without a baseline (`ORPHAN_NEW`); tests copy the fixture into a `@TempDir` and never modify the resources.
+- **Acceptance:** the unchanged fixture project yields the golden `VerifyResult` (every clause state as expected, no lint findings); each of these mutations of the copy flips exactly the expected states: editing a clause (`SPEC_CHANGED`), editing a steering rule (`INPUTS_CHANGED`), editing a managed test body (`TEST_EDITED`), deleting a managed test (`MISSING_TEST`), deleting a lock entry (`TEST_EDITED`: a test without a lock entry was never locked, LLD §12.2), adding a hand-written test outside the baseline (`ORPHAN_NEW`); tests copy the fixture into a `@TempDir` and never modify the resources.
 #### T4.2 Policies and reporting
 - **Status:** todo
 - **Depends on:** T4.1 · **LLD refs:** §12.3, §12.4
@@ -679,3 +679,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.5 | 2026-12-25 | Rule 2.1.3 allows approved stacked PRs; task status line on every card (§2.2); T0.1 and T0.2 done; new tasks T0.6 (coverage gate), T0.7 (Checkstyle), T0.8 (PMD + CPD), all before T0.3; T7.7 (SonarQube Cloud) once the repository is public (LLD §20) |
 | 2.6 | 2026-12-25 | T1.4 includes the new lint rule TOL013 (invalid spec syntax, LLD 2.10) |
 | 2.7 | 2026-12-26 | New task T4.4 (deterministic pipeline integration tests, `integrationTest` source set in `testotter-core`) right after T4.1 (LLD 2.18 §20); T3.2 done |
+| 2.8 | 2026-12-26 | T4.4 acceptance follows LLD §12.2: deleting a lock entry gives `TEST_EDITED`; deleting a managed test gives `MISSING_TEST` |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.21 |
+| Version | 2.22 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -976,7 +976,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Model, parser, lint, steering, hashing | Plain JUnit Jupiter 6 + AssertJ; golden files under `src/test/resources/golden/` |
 | Java adapter | Fixture source trees; hash stability tests (reformatting must not change `testHash`; token change must) |
 | Verifier | Table-driven tests: one fixture project per state |
-| Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/`, with the real Java adapter; golden `VerifyResult`, and mutations that flip the expected states |
+| Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
 | Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*`; configuration cache enabled in tests |
@@ -1421,3 +1421,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.19 | 2026-12-26 | T3.3: `discoverTests` returns `TestDiscovery` with `TOL020` problems; discovery order, literal values, exempt inheritance, pending errors (§9.1, §9.2, §23.10) |
 | 2.20 | 2026-12-26 | T3.4: `testHash`/`fixtureHash` details (§9.3); integration subjects and driver/probe lookup (§9.4); support index details (§10.2); `LanguageAdapterContract` fixture hooks and `SourceEdit` (§29) |
 | 2.21 | 2026-12-26 | T4.1: `Verifier` API, `VerifyInput`, `CurrentSpec` (§12.1); class ownership, unannotated managed tests, `CLAUSE_REMOVED` scope, pending with tests (§12.2); `VerifyResult`, `ClauseVerdict`, `TestVerdict`, `VerifyState` (§12.4) |
+| 2.22 | 2026-12-26 | T4.4: §20 names the `refunds` fixture project and the golden location of the pipeline integration tests |

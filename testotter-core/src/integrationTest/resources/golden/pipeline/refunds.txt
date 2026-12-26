@@ -1,0 +1,3 @@
+clause specs/refund.md REFUND-001 IN_SYNC [com.acme.RefundSpecTest#fullRefundInsideTheWindow]
+clause specs/refund.md REFUND-002 IN_SYNC [com.acme.RefundSpecTest#noRefundAfterTheWindow]
+test com.acme.LegacyRefundTest#zeroAmountRefundsNothing ORPHAN_BASELINE
