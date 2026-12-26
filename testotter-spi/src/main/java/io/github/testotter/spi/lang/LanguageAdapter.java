@@ -11,6 +11,8 @@ import java.util.List;
  * Adapter for one language and test framework, for example Java + JUnit Jupiter (LLD §9.1).
  * Selected by {@code language} in {@code testotter.yaml}.
  */
+// One interface per language by design (LLD §9.1): each method is a distinct adapter capability.
+@SuppressWarnings("PMD.TooManyMethods")
 public interface LanguageAdapter extends TestotterExtension {
 
   /**
@@ -22,6 +24,14 @@ public interface LanguageAdapter extends TestotterExtension {
    * @return the canonical subject text and its hash
    */
   SubjectModel describeSubject(Spec spec, ProjectLayout layout);
+
+  /**
+   * Returns the symbol lookup lint uses for TOL005 and TOL006 (LLD §6).
+   *
+   * @param layout the project layout
+   * @return a lookup over the main sources, the compile class path and the support code
+   */
+  SymbolLookup symbols(ProjectLayout layout);
 
   /**
    * Indexes the developer-owned support code (LLD §10.2).

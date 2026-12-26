@@ -1,0 +1,51 @@
+package com.acme;
+
+import java.time.Clock;
+import java.util.List;
+
+/**
+ * Issues refunds for captured payments.
+ *
+ * <p>Refunds are allowed for 30 days.
+ */
+@Deprecated(since = "2")
+public class RefundService<T extends Payment> extends BaseService implements AutoCloseable {
+    /**
+     * Days a refund stays possible.
+     */
+    public static final int WINDOW_DAYS = 30;
+
+    protected final Clock clock;
+
+    /**
+     * Creates the service.
+     *
+     * @param clock the clock
+     */
+    public RefundService(Clock clock);
+
+    /**
+     * Refunds part of a payment.
+     *
+     * @param payment the payment
+     * @param amount the amount
+     * @return the refund
+     * @throws IllegalStateException after 30 days
+     */
+    public <R extends Refund> R refund(final T payment, @Positive long amount) throws IllegalStateException;
+
+    protected abstract void hook();
+
+    @Override
+    public void close();
+
+    /**
+     * A refund window.
+     */
+    public static final class Window {
+        /**
+         * Start day.
+         */
+        public int start();
+    }
+}

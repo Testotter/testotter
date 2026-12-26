@@ -1,0 +1,14 @@
+package com.acme;
+
+import java.time.Clock;
+import java.util.List;
+
+/**
+ * A refund window.
+ */
+public static final class Window {
+    /**
+     * Start day.
+     */
+    public int start();
+}

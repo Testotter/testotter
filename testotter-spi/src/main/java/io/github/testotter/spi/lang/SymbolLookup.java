@@ -1,6 +1,9 @@
-package io.github.testotter.core.lint;
+package io.github.testotter.spi.lang;
 
-/** Answers whether the classes a spec refers to exist (TOL005, TOL006; language adapter, §9). */
+/**
+ * Answers whether the classes a spec refers to exist, for lint TOL005 and TOL006 (LLD §6). Provided
+ * by the language adapter ({@link LanguageAdapter#symbols}).
+ */
 public interface SymbolLookup {
 
   /**

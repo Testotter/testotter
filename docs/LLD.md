@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.15 |
+| Version | 2.16 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -255,7 +255,7 @@ Rules that need data from other components read it through lookup interfaces in 
 
 | Lookup | Answers | Used by | Implemented by |
 |--------|---------|---------|----------------|
-| `SymbolLookup` | does a subject class / driver / probe exist? | TOL005, TOL006 | language adapter (§9) |
+| `SymbolLookup` (in `testotter-spi`, `io.github.testotter.spi.lang`) | does a subject class / driver / probe exist? | TOL005, TOL006 | language adapter: `LanguageAdapter.symbols(layout)` (§9.1) |
 | `LockLookup` | lock keys of a spec and the `previousIds` of each entry | TOL007, TOL012 (and its fix) | lock store (§11.1) |
 | `SteeringLookup` | rule-set IDs defined by any steering layer | TOL011 | steering resolver (§7.2) |
 
@@ -387,6 +387,7 @@ All hashes are formatted `sha256:<64 hex>`.
 ```java
 public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     SubjectModel describeSubject(Spec spec, ProjectLayout layout);     // signatures, Javadoc; no bodies by default
+    SymbolLookup symbols(ProjectLayout layout);                       // lint TOL005/TOL006 (§6)
     SupportIndex indexSupport(ProjectLayout layout);
     List<DiscoveredTest> discoverTests(ProjectLayout layout); // managed + unmanaged
     String testHash(DiscoveredTest test);
@@ -443,6 +444,14 @@ Formatting-only edits change neither hash; any token change does. A hand edit to
 - Resolve the subject FQCN in main sources (JavaParser + `JavaParserTypeSolver` over main sources and `JarTypeSolver` over the compile classpath).
 - Emit canonical text: package, type declaration line, public/protected constructors, methods, and fields with their annotations and Javadoc; **method bodies replaced by `;`**.
 - Front matter `contextBodies: true` (`Spec.contextBodies`, §5.2) switches to full source; provenance records it.
+
+Details (T3.1):
+- Lookup: the subject FQCN maps to a file in a main source root; nested types use `.` (`com.acme.Outer.Inner` is looked up in `com/acme/Outer.java`, then `com/acme/Outer/Inner.java`). Only the main sources are searched, because the canonical text needs the source.
+- Canonical text: `package`, the imports as written, then the type: Javadoc (re-indented, other comments dropped), annotations and declaration line, then its API members in source order, separated by blank lines: public and protected members (every non-private member of interfaces and annotation types), fields with initializers, methods and constructors with the body replaced by `;`, enum constants without class bodies, nested API types recursively. Private and package-private members and initializer blocks are omitted. Printed with JavaParser (4 spaces, `\n` line breaks, comments off), so reformatting, comments and bodies do not change it; signatures, annotations, Javadoc text, constant values and imports do.
+- `contextBodies: true`: the full source file with `\n` line breaks.
+- `subjectHash` = `sha256(canonicalText)`. Integration subjects (driver and probe signatures) come with the support index (T3.4).
+- Errors: no `subject`, or the subject is not in the main sources → `TOE-301` (lint TOL005 reports it first); unreadable or unparseable source → `TOE-302`.
+- `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists` read the support index (T3.4).
 
 ### 9.5 Java adapter: compile and run (used only by `testotter-generate`)
 - Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
@@ -881,6 +890,8 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-103` | lock or baseline file cannot be read or written (§11) |
 | `TOE-201` | invalid steering file (§7.1) |
 | `TOE-202` | a steering file or pack cannot be read (§23.5) |
+| `TOE-301` | subject class missing or not in the main sources (§9.4) |
+| `TOE-302` | Java source cannot be read or parsed (§9) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 
 ---
@@ -1075,6 +1086,7 @@ Records and enums used by the SPIs above that earlier sections do not define. Un
 
 ```java
 // io.github.testotter.spi.lang
+public interface SymbolLookup { boolean classExists(String fqcn); boolean driverExists(String name); boolean probeExists(String name); }   // lint lookups (§6)
 public record SubjectModel(String canonicalText, String hash) {}
 public record SupportIndex(String canonicalText, String hash) {}
 public record GeneratedFilePlan(Path path, String className) {}
@@ -1345,3 +1357,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.13 | 2026-12-26 | T2.2: resolution algorithm with opt-in sets, replacement order, overrides only from applying sets, rendering and `steeringHash` (§7.2); built-in sources (§23.5); `testotter-tck` depends on `testotter-core` (§3.1); `SteeringSourceContract` checks (§29); `TOE-202` (§17) |
 | 2.14 | 2026-12-26 | T2.3: lock records, `LockStore`, `LockFileLookup`, exact JSON format (example reordered to sorted keys) and errors (§11.1); `TOE-101`–`TOE-103` (§17) |
 | 2.15 | 2026-12-26 | T2.4: `InputsHash` API with effective pending and the manual template rule (§8); baseline records, store and format (§11.2) |
+| 2.16 | 2026-12-26 | T3.1: `SymbolLookup` moves to `testotter-spi` and `LanguageAdapter.symbols(layout)` provides it (§6, §9.1, §23.10); Java subject lookup, canonical text, `contextBodies`, errors and class lookup (§9.4); `TOE-301`, `TOE-302` (§17) |

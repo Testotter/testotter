@@ -189,25 +189,25 @@ M0 ───────────┴→ M8 ───────────�
 ### M2 — Steering, Hashing, Lock
 
 #### T2.1 Steering file parser
-- **Status:** in review — PR #22
+- **Status:** done — PR #22
 - **Depends on:** T1.1 · **Modules:** `testotter-core` (`.steering`) · **LLD refs:** §7.1
 - **Deliverables:** `RuleSet`, `SteeringRule`, `LintCheck` (sealed: `ForbidImport`, `ForbidCall`, `ForbidAnnotation`, `RequireImport`, `MaxTimeoutSeconds`).
 - **Acceptance:** parses the `assertj` example from the LLD; unknown lint check type → error with file:line.
 
 #### T2.2 Steering resolution and built-in steering sources
-- **Status:** in review — PR #23
+- **Status:** done — PR #23
 - **Depends on:** T2.1, T0.5 · **Modules:** `testotter-core` · **LLD refs:** §7.2, §23.5
 - **Deliverables:** `SteeringResolver.resolve(sources, spec, clause) → EffectiveSteering`, `steeringHash`, `SteeringLookup` implementation for lint TOL011 (LLD §6); built-in `SteeringSource` implementations for JAR packs and directories.
 - **Acceptance:** tests for layer precedence, `overrides`, `appliesTo` filtering, clause impl notes appended, `order()` within a layer; hash stable across runs and changes when any rule text changes; built-in sources pass `SteeringSourceContract`.
 
 #### T2.3 Lock store
-- **Status:** in review — PR #24
+- **Status:** done — PR #24
 - **Depends on:** T1.3 · **Modules:** `testotter-core` (`.lock`) · **LLD refs:** §11.1
 - **Deliverables:** `LockFile`, `LockEntry`, `Provenance` records; `LockStore.read/write` (Jackson, sorted keys, 2-space indent, trailing newline); path mapping `specs/a/b.md → testotter/locks/specs/a/b.md.lock.json`; `LockLookup` implementation for lint TOL007/TOL012 (LLD §6).
 - **Acceptance:** write → read round-trip equality; TOL007/TOL012 fixtures from T1.4 pass against real lock files; output byte-identical on repeated writes; schema version mismatch → `TestotterException` with hint.
 
 #### T2.4 Baseline store and `inputsHash`
-- **Status:** in review — PR #25
+- **Status:** done — PR #25
 - **Depends on:** T2.2, T2.3 · **LLD refs:** §8, §11.2
 - **Deliverables:** `BaselineStore`; `InputsHash.of(steeringHash, subjectHash, supportHash, templateId, pendingFlag)` with `pendingFlag` derived from the effective pending (LLD §8, §5.5) and `templateId` empty for manual lock entries (LLD §11.1).
 - **Acceptance:** deterministic ordering in baseline file; `inputsHash` changes when any component changes; adding or removing a clause pending marker, or a front-matter `pending`, changes it only while `verify.pending.enabled` is true; toggling `verify.pending.enabled` changes it only for effectively pending clauses.
@@ -215,7 +215,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M3 — Java Adapter (deterministic parts)
 
 #### T3.1 Java subject model
-- **Status:** todo
+- **Status:** in review — PR #27
 - **Depends on:** T0.5 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.1, §9.4
 - **Deliverables:** `JavaLanguageAdapter` (registered via `ServiceLoader`; methods not yet implemented throw `UnsupportedOperationException`), `describeSubject` (signatures + Javadoc, bodies replaced by `;`), `subjectHash`; `SymbolLookup` implementation for lint TOL005; `promptTemplate(level)` returning IDs `junit-unit@1` / `junit-integration@1` (resource text is a placeholder until T9.3 / T10.2, allowed because no ID is released before 0.2).
 - **Acceptance:** fixture class → canonical text matches golden file; changing a method body does **not** change `subjectHash`; changing a signature or Javadoc does.

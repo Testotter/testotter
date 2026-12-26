@@ -1,0 +1,49 @@
+package com.acme;
+
+/**
+ * Shapes.
+ */
+public interface Shapes {
+    /**
+     * Area.
+     */
+    double area();
+
+    default String name();
+
+    /**
+     */
+    int SIDES = 0;
+
+    /**
+     * Kinds of shape.
+     */
+    enum Kind {
+        /**
+         * Round.
+         */
+        CIRCLE("c"),
+        SQUARE("s");
+
+        public String code();
+    }
+
+    /**
+     * A point.
+     */
+    record Point(int x, int y) {
+        public Point;
+
+        public static Point origin();
+    }
+
+    /**
+     * A marker.
+     */
+    @interface Marker {
+        String value() default "";
+    }
+
+    enum Empty {
+    }
+}

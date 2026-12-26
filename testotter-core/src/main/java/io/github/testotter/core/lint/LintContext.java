@@ -1,5 +1,6 @@
 package io.github.testotter.core.lint;
 
+import io.github.testotter.spi.lang.SymbolLookup;
 import java.util.Objects;
 
 /**

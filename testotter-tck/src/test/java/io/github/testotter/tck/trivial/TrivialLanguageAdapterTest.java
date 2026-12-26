@@ -12,6 +12,7 @@ import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.PromptTemplate;
 import io.github.testotter.spi.lang.SubjectModel;
 import io.github.testotter.spi.lang.SupportIndex;
+import io.github.testotter.spi.lang.SymbolLookup;
 import io.github.testotter.spi.lang.TestRunResult;
 import io.github.testotter.tck.LanguageAdapterContract;
 import java.nio.file.Path;
@@ -41,6 +42,11 @@ class TrivialLanguageAdapterTest extends LanguageAdapterContract {
     @Override
     public SubjectModel describeSubject(final Spec spec, final ProjectLayout layout) {
       return new SubjectModel("", "sha256:0");
+    }
+
+    @Override
+    public SymbolLookup symbols(final ProjectLayout layout) {
+      throw new UnsupportedOperationException();
     }
 
     @Override

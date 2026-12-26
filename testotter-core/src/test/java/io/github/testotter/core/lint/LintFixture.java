@@ -5,6 +5,7 @@ import io.github.testotter.core.spec.ParsedSpec;
 import io.github.testotter.core.spec.SpecFile;
 import io.github.testotter.core.spec.SpecParser;
 import io.github.testotter.model.ClauseId;
+import io.github.testotter.spi.lang.SymbolLookup;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
