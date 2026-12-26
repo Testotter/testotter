@@ -157,31 +157,31 @@ M0 ───────────┴→ M8 ───────────�
 ### M1 — Specs and Lint
 
 #### T1.1 Front matter and spec discovery
-- **Status:** in review — PR #15
+- **Status:** done — PR #15
 - **Depends on:** T0.4 · **Modules:** `testotter-core` (`.spec`) · **LLD refs:** §5.1, §5.2
 - **Deliverables:** `SpecDiscovery.find(Path root, List<String> globs)`; `FrontMatterParser` (snakeyaml-engine) producing typed values + unknown keys.
 - **Acceptance:** files without `testotter:` are ignored; missing required keys produce typed errors with line numbers; paths are repo-relative with `/` on Windows too.
 
 #### T1.2 Clause parser
-- **Status:** in review — PR #16
+- **Status:** done — PR #16
 - **Depends on:** T1.1 · **Modules:** `testotter-core` · **LLD refs:** §5.3
 - **Deliverables:** `SpecParser.parse(Path) → Spec` using commonmark-java with GFM tables and source spans; step detection; `> impl:` notes; tables; rename and pending markers; front-matter `idPrefix`, `testClass`, `contextBodies`, `pending`; `lineRoles`.
 - **Acceptance:** golden tests for: the HLD refund spec (unit), the integration spec, a spec with a table, a spec with headings inside fenced code (ignored), list-marker steps, `And` after `Then` mapped to `THEN` effective kind. Line numbers match the source exactly.
 
 #### T1.3 Clause normalization and `clauseHash`
-- **Status:** in review — PR #17
+- **Status:** done — PR #17
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.hash`) · **LLD refs:** §5.4, §8
 - **Deliverables:** `ClauseNormalizer`, `Hashes.sha256(String)`.
 - **Acceptance:** whitespace reflow, `-`→`*` list marker swap, blank lines, table column alignment → same hash; changing a number, a word or step order → different hash.
 
 #### T1.4 Linter rules
-- **Status:** in review — PR #18
+- **Status:** done — PR #18
 - **Depends on:** T1.2 · **Modules:** `testotter-core` (`.lint`) · **LLD refs:** §6
 - **Deliverables:** `Linter`, one class per rule (TOL001–TOL013, TOL020; TOL013 added in LLD 2.10) implementing `LintRule`; `LintFinding`; JSON writer for `lint.json`.
 - **Acceptance:** one positive and one negative fixture per rule. Rules needing data from later tasks use the lookup interfaces from LLD §6, stubbed in tests: `SymbolLookup` for TOL005/TOL006 (real implementation in T3.1), `LockLookup` for TOL007/TOL012 (T2.3), `SteeringLookup` for TOL011 (T2.2).
 
 #### T1.5 Lint auto-fix (TOL001)
-- **Status:** in review — PR #19
+- **Status:** done — PR #19
 - **Depends on:** T1.4 · **LLD refs:** §6
 - **Deliverables:** `LintFixer` assigning the next free ID (prefix from `idPrefix`, else the dominant prefix, else the file name; LLD §6); removal of completed `renamed-from` markers (TOL012, via a stubbed `LockLookup`); byte-preserving rewrite.
 - **Acceptance:** after fix, file differs only in the fixed lines; running twice is idempotent; a spec with no IDs and no `idPrefix` gets a prefix derived from its file name; an underivable prefix leaves TOL001 unfixed.
