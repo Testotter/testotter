@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.3 |
+| Version | 2.4 |
 | Status | Draft |
-| Last Updated | 2026-12-25 |
+| Last Updated | 2026-12-26 |
 
 ---
 
@@ -460,7 +460,7 @@ Testotter: 2 problems
 ```
 
 ### Coverage Engine + Reporters (R8)
-Joins clauses, lock, JUnit XML results, PIT results and verifier states.
+Joins clauses, lock, test results (JUnit Platform Open Test Reporting), PIT results and verifier states.
 
 | Level | Meaning |
 |-------|---------|
@@ -499,7 +499,7 @@ EvoMaster may be wrapped later as an OpenAPI importer source of edge cases.
 | Prompt templates (versioned text resources) | `junit-unit@1`, `junit-integration@1` |
 | AST normalization for hashing | JavaParser + google-java-format |
 | Guardrail rules | Java-specific forbidden constructs |
-| Result parsing | JUnit XML (common across ecosystems) |
+| Result parsing | JUnit Platform Open Test Reporting XML (Gradle's JUnit XML names tests by display name, see LLD §13) |
 | Strength check | PIT |
 | Build integration | Gradle plugin (Maven in Phase 2) |
 
@@ -735,3 +735,4 @@ The seven original open items (core language, clause IDs, JUnit baseline, guardr
 | 2.1 | 2026-12-20 | Product renamed Otter → Testotter ("Otter" is a registered trademark in software classes); Maven group and Gradle plugin ID `io.github.testotter`; package root `io.github.testotter`; module, task, configuration, annotation and file names prefixed `testotter`; lint rule codes OTL → TOL; error codes OTR → TOE |
 | 2.2 | 2026-12-20 | Design review fixes (see LLD 2.2): fixture code and test location covered by drift detection; pending clauses declared in the spec; new verifier states `RENAME_PENDING` and `DUPLICATE_TEST`; L1 definition aligned with the LLD |
 | 2.3 | 2026-12-25 | Design review round 2 (see LLD 2.3): `testotter-credentials-aws` module; lock and Gradle DSL examples aligned with the LLD (marked illustrative); `inputsHash` lists prompt template and pending flag; prompt templates owned by the language adapter |
+| 2.4 | 2026-12-26 | Test results come from JUnit Platform Open Test Reporting XML instead of JUnit XML (see LLD 2.25) |

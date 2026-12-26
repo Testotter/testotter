@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.24 |
+| Version | 2.25 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -804,10 +804,18 @@ Console (T4.2, `ConsoleReport(FixCommands).format(report)`): a header `Testotter
 Level per clause:
 - **L0** — no managed test (`MISSING_TEST`, or `PENDING` without a test).
 - **L1** — a managed test exists but the clause is not L2: its state is neither `IN_SYNC` nor `INPUTS_CHANGED`, the test is pending (§5.5), or it was not run, failed or was skipped.
-- **L2** — state ∈ {IN_SYNC, INPUTS_CHANGED} and test PASSED in the JUnit XML of this build.
+- **L2** — state ∈ {IN_SYNC, INPUTS_CHANGED} and test PASSED in the test reports of this build.
 - **L3** — L2 and strength verified (Phase 2: PIT for unit; assertion lint for integration). In Phase 1, integration clauses reach L3 when G006 and G009 pass on the current source; unit clauses stop at L2.
 
-Test results: parse all `build/test-results/<testotterTest|testotterIntegrationTest|testotterPendingTest>/*.xml` (JUnit XML). Map `testcase@classname` + `@name` to test IDs; parameterized invocations aggregate (all must pass).
+Test results come from JUnit Platform Open Test Reporting XML, not from Gradle's JUnit XML. Gradle's JUnit XML names a test case by its display name (`REFUND-001 Full refund`, `[2] 2` for an invocation), so it cannot be mapped to a method. Each Open Test Reporting node carries a `java:methodSource` with the class and method name.
+
+- **Report location.** The plugin writes the reports of each test task to `build/testotter/test-results/<task>/<n>/open-test-report.xml`, one directory per test JVM (§16.4).
+- **Reader.** `TestResultReader.read(reportDirectories)` reads every `*.xml` file below the directories of `testotterTest`, `testotterIntegrationTest` and `testotterPendingTest`. It returns `TestResults(statuses, missingDirectories)`. `statuses` holds one `TestStatus` (§9.5) per test ID, sorted. A test that is in no report has no entry and counts as not run.
+- **Test ID.** `className#methodName` of the `methodSource` of a `started` event. `className` is the binary name (`Outer$Inner`), as in §9.2. Display names never matter.
+- **Aggregation.** Every node with a `methodSource` counts. This covers the method container, parameterized and repeated invocations and dynamic tests, across files and directories. A test is `FAILED` if any node is `FAILED` or `ERRORED`, or started without finishing. It is `PASSED` if every node is `SUCCESSFUL`, and `SKIPPED` otherwise (`SKIPPED`, `ABORTED`). Containers report `SUCCESSFUL` even when an invocation failed, which is why the invocations count too.
+- **Skipped classes.** A test of a skipped (`@Disabled`) class has no node and is not run.
+- **Errors.** A report that cannot be read or parsed, has an unknown status or misses an attribute raises `TOE-501`. A missing directory is listed in `missingDirectories` (§17).
+- **Parsing.** Elements are matched by local name, so a newer schema version with the same names reads unchanged. DTDs and external entities are disabled.
 
 Thresholds: `coverage.minPassing` and `coverage.minStrong` (ratios); task fails below them.
 
@@ -934,14 +942,16 @@ All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection
 |------|------|--------|---------|--------|
 | `testotterLint` | `TestotterLintTask` (cacheable) | specs, steering | `build/testotter/lint/lint.json` | `check` depends on it |
 | `testotterVerify` | `TestotterVerifyTask` (cacheable) | specs, locks, baseline, steering, managed + hand-written test sources, support + main sources; `evaluationDate` (only when `verify.pending.enabled`, see below) | `build/testotter/verify/verify.json` | `check` depends on it |
-| `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | JUnit XML | `check` depends on it |
-| `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | JUnit XML | not wired to `check` |
-| `testotterPendingTest` | `Test` | managed tests tagged `testotter-pending` | JUnit XML (`ignoreFailures = true`) | runs before `testotterCoverage` when pending is enabled; never a gate |
-| `testotterCoverage` | `TestotterCoverageTask` | verify.json, JUnit XML | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
+| `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | test reports | `check` depends on it |
+| `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | test reports | not wired to `check` |
+| `testotterPendingTest` | `Test` | managed tests tagged `testotter-pending` | test reports (`ignoreFailures = true`) | runs before `testotterCoverage` when pending is enabled; never a gate |
+| `testotterCoverage` | `TestotterCoverageTask` | verify.json, test reports | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
 | `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
 | `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI); migrates clause renames (§12.5) |
 | `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
 | `testotterImpact` | `TestotterImpactTask` | same as verify | report | manual (Phase 2 full; Phase 1 lists INPUTS_CHANGED by cause) |
+
+Test reports: the three test tasks add `org.junit.platform:junit-platform-reporting` to their runtime classpath. Its version is the JUnit Platform version already on that classpath. The tasks set the system properties `junit.platform.reporting.open.xml.enabled=true` and `junit.platform.reporting.output.dir=build/testotter/test-results/<task>/{uniqueNumber}`, so parallel forks never overwrite each other. That directory is a task output and is deleted before each run, so it only holds the reports of the current run (§13). Gradle's own JUnit XML and HTML reports stay unchanged.
 
 Pending expiry and caching: the verify result depends on the current date when pending is enabled (§5.5). `TestotterVerifyTask` therefore declares `@Input evaluationDate` (ISO UTC date from the engine clock) when `verify.pending.enabled = true`, and no date input otherwise, so projects without pending keep full UP-TO-DATE and build-cache reuse. Projects with pending get at most one cache miss per day. `testotterCoverage` needs no date input: it reads clause states from `verify.json`.
 
@@ -959,7 +969,8 @@ AI tasks run their work via the Worker API with `classLoaderIsolation { classpat
 | Agent transport failure | retried (§14.1); after retries the clause is `failed` in the generate report |
 | Budget exhausted | remaining clauses `skipped: budget`; task succeeds unless `--strict` |
 | JavaParser failure on a test file | verify fails for that file with the parser message |
-| Missing JUnit XML | coverage treats tests as not run (L1) and warns |
+| Missing test reports | coverage treats tests as not run (L1) and warns |
+| Unreadable or malformed test report | coverage fails with `TOE-501` |
 
 All Testotter exceptions extend `TestotterException(code, message, hint[, cause])` (unchecked, in `testotter-model` so every module and extension can use it); codes `TOE-xxx` are documented in `docs/errors.md` (T6.x). Codes assigned so far:
 
@@ -973,6 +984,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-301` | subject class missing or not in the main sources (§9.4) |
 | `TOE-302` | Java source cannot be read or parsed (§9) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
+| `TOE-501` | a test report cannot be read or parsed (§13) |
 
 ---
 
@@ -1031,6 +1043,7 @@ Static analysis:
 | Java parsing | JavaParser + symbol solver |
 | Formatting | google-java-format |
 | Test execution | JUnit Platform Launcher |
+| Test results | JUnit Platform Open Test Reporting (`junit-platform-reporting`, added by the plugin to the test runtime classpath; parsed with the JDK StAX parser) |
 | Mutation (Phase 2) | PIT |
 | AWS | AWS SDK for Java v2 (Bedrock Runtime in `testotter-agent-bedrock`; `auth` in `testotter-credentials-aws`) |
 | HTTP | `java.net.http.HttpClient` |
@@ -1449,3 +1462,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.22 | 2026-12-26 | T4.4: §20 names the `refunds` fixture project and the golden location of the pipeline integration tests |
 | 2.23 | 2026-12-26 | T4.2: `Outcome`, `VerifyPolicy`, `VerifyReport.judge` with UTC pending expiry (§12.3); console format with `FixCommands` and the `verify.json` format (§12.4) |
 | 2.24 | 2026-12-26 | T4.3: `BaselineService` creation rules (§11.2) |
+| 2.25 | 2026-12-26 | T5.1: test results from Open Test Reporting XML instead of Gradle JUnit XML, which names tests by display name: `TestResultReader`, `TestResults`, test ID and aggregation rules (§13); report location and `junit-platform-reporting` in the plugin's test tasks (§16.4); `TOE-501` (§17); §21 |
