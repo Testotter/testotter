@@ -1,8 +1,6 @@
 package io.github.testotter.core.coverage;
 
-import io.github.testotter.core.lock.LockEntry;
 import io.github.testotter.core.lock.LockFile;
-import io.github.testotter.core.lock.Provenance;
 import io.github.testotter.core.spec.FrontMatterParser;
 import io.github.testotter.core.spec.SpecFile;
 import io.github.testotter.core.spec.SpecParser;
@@ -34,6 +32,8 @@ final class CoberturaFixture {
   static final String REFUND = "specs/payment/refund.md";
   static final String CHARGE = "specs/disputes/chargeback.md";
   static final String CLASS = "com.acme.payment.RefundServiceSpecTest";
+  static final String TEST_FILE =
+      "src/testotterTest/java/com/acme/payment/RefundServiceSpecTest.java";
   static final Instant TIMESTAMP = Instant.parse("2026-12-26T10:15:30Z");
 
   private CoberturaFixture() {}
@@ -80,43 +80,25 @@ final class CoberturaFixture {
   }
 
   static CoverageReport report(final List<Spec> specs, final Set<String> strongTests) {
+    return report(specs, strongTests, FixtureLocks.locks());
+  }
+
+  static CoverageReport report(
+      final List<Spec> specs, final Set<String> strongTests, final Map<String, LockFile> locks) {
     return CoverageEngine.compute(
-        specs,
-        verify(),
-        new TestResults(
-            Map.of(CLASS + "#full", TestStatus.PASSED, CLASS + "#late", TestStatus.FAILED),
-            List.of()),
-        strongTests);
-  }
-
-  /** Index 1 is a {@code Given}; 99 and -1 are out of range: all three are ignored. */
-  static Map<String, LockFile> locks() {
-    return Map.of(
-        REFUND,
-        LockFile.of(
-            REFUND,
-            CLASS,
-            "sha256:fixture",
-            Map.of(
-                new ClauseId("REFUND-001"), entry(CLASS + "#full", List.of(4, 1, 99, -1)),
-                new ClauseId("REFUND-002"), entry(CLASS + "#late", List.of(2)))));
-  }
-
-  private static LockEntry entry(final String test, final List<Integer> asserted) {
-    return new LockEntry(
-        "sha256:clause",
-        "sha256:inputs",
-        test,
-        "sha256:test",
-        asserted,
-        List.of(),
-        new Provenance(
-            "scripted", "m", "junit-unit@1", "s", "s", "s", false, Instant.EPOCH, "0.1.0"),
-        Optional.empty());
+        new CoverageInput(
+            specs,
+            verify(),
+            new TestResults(
+                Map.of(CLASS + "#full", TestStatus.PASSED, CLASS + "#late", TestStatus.FAILED),
+                List.of()),
+            strongTests,
+            locks,
+            Map.of(CLASS + "#full", TEST_FILE)));
   }
 
   static String xml(final String root) {
     final List<Spec> specs = specs(root);
-    return CoberturaWriter.toXml(report(specs), specs, locks(), "/work/project", TIMESTAMP);
+    return CoberturaWriter.toXml(report(specs), "/work/project", TIMESTAMP);
   }
 }

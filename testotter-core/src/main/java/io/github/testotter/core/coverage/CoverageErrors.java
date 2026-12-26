@@ -11,7 +11,18 @@ public final class CoverageErrors {
   /** A coverage ratio is below its threshold. */
   public static final String BELOW_THRESHOLD = "TOE-502";
 
+  /** A {@code coverage.json} document is malformed or has another format. */
+  public static final String MALFORMED_JSON = "TOE-503";
+
   private CoverageErrors() {}
+
+  static TestotterException malformedJson(final String problem, final Throwable cause) {
+    return new TestotterException(
+        MALFORMED_JSON,
+        "malformed coverage.json: " + problem,
+        "rerun testotterCoverage to write the document again",
+        cause);
+  }
 
   static TestotterException report(final String file, final String problem, final Throwable cause) {
     return new TestotterException(

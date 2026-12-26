@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The coverage of one clause (LLD §11.3, §13).
@@ -20,15 +22,18 @@ import java.util.TreeMap;
  * @param result the result of the tests, empty if the clause has none
  * @param level the coverage level
  * @param lines the role of each line of the clause except prose, by 1-based line number
+ * @param assertedThenLines the current lines of the {@code Then} steps the test asserts, from the
+ *     lock's asserted step indexes (LLD §11.1), sorted
  */
 public record ClauseCoverage(
     String spec,
     ClauseId clause,
     VerifyState state,
-    List<String> tests,
+    List<CoveredTest> tests,
     Optional<RunResult> result,
     CoverageLevel level,
-    Map<Integer, LineRole> lines) {
+    Map<Integer, LineRole> lines,
+    Set<Integer> assertedThenLines) {
 
   /** Rejects missing components and copies the collections, lines sorted by number. */
   public ClauseCoverage {
@@ -39,5 +44,6 @@ public record ClauseCoverage(
     Objects.requireNonNull(result, "result");
     Objects.requireNonNull(level, "level");
     lines = Collections.unmodifiableSortedMap(new TreeMap<>(lines));
+    assertedThenLines = Collections.unmodifiableSortedSet(new TreeSet<>(assertedThenLines));
   }
 }

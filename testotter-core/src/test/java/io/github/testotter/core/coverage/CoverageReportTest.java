@@ -9,9 +9,11 @@ import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.LineRole;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Counts, ratios and thresholds (LLD §11.3, §13). */
@@ -38,7 +40,8 @@ class CoverageReportTest {
               List.of(),
               Optional.empty(),
               level,
-              Map.of()));
+              Map.of(),
+              Set.of()));
     }
   }
 
@@ -115,7 +118,9 @@ class CoverageReportTest {
 
   @Test
   void clauseCoverageCopiesAndSortsItsCollections() {
-    final List<String> tests = new ArrayList<>(List.of("A#m"));
+    final List<CoveredTest> tests =
+        new ArrayList<>(List.of(new CoveredTest("A#m", Optional.empty())));
+    final Set<Integer> asserted = new HashSet<>(Set.of(9));
     final Map<Integer, LineRole> lines =
         new HashMap<>(Map.of(9, LineRole.THEN, 3, LineRole.HEADING));
 
@@ -127,11 +132,14 @@ class CoverageReportTest {
             tests,
             Optional.of(RunResult.PASSED),
             CoverageLevel.L2,
-            lines);
+            lines,
+            asserted);
     tests.clear();
     lines.clear();
+    asserted.clear();
 
-    assertThat(coverage.tests()).containsExactly("A#m");
+    assertThat(coverage.tests()).extracting(CoveredTest::id).containsExactly("A#m");
+    assertThat(coverage.assertedThenLines()).containsExactly(9);
     assertThat(coverage.lines().keySet()).containsExactly(3, 9);
   }
 }

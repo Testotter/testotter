@@ -1,20 +1,10 @@
 package io.github.testotter.core.coverage;
 
-import io.github.testotter.core.lock.LockEntry;
-import io.github.testotter.core.lock.LockFile;
-import io.github.testotter.model.Clause;
-import io.github.testotter.model.LineRole;
-import io.github.testotter.model.Spec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -36,28 +26,19 @@ public final class CoberturaWriter {
   /**
    * Renders a coverage report as Cobertura XML.
    *
-   * @param report the coverage report
-   * @param specs the parsed specs of the report, for the step lines
-   * @param locks the lock files by spec path, for {@code assertedThenSteps}
+   * @param report the coverage report, with the asserted Then lines of each clause
    * @param source the project directory, written as the only {@code <source>}
    * @param timestamp the {@code timestamp} attribute, in epoch milliseconds
    * @return the XML, with {@code \n} line breaks and a final line break
-   * @throws IllegalArgumentException if a clause of the report is not in {@code specs}
    */
   public static String toXml(
-      final CoverageReport report,
-      final List<Spec> specs,
-      final Map<String, LockFile> locks,
-      final String source,
-      final Instant timestamp) {
-    final SpecClauses clauses = new SpecClauses(specs);
+      final CoverageReport report, final String source, final Instant timestamp) {
     final SortedMap<String, SortedMap<String, CoberturaLines>> packages = new TreeMap<>();
     for (final ClauseCoverage coverage : report.clauses()) {
-      final Clause clause = clauses.get(coverage.spec(), coverage.clause());
       packages
           .computeIfAbsent(packageName(coverage.spec()), name -> new TreeMap<>())
           .computeIfAbsent(coverage.spec(), path -> new CoberturaLines())
-          .add(coverage, asserted(clause, entry(locks, coverage)));
+          .add(coverage);
     }
     final CoberturaLines total = new CoberturaLines();
     packages.values().forEach(classes -> classes.values().forEach(total::addAll));
@@ -134,26 +115,5 @@ public final class CoberturaWriter {
   static String className(final String spec) {
     final String file = spec.substring(spec.lastIndexOf('/') + 1);
     return file.endsWith(".md") ? file.substring(0, file.length() - ".md".length()) : file;
-  }
-
-  private static Optional<LockEntry> entry(
-      final Map<String, LockFile> locks, final ClauseCoverage coverage) {
-    return Optional.ofNullable(locks.get(coverage.spec()))
-        .map(lock -> lock.clauses().get(coverage.clause()));
-  }
-
-  /** Maps the asserted step indexes to the current lines of their {@code Then} steps. */
-  private static Set<Integer> asserted(final Clause clause, final Optional<LockEntry> entry) {
-    final Set<Integer> lines = new HashSet<>();
-    final List<Integer> steps = entry.map(LockEntry::assertedThenSteps).orElse(List.of());
-    for (final int index : steps) {
-      if (index >= 0 && index < clause.steps().size()) {
-        final int line = clause.steps().get(index).line();
-        if (clause.lineRoles().get(line) == LineRole.THEN) {
-          lines.add(line);
-        }
-      }
-    }
-    return lines;
   }
 }

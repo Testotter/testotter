@@ -62,9 +62,11 @@ class CoverageEngineDetailsTest {
         new VerifyResult(
             List.of(verdict("REFUND-009", VerifyState.MISSING_TEST)), List.of(), List.of());
     final List<Spec> specs = List.of(CoverageFixture.spec(CoverageFixture.SPEC, List.of(ID)));
-    final TestResults results = new TestResults(Map.of(), List.of());
+    final CoverageInput input =
+        new CoverageInput(
+            specs, verify, new TestResults(Map.of(), List.of()), Set.of(), Map.of(), Map.of());
 
-    assertThatThrownBy(() -> CoverageEngine.compute(specs, verify, results, Set.of()))
+    assertThatThrownBy(() -> CoverageEngine.compute(input))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("no clause REFUND-009 in spec specs/payment/refund.md");
   }

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,9 +28,6 @@ class HtmlReportWriterTest {
         Map.of(
             CoberturaFixture.REFUND, CoberturaFixture.resource(CoberturaFixture.REFUND),
             CoberturaFixture.CHARGE, CoberturaFixture.resource(CoberturaFixture.CHARGE)),
-        Map.of(
-            CoberturaFixture.CLASS + "#full",
-            "src/testotterTest/java/com/acme/payment/RefundServiceSpecTest.java"),
         ROOT);
   }
 
@@ -89,10 +87,11 @@ class HtmlReportWriterTest {
                     List.of(),
                     java.util.Optional.empty(),
                     CoverageLevel.L0,
-                    Map.of())));
+                    Map.of(),
+                    Set.of())));
 
     final String page =
-        HtmlReportWriter.render(report, Map.of("a.md", "# A\n"), Map.of(), ROOT).get("a.md.html");
+        HtmlReportWriter.render(report, Map.of("a.md", "# A\n"), ROOT).get("a.md.html");
 
     assertThat(page).contains("<a href=\"index.html\">All specs</a>");
   }
@@ -101,7 +100,7 @@ class HtmlReportWriterTest {
   void aSpecWithoutASourceIsRejected() {
     final CoverageReport report = CoberturaFixture.report(CoberturaFixture.specs(""));
 
-    assertThatThrownBy(() -> HtmlReportWriter.render(report, Map.of(), Map.of(), ROOT))
+    assertThatThrownBy(() -> HtmlReportWriter.render(report, Map.of(), ROOT))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("no source for spec " + CoberturaFixture.REFUND);
   }

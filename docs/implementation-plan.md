@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.9 |
+| Version | 2.10 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-26 |
@@ -267,33 +267,33 @@ M0 ───────────┴→ M8 ───────────�
 ### M5 — Coverage and Reports
 
 #### T5.1 Test result parsing
-- **Status:** in review — PR #37
+- **Status:** done — PR #37
 - **Depends on:** T4.1 · **Modules:** `testotter-core` (`.coverage`) · **LLD refs:** §13
 - **Deliverables:** `TestResultReader` mapping Open Test Reporting nodes to test IDs; parameterized aggregation.
 - **Acceptance:** fixtures from real Gradle output (passed, failed, skipped, parameterized with one failing invocation → FAILED); a display name does not change the test ID.
 
 #### T5.2 Coverage engine and JSON
-- **Status:** in review — PR #38
+- **Status:** done — PR #38
 - **Depends on:** T5.1 · **LLD refs:** §13, §11.3
 - **Deliverables:** `CoverageEngine` (L0–L3 rules for Phase 1), `coverage.json` writer, thresholds.
 - **Acceptance:** one fixture per level; ratios computed correctly; threshold breach → typed failure.
 
 #### T5.3 Cobertura writer
-- **Status:** in review — PR #39
+- **Status:** done — PR #39
 - **Depends on:** T5.2 · **LLD refs:** §11.4
 - **Deliverables:** `CoberturaWriter`.
 - **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage derived from `assertedThenSteps`; inserting lines above a clause does not change its conditions.
 
 #### T5.4 HTML report
-- **Status:** in review — PR #40
+- **Status:** done — PR #40
 - **Depends on:** T5.2 · **LLD refs:** §11.5
 - **Deliverables:** `HtmlReportWriter` (index + one page per spec, inline CSS, no JS).
 - **Acceptance:** snapshot test of generated HTML for the refund fixture; opens without network access.
 
 #### T5.5 Built-in report sinks
-- **Status:** todo
+- **Status:** in review — PR #43
 - **Depends on:** T5.3, T5.4, T0.5 · **LLD refs:** §23.6
-- **Deliverables:** JSON, Cobertura and HTML writers exposed as built-in `ReportSink`s; `ReportSinkContract` completed in `testotter-tck`.
+- **Deliverables:** JSON, Cobertura and HTML writers exposed as built-in `ReportSink`s (`testotter-core`, `.report`); `ReportPublisher` isolating sink failures; `ReportSinkContract` completed in `testotter-tck`.
 - **Acceptance:** built-in sinks pass the contract; a failing test sink does not change a verify/coverage outcome.
 
 ### M6 — Engine, Configuration, CLI, Governance
@@ -681,3 +681,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.7 | 2026-12-26 | New task T4.4 (deterministic pipeline integration tests, `integrationTest` source set in `testotter-core`) right after T4.1 (LLD 2.18 §20); T3.2 done |
 | 2.8 | 2026-12-26 | T4.4 acceptance follows LLD §12.2: deleting a lock entry gives `TEST_EDITED`; deleting a managed test gives `MISSING_TEST` |
 | 2.9 | 2026-12-26 | T5.1 reads Open Test Reporting XML instead of JUnit XML (LLD 2.25 §13); T7.1 enables it on the test tasks |
+| 2.10 | 2026-12-26 | T5.5 names the module (`testotter-core`, `.report`) and `ReportPublisher` (LLD 2.29 §23.6) |

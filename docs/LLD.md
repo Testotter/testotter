@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.28 |
+| Version | 2.29 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -652,7 +652,7 @@ Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a 
   "summary": { "clauses": 42, "L0": 2, "L1": 3, "L2": 30, "L3": 7, "strongRatio": 0.17, "passingRatio": 0.88 },
   "specs": [ {
     "path": "specs/payment/refund.md",
-    "clauses": [ { "id": "REFUND-003", "level": "L2", "state": "IN_SYNC", "tests": [ "…" ], "result": "PASSED",
+    "clauses": [ { "id": "REFUND-003", "level": "L2", "state": "IN_SYNC", "tests": [ { "test": "…", "file": "…" } ], "result": "PASSED", "assertedThenLines": [ 43 ],
                    "lines": { "40": "HEADING", "41": "GIVEN", "43": "THEN" } } ]
   } ]
 }
@@ -660,7 +660,9 @@ Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a 
 
 - **Order and layout.** Written by `CoverageJson` (T5.2), pretty-printed with `\n` line breaks. Specs appear in the order of their first clause in `verify.json` (by path); clauses keep spec order.
 - **Ratios.** `passingRatio = (L2 + L3) / clauses` and `strongRatio = L3 / clauses`, both `1.0` without clauses. The JSON rounds them half up to two decimals; thresholds compare the exact ratios.
-- **`tests`.** The managed tests of the clause, as in `verify.json`. There are several only for `DUPLICATE_TEST`.
+- **Self-contained.** The document carries everything the built-in Cobertura and HTML sinks need besides the spec sources (§23.6). `CoverageJson.read(json)` reads it back into the same `CoverageReport`; the summary is derived again. A malformed document or another format is `TOE-503`.
+- **`tests`.** The managed tests of the clause, in the order of `verify.json`. Each is `{ "test": id, "file": repo-relative path or null }`. There are several only for `DUPLICATE_TEST`.
+- **`assertedThenLines`.** The current lines of the `Then` steps the test asserts, mapped from the lock's `assertedThenSteps` as described in §11.4, ascending.
 - **`result`.** The worst result of those tests, in the order `PASSED` < `SKIPPED` < `NOT_RUN` (in no test report) < `FAILED`. It is `null` without a test.
 - **`lines`.** The clause's line roles (§4) by line number in ascending order. Prose lines are omitted, as in §11.4.
 
@@ -673,17 +675,17 @@ Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a 
   - `Then` lines: `branch="true"` and `condition-coverage="100% (1/1)"` if the step's index is in `assertedThenSteps` (mapped to the current source line by the parser) and the clause passed, else `0% (0/1)`.
 - Line-rate / branch-rate computed from the above. Prose lines are omitted (neither covered nor uncovered).
 
-API (T5.3): `CoberturaWriter.toXml(CoverageReport report, List<Spec> specs, Map<String, LockFile> locks, String source, Instant timestamp)` returns the document; `write(file, xml)` writes it as UTF-8.
+API (T5.3, T5.5): `CoberturaWriter.toXml(CoverageReport report, String source, Instant timestamp)` returns the document; `write(file, xml)` writes it as UTF-8.
 - **Document.** Starts with the `coverage-04` `DOCTYPE` (`http://cobertura.sourceforge.net/xml/coverage-04.dtd`) and uses `\n` line breaks with two-space indentation. `version="testotter-1"`; `timestamp` is epoch milliseconds from the engine clock; every `complexity` is `0`; each class has an empty `<methods/>`.
 - **Names.** The package name is the spec's directory with `.` for `/` (`""` for a spec at the project root). The class name is the file name without `.md`. Packages are sorted by name, classes by spec path, lines by number.
-- **Then lines.** These are the lines whose role is `THEN`, so an `And`/`But` after `Then` counts as well (§4). An index in `assertedThenSteps` maps to `Clause.steps[index].line` in the current spec. Indexes out of range and indexes of steps that are not Then lines are ignored. A clause "passed" when it is L2 or L3, the same rule as `hits`. A spec without a lock has no covered condition.
+- **Then lines.** These are the lines whose role is `THEN`, so an `And`/`But` after `Then` counts as well (§4). The coverage engine maps each index in `assertedThenSteps` to `Clause.steps[index].line` in the current spec and stores the result as `ClauseCoverage.assertedThenLines`. Indexes out of range and indexes of steps that are not Then lines are ignored. A clause "passed" when it is L2 or L3, the same rule as `hits`. A spec without a lock has no covered condition.
 - **Rates.** `covered / valid`, written with `Double.toString`; `1.0` when there is nothing to count.
 
 ### 11.5 HTML report
 `build/testotter/coverage/html/index.html`: single self-contained page per spec (inline CSS), rendered markdown with a left gutter coloured by line hit, clause badges (state + level), link to test source path. Generated with a small template engine (JTE or plain StringBuilder; no JS required).
 
-API (T5.4): `HtmlReportWriter.render(CoverageReport report, Map<String, String> sources, Map<String, String> testFiles, String projectRoot)` returns the pages by relative path: `index.html` and `<spec path>.html` (for example `specs/payment/refund.md.html`). `write(directory, pages)` writes them as UTF-8.
-- **Inputs.** `sources` holds the source text of each spec; a missing source is an `IllegalArgumentException`. `testFiles` maps a test ID to its repo-relative file; a test without a file is shown without a link. `projectRoot` is the project directory relative to the report directory, for example `../../../../`.
+API (T5.4): `HtmlReportWriter.render(CoverageReport report, Map<String, String> sources, String projectRoot)` returns the pages by relative path: `index.html` and `<spec path>.html` (for example `specs/payment/refund.md.html`). `write(directory, pages)` writes them as UTF-8.
+- **Inputs.** `sources` holds the source text of each spec; a missing source is an `IllegalArgumentException`. A test of the report without a file is shown without a link. `projectRoot` is the project directory relative to the report directory, for example `../../../../`.
 - **Index.** Totals as in §11.3 (`passing` and `strong` as whole percentages), then one row per spec, in report order, with its level counts and a link to its page.
 - **Spec page.** One table row per source line, so the gutter matches the file exactly. The gutter is green (`hit`) for clause lines of L2/L3 clauses, red (`miss`) for clause lines of other clauses, and neutral for prose and lines outside clauses (§11.4).
   - Block syntax is recognised per line: front matter, fenced code, headings, list items, table rows and quotes.
@@ -841,12 +843,16 @@ Test results come from JUnit Platform Open Test Reporting XML, not from Gradle's
 API (T5.2):
 
 ```java
-CoverageReport CoverageEngine.compute(List<Spec> specs, VerifyResult verify,     // §12.4
-                                      TestResults results, Set<String> strongTests);
+CoverageReport CoverageEngine.compute(CoverageInput input);
+public record CoverageInput(List<Spec> specs, VerifyResult verify, TestResults results,   // §12.4
+                            Set<String> strongTests, Map<String, LockFile> locks,          // locks by spec path
+                            Map<String, String> testFiles) {}                              // repo-relative, by test ID
 public record CoverageReport(List<ClauseCoverage> clauses) {                     // one per clause verdict
     int count(CoverageLevel level); double passingRatio(); double strongRatio(); }
-public record ClauseCoverage(String spec, ClauseId clause, VerifyState state, List<String> tests,
-                             Optional<RunResult> result, CoverageLevel level, Map<Integer, LineRole> lines) {}
+public record ClauseCoverage(String spec, ClauseId clause, VerifyState state, List<CoveredTest> tests,
+                             Optional<RunResult> result, CoverageLevel level, Map<Integer, LineRole> lines,
+                             Set<Integer> assertedThenLines) {}
+public record CoveredTest(String id, Optional<String> file) {}
 public enum CoverageLevel { L0, L1, L2, L3; boolean passing(); }      // passing: L2 or L3
 public enum RunResult { PASSED, SKIPPED, NOT_RUN, FAILED }                        // worst wins
 public record CoverageThresholds(double minPassing, double minStrong) {          // 0..1, defaults 0 (§26)
@@ -1026,6 +1032,8 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 | `TOE-501` | a test report cannot be read or parsed (§13) |
 | `TOE-502` | coverage below `coverage.minPassing` or `coverage.minStrong` (§13) |
+| `TOE-503` | malformed `coverage.json` or another format (§11.3) |
+| `TOE-504` | a report sink marked `required` failed (§23.6) |
 
 ---
 
@@ -1192,6 +1200,18 @@ public interface ReportSink extends TestotterExtension {
 ```
 
 Failures in a sink are logged and do **not** change the outcome of verify/coverage (reporting must not become a second gate). Built-in sinks: file writers for JSON, Cobertura and HTML.
+
+Publishing (T5.5, `io.github.testotter.core.report`):
+- **`ReportPublisher(sinks, required, warnings)`.** `publish(kind, document)` calls every sink whose `accepts()` contains the kind, in list order. A sink may throw. The publisher catches a `RuntimeException`, passes `report sink <id> failed for <KIND>: <message>` to `warnings` and continues with the next sink. If the sink's ID is in `required` (from `extensions.<id>.settings.required: true`, §28), it throws `TOE-504` instead.
+- **Built-in sinks.** The engine constructs them, like the built-in steering sources; `outputDir` is `build/testotter`.
+
+| Sink | ID | Accepts | Writes |
+|------|----|---------|--------|
+| `JsonReportSink(outputDir)` | `report-json` | all kinds | `lint/lint.json`, `verify/verify.json`, `coverage/coverage.json`, `generate/report.json` (the document unchanged) |
+| `CoberturaReportSink(projectDir, outputDir, clock)` | `report-cobertura` | `COVERAGE` | `coverage/cobertura.xml` from `CoverageJson.read`; `<source>` is the absolute project directory with `/`; `timestamp` from the clock |
+| `HtmlReportSink(projectDir, outputDir)` | `report-html` | `COVERAGE` | `coverage/html/` (§11.5); reads each spec source from the project directory; links are relative to the project |
+
+A coverage-only sink given another kind throws `IllegalArgumentException`. I/O failures are `UncheckedIOException`. All of them reach the publisher like any other sink failure.
 
 ### 23.7 `CredentialProvider`
 
@@ -1464,7 +1484,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
-| `ReportSinkContract` | accepts every declared kind; exceptions do not escape `publish` when `required` is false |
+| `ReportSinkContract` | `accepts()` is non-null without null elements; `publish` succeeds for a valid document of every accepted kind. `document(kind)` provides it: by default an empty report as the core writes it (`{}` for `GENERATE` until T10); sinks that need a fixture override it. Sinks may throw on failure: `ReportPublisher` isolates failures (§23.6) |
 | `CredentialProviderContract` | unknown names return empty; values not present in `toString()` |
 | `PolicyEnforcerContract` | decisions are pure functions of input; denial carries a reason |
 | `AuditSinkContract` | records are written in order; no prompt bodies unless configured |
@@ -1507,3 +1527,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.26 | 2026-12-26 | T5.2: `CoverageEngine`, `CoverageReport`, `ClauseCoverage`, `RunResult`, `CoverageThresholds` and `TOE-502` (§13); `coverage.json` lists `tests` like `verify.json`, with result, ratio and line rules (§11.3) |
 | 2.27 | 2026-12-26 | T5.3: `CoberturaWriter` API, document layout, names, Then-line conditions from `assertedThenSteps` and rates (§11.4) |
 | 2.28 | 2026-12-26 | T5.4: `HtmlReportWriter` API, index and per-line spec pages, inline Markdown rendering, no network resources (§11.5); `CoverageLevel.passing()` (§13) |
+| 2.29 | 2026-12-26 | T5.5: self-contained `coverage.json` (test files, `assertedThenLines`, `CoverageJson.read`, §11.3); `CoverageInput`, `CoveredTest` (§13); report-only Cobertura and HTML writers (§11.4, §11.5); `ReportPublisher` and the built-in sinks (§23.6); `ReportSinkContract` checks (§29); `TOE-503`, `TOE-504` (§17) |

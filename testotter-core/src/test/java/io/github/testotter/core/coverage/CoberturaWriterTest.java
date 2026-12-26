@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,7 @@ class CoberturaWriterTest {
 
     final String xml =
         CoberturaWriter.toXml(
-            CoberturaFixture.report(specs), specs, Map.of(), "/work/project", TIMESTAMP);
+            CoberturaFixture.report(specs, Set.of(), Map.of()), "/work/project", TIMESTAMP);
 
     assertThat(conditions(xml)).containsOnly("0% (0/1)");
   }

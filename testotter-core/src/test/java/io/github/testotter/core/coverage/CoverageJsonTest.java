@@ -6,6 +6,7 @@ import static io.github.testotter.core.coverage.CoverageFixture.test;
 import static io.github.testotter.core.coverage.CoverageFixture.verdict;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.testotter.core.lock.LockFile;
 import io.github.testotter.core.verify.ClauseVerdict;
 import io.github.testotter.core.verify.VerifyResult;
 import io.github.testotter.core.verify.VerifyState;
@@ -44,17 +45,29 @@ class CoverageJsonTest {
             verdict("REFUND-002", VerifyState.IN_SYNC, "late"),
             verdict("REFUND-003", VerifyState.TEST_EDITED, "partial"));
     return CoverageEngine.compute(
-        List.of(
-            spec(SPEC, List.of("REFUND-001", "REFUND-002", "REFUND-003")),
-            spec(OTHER, List.of("CHARGE-001"))),
-        new VerifyResult(verdicts, List.of(), List.of()),
-        new TestResults(
+        new CoverageInput(
+            List.of(
+                spec(SPEC, List.of("REFUND-001", "REFUND-002", "REFUND-003")),
+                spec(OTHER, List.of("CHARGE-001"))),
+            new VerifyResult(verdicts, List.of(), List.of()),
+            new TestResults(
+                Map.of(
+                    test("full"), TestStatus.PASSED,
+                    test("late"), TestStatus.PASSED,
+                    test("partial"), TestStatus.FAILED),
+                List.of()),
+            Set.of(test("late")),
             Map.of(
-                test("full"), TestStatus.PASSED,
-                test("late"), TestStatus.PASSED,
-                test("partial"), TestStatus.FAILED),
-            List.of()),
-        Set.of(test("late")));
+                SPEC,
+                LockFile.of(
+                    SPEC,
+                    CoverageFixture.CLASS,
+                    "sha256:fixture",
+                    Map.of(
+                        new ClauseId("REFUND-001"), FixtureLocks.entry(test("full"), List.of(3))))),
+            Map.of(
+                test("full"),
+                "src/testotterTest/java/com/acme/payment/RefundServiceSpecTest.java")));
   }
 
   private static String golden(final String name) throws IOException {

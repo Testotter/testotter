@@ -17,6 +17,7 @@
       "state" : "MISSING_TEST",
       "tests" : [ ],
       "result" : null,
+      "assertedThenLines" : [ ],
       "lines" : {
         "8" : "HEADING",
         "10" : "GIVEN",
@@ -30,8 +31,12 @@
       "id" : "REFUND-001",
       "level" : "L2",
       "state" : "IN_SYNC",
-      "tests" : [ "com.acme.payment.RefundServiceSpecTest#full" ],
+      "tests" : [ {
+        "test" : "com.acme.payment.RefundServiceSpecTest#full",
+        "file" : "src/testotterTest/java/com/acme/payment/RefundServiceSpecTest.java"
+      } ],
       "result" : "PASSED",
+      "assertedThenLines" : [ 12 ],
       "lines" : {
         "8" : "HEADING",
         "10" : "GIVEN",
@@ -42,8 +47,12 @@
       "id" : "REFUND-002",
       "level" : "L3",
       "state" : "IN_SYNC",
-      "tests" : [ "com.acme.payment.RefundServiceSpecTest#late" ],
+      "tests" : [ {
+        "test" : "com.acme.payment.RefundServiceSpecTest#late",
+        "file" : null
+      } ],
       "result" : "PASSED",
+      "assertedThenLines" : [ ],
       "lines" : {
         "14" : "HEADING",
         "15" : "GIVEN",
@@ -54,8 +63,12 @@
       "id" : "REFUND-003",
       "level" : "L1",
       "state" : "TEST_EDITED",
-      "tests" : [ "com.acme.payment.RefundServiceSpecTest#partial" ],
+      "tests" : [ {
+        "test" : "com.acme.payment.RefundServiceSpecTest#partial",
+        "file" : null
+      } ],
       "result" : "FAILED",
+      "assertedThenLines" : [ ],
       "lines" : {
         "19" : "HEADING",
         "20" : "GIVEN",

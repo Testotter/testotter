@@ -1,7 +1,6 @@
 package io.github.testotter.core.coverage;
 
 import io.github.testotter.model.LineRole;
-import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.Consumer;
@@ -11,8 +10,8 @@ final class CoberturaLines {
 
   private final SortedMap<String, CoberturaLine> lines = new TreeMap<>();
 
-  /** Adds the lines of a clause; {@code asserted} holds the lines of its asserted Then steps. */
-  void add(final ClauseCoverage coverage, final Set<Integer> asserted) {
+  /** Adds the lines of a clause. */
+  void add(final ClauseCoverage coverage) {
     final boolean covered = coverage.level().passing();
     coverage
         .lines()
@@ -20,7 +19,10 @@ final class CoberturaLines {
           final boolean branch = role == LineRole.THEN;
           final CoberturaLine line =
               new CoberturaLine(
-                  number, covered, branch, branch && covered && asserted.contains(number));
+                  number,
+                  covered,
+                  branch,
+                  branch && covered && coverage.assertedThenLines().contains(number));
           lines.put(coverage.spec() + "#" + "%09d".formatted(number), line);
         });
   }

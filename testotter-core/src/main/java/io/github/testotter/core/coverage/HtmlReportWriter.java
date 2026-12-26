@@ -29,8 +29,6 @@ public final class HtmlReportWriter {
    *
    * @param report the coverage report
    * @param sources the source text of every spec of the report, by spec path
-   * @param testFiles the repo-relative source file of each test, by test ID; a test without a file
-   *     is shown without a link
    * @param projectRoot the project directory relative to the report directory, ending with {@code
    *     /}, for example {@code ../../../../}
    * @return the pages by path relative to the report directory: {@link #INDEX} and {@code <spec
@@ -38,10 +36,7 @@ public final class HtmlReportWriter {
    * @throws IllegalArgumentException if a spec of the report has no source
    */
   public static SortedMap<String, String> render(
-      final CoverageReport report,
-      final Map<String, String> sources,
-      final Map<String, String> testFiles,
-      final String projectRoot) {
+      final CoverageReport report, final Map<String, String> sources, final String projectRoot) {
     final Map<String, List<ClauseCoverage>> specs = new LinkedHashMap<>();
     report.clauses().forEach(c -> specs.computeIfAbsent(c.spec(), s -> new ArrayList<>()).add(c));
     final SortedMap<String, String> pages = new TreeMap<>();
@@ -52,8 +47,7 @@ public final class HtmlReportWriter {
         throw new IllegalArgumentException("no source for spec " + spec);
       }
       final String root = "../".repeat(spec.split("/", -1).length - 1);
-      pages.put(
-          page(spec), HtmlPages.spec(spec, clauses, source, root, root + projectRoot, testFiles));
+      pages.put(page(spec), HtmlPages.spec(spec, clauses, source, root, root + projectRoot));
     });
     return Collections.unmodifiableSortedMap(pages);
   }

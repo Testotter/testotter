@@ -68,8 +68,7 @@ final class HtmlPages {
       final List<ClauseCoverage> clauses,
       final String source,
       final String reportRoot,
-      final String projectRoot,
-      final Map<String, String> testFiles) {
+      final String projectRoot) {
     final Map<Integer, String> hits = new HashMap<>();
     final Map<Integer, ClauseCoverage> headings = new HashMap<>();
     for (final ClauseCoverage clause : clauses) {
@@ -93,7 +92,7 @@ final class HtmlPages {
       final int number = i + 1;
       final MarkdownLines.Rendered line = lines.get(i);
       final String badges =
-          headings.containsKey(number) ? badges(headings.get(number), projectRoot, testFiles) : "";
+          headings.containsKey(number) ? badges(headings.get(number), projectRoot) : "";
       html.line(
           1,
           "<tr class=\"%s\"><td class=\"n\">%d</td><td class=\"%s\">%s%s</td></tr>"
@@ -104,8 +103,7 @@ final class HtmlPages {
     return tail(html);
   }
 
-  private static String badges(
-      final ClauseCoverage clause, final String projectRoot, final Map<String, String> testFiles) {
+  private static String badges(final ClauseCoverage clause, final String projectRoot) {
     final String level = clause.level().name();
     final String badges =
         "<span class=\"badge %s\">%s</span><span class=\"badge\">%s</span>"
@@ -114,13 +112,13 @@ final class HtmlPages {
       return badges;
     }
     final List<String> links = new ArrayList<>();
-    for (final String test : clause.tests()) {
-      final String file = testFiles.get(test);
+    for (final CoveredTest test : clause.tests()) {
+      final String id = XmlText.escape(test.id());
       links.add(
-          file == null
-              ? XmlText.escape(test)
-              : "<a href=\"%s\">%s</a>"
-                  .formatted(XmlText.escape(projectRoot + file), XmlText.escape(test)));
+          test.file()
+              .map(
+                  file -> "<a href=\"%s\">%s</a>".formatted(XmlText.escape(projectRoot + file), id))
+              .orElse(id));
     }
     return badges + "<span class=\"tests\">" + String.join(" ", links) + "</span>";
   }

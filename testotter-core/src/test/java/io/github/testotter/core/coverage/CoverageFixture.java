@@ -72,10 +72,13 @@ final class CoverageFixture {
       final Set<String> strong) {
     final CoverageReport report =
         CoverageEngine.compute(
-            List.of(spec(SPEC, List.of(verdict.clause().value()))),
-            new VerifyResult(List.of(verdict), List.of(), List.of()),
-            new TestResults(statuses, List.of()),
-            strong);
+            new CoverageInput(
+                List.of(spec(SPEC, List.of(verdict.clause().value()))),
+                new VerifyResult(List.of(verdict), List.of(), List.of()),
+                new TestResults(statuses, List.of()),
+                strong,
+                Map.of(),
+                Map.of()));
     return report.clauses().getFirst();
   }
 }

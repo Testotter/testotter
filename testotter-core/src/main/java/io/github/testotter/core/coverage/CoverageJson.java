@@ -56,6 +56,18 @@ public final class CoverageJson {
   }
 
   /**
+   * Reads a {@code coverage.json} document; the summary is derived again from the clauses.
+   *
+   * @param json the document
+   * @return the report
+   * @throws io.github.testotter.model.TestotterException {@code TOE-503} if the document is
+   *     malformed or has another format
+   */
+  public static CoverageReport read(final String json) {
+    return CoverageJsonReader.read(json);
+  }
+
+  /**
    * Writes {@code coverage.json}, creating parent directories.
    *
    * @param file the target file
@@ -72,10 +84,15 @@ public final class CoverageJson {
         .put("level", clause.level().name())
         .put("state", clause.state().name());
     final ArrayNode tests = node.putArray("tests");
-    clause.tests().forEach(tests::add);
+    for (final CoveredTest test : clause.tests()) {
+      final ObjectNode entry = tests.addObject().put("test", test.id());
+      test.file().ifPresentOrElse(file -> entry.put("file", file), () -> entry.putNull("file"));
+    }
     clause
         .result()
         .ifPresentOrElse(result -> node.put("result", result.name()), () -> node.putNull("result"));
+    final ArrayNode asserted = node.putArray("assertedThenLines");
+    clause.assertedThenLines().forEach(asserted::add);
     final ObjectNode lines = node.putObject("lines");
     clause.lines().forEach((line, role) -> lines.put(Integer.toString(line), role.name()));
   }

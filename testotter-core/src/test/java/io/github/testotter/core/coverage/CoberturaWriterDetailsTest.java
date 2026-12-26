@@ -2,7 +2,6 @@ package io.github.testotter.core.coverage;
 
 import static io.github.testotter.core.coverage.CoberturaFixture.TIMESTAMP;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.testotter.model.Spec;
 import java.io.IOException;
@@ -10,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,33 +25,19 @@ class CoberturaWriterDetailsTest {
         CoberturaFixture.report(specs, Set.of(CoberturaFixture.CLASS + "#full"));
 
     assertThat(strong.clauses().getFirst().level()).isEqualTo(CoverageLevel.L3);
-    assertThat(
-            CoberturaWriter.toXml(
-                strong, specs, CoberturaFixture.locks(), "/work/project", TIMESTAMP))
+    assertThat(CoberturaWriter.toXml(strong, "/work/project", TIMESTAMP))
         .isEqualTo(CoberturaFixture.xml(""));
   }
 
   @Test
   void anEmptyReportIsFullyCoveredAndValid() throws Exception {
-    final String xml =
-        CoberturaWriter.toXml(new CoverageReport(List.of()), List.of(), Map.of(), "a&b", TIMESTAMP);
+    final String xml = CoberturaWriter.toXml(new CoverageReport(List.of()), "a&b", TIMESTAMP);
 
     assertThat(xml)
         .contains("line-rate=\"1.0\" branch-rate=\"1.0\" lines-covered=\"0\" lines-valid=\"0\"")
         .contains("<source>a&amp;b</source>")
         .contains("<packages>\n  </packages>");
     assertThat(CoberturaDtd.errors(xml)).isEmpty();
-  }
-
-  @Test
-  void aClauseMissingFromTheSpecsIsRejected() {
-    final CoverageReport report = CoberturaFixture.report(CoberturaFixture.specs(""));
-    final List<Spec> refundOnly = List.of(CoberturaFixture.spec("", CoberturaFixture.REFUND));
-
-    assertThatThrownBy(
-            () -> CoberturaWriter.toXml(report, refundOnly, Map.of(), "/work", TIMESTAMP))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("no clause CHARGE-001 in spec specs/disputes/chargeback.md");
   }
 
   @Test
