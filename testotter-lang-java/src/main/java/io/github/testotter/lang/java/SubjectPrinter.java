@@ -39,12 +39,19 @@ final class SubjectPrinter {
   private final DefaultPrettyPrinter printer;
 
   SubjectPrinter() {
+    this.printer = printer();
+  }
+
+  /**
+   * A printer with 4-space indentation, {@code \n} line breaks and no comments (LLD §9.3, §9.4).
+   */
+  static DefaultPrettyPrinter printer() {
     final DefaultPrinterConfiguration configuration = new DefaultPrinterConfiguration();
     configuration.removeOption(new DefaultConfigurationOption(ConfigOption.PRINT_COMMENTS));
     configuration.removeOption(new DefaultConfigurationOption(ConfigOption.PRINT_JAVADOC));
     configuration.addOption(
         new DefaultConfigurationOption(ConfigOption.END_OF_LINE_CHARACTER, "\n"));
-    this.printer = new DefaultPrettyPrinter(configuration);
+    return new DefaultPrettyPrinter(configuration);
   }
 
   String print(final CompilationUnit unit, final TypeDeclaration<?> type) {

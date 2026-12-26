@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.19 |
+| Version | 2.20 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -448,6 +448,12 @@ Details (T3.3):
 
 Formatting-only edits change neither hash; any token change does. A hand edit to shared fixture code fails every clause of that class (§12.2), because it can change all of them.
 
+Details (T3.4):
+- `testHash` finds the method in `test.file()` by its name and the start line of `test.range()`; if the file changed since discovery and the method is no longer there, it fails with `TOE-302`.
+- "Imports used by the method": an import is used if its last name segment is an identifier anywhere in the method (types, calls, annotations, names); wildcard imports always count. Each import is printed as `import [static ]a.b.C;` and the sorted lines are prepended.
+- `fixtureHash` covers every top-level type of the file (the package line is not part of it), with `@DisplayName` removed at any depth.
+- Both hashes are `sha256:` over the UTF-8 text printed with `\n` line breaks.
+
 ### 9.4 Java adapter: subject model (D9)
 - Resolve the subject FQCN in main sources (JavaParser + `JavaParserTypeSolver` over main sources and `JarTypeSolver` over the compile classpath).
 - Emit canonical text: package, type declaration line, public/protected constructors, methods, and fields with their annotations and Javadoc; **method bodies replaced by `;`**.
@@ -457,9 +463,9 @@ Details (T3.1):
 - Lookup: the subject FQCN maps to a file in a main source root; nested types use `.` (`com.acme.Outer.Inner` is looked up in `com/acme/Outer.java`, then `com/acme/Outer/Inner.java`). Only the main sources are searched, because the canonical text needs the source.
 - Canonical text: `package`, the imports as written, then the type: Javadoc (re-indented, other comments dropped), annotations and declaration line, then its API members in source order, separated by blank lines: public and protected members (every non-private member of interfaces and annotation types), fields with initializers, methods and constructors with the body replaced by `;`, enum constants without class bodies, nested API types recursively. Private and package-private members and initializer blocks are omitted. Printed with JavaParser (4 spaces, `\n` line breaks, comments off), so reformatting, comments and bodies do not change it; signatures, annotations, Javadoc text, constant values and imports do.
 - `contextBodies: true`: the full source file with `\n` line breaks.
-- `subjectHash` = `sha256(canonicalText)`. Integration subjects (driver and probe signatures) come with the support index (T3.4).
+- `subjectHash` = `sha256(canonicalText)`. Integration subjects (T3.4): the canonical text of the `@TestotterDriver` type named by `driver`, then a blank line and the canonical text of each `@TestotterProbe` type in `probes` order, all from the support index (§10.2). A missing `driver`, or an unknown driver or probe, fails with `TOE-301` (hint: lint TOL006).
 - Errors: no `subject`, or the subject is not in the main sources → `TOE-301` (lint TOL005 reports it first); unreadable or unparseable source → `TOE-302`.
-- `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists` read the support index (T3.4).
+- `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists` are true if a support type carries `@TestotterDriver(name)` / `@TestotterProbe(name)` (§10.2).
 
 ### 9.5 Java adapter: compile and run (used only by `testotter-generate`)
 - Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
@@ -481,6 +487,8 @@ Input: specs, lock, discovered tests, `--clause`/`--spec` filters, `--force`.
 `GenerationContext(Spec spec, List<Clause> targets, EffectiveSteering steering, SubjectModel subject, SupportIndex support, Optional<String> existingClassSource, Budget budget)`
 
 Support index (Java): all classes in `src/testotterSupport/java` annotated `@TestotterSupport`, `@TestotterDriver`, `@TestotterProbe`, plus public static methods of classes in packages ending `.support`. Canonical form = same signature-only text as §9.4.
+
+Details (T3.4): the support source roots of the layout are scanned in order, files by relative path (`/`), top-level types in source order. An annotated type is printed like a subject (§9.4). Any other top-level type in a package `support` or `*.support` contributes only its methods declared `public static`; a type without any is left out. Entries are joined with a blank line; `supportHash` = `sha256(canonicalText)`, so an empty index hashes the empty string. Driver and probe names are the string-literal `value` of the annotation (otherwise `TOE-302`); if two types share a name, the first one wins.
 
 Redaction and context control (R20) run as a chain of `ContextPolicy` extensions (§23.3) over every file read and every string leaving the process. The built-in `default` policy is always first:
 - regexes for AWS keys (`AKIA[0-9A-Z]{16}`), generic secrets (`(?i)(secret|password|token)\s*[:=]\s*\S+`), private key blocks;
@@ -1336,7 +1344,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | Contract | Checks |
 |----------|--------|
 | `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials |
-| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); guardrail rules deterministic |
+| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
@@ -1374,3 +1382,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.17 | 2026-12-26 | T3.2: annotations are `@Documented`; `verifyDependencies` build check for `testotter-junit` (§15) |
 | 2.18 | 2026-12-26 | §20: integration tests of the deterministic pipeline in an `integrationTest` source set of `testotter-core` (plan T4.4) |
 | 2.19 | 2026-12-26 | T3.3: `discoverTests` returns `TestDiscovery` with `TOL020` problems; discovery order, literal values, exempt inheritance, pending errors (§9.1, §9.2, §23.10) |
+| 2.20 | 2026-12-26 | T3.4: `testHash`/`fixtureHash` details (§9.3); integration subjects and driver/probe lookup (§9.4); support index details (§10.2); `LanguageAdapterContract` fixture hooks and `SourceEdit` (§29) |

@@ -1,7 +1,5 @@
 package io.github.testotter.lang.java;
 
-import io.github.testotter.model.Level;
-import io.github.testotter.model.Spec;
 import io.github.testotter.spi.lang.ProjectLayout;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -9,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 /** Specs and layouts over the {@code subject/main} fixture sources. */
@@ -32,8 +29,31 @@ final class JavaFixture {
 
   /** Copies the fixture sources to {@code dir/src/main/java}. */
   static Path copyMain(final Path dir) throws IOException {
-    final Path source = fixtureMain();
-    final Path target = dir.resolve("src/main/java");
+    return copy(fixtureMain(), dir.resolve("src/main/java"));
+  }
+
+  /**
+   * Copies the {@code project} fixture (managed and hand-written tests, support and main sources)
+   * to {@code dir} and returns its layout.
+   */
+  static ProjectLayout copyProject(final Path dir) throws IOException {
+    copy(resource("/project"), dir);
+    return projectLayout(dir);
+  }
+
+  /** The layout of a project with the default Testotter source sets. */
+  static ProjectLayout projectLayout(final Path dir) {
+    return new ProjectLayout(
+        dir,
+        List.of(dir.resolve("src/main/java")),
+        List.of(dir.resolve("src/testotterSupport/java")),
+        List.of(dir.resolve("src/testotterTest/java")),
+        List.of(dir.resolve("src/test/java")),
+        List.of(),
+        List.of());
+  }
+
+  private static Path copy(final Path source, final Path target) throws IOException {
     try (Stream<Path> files = Files.walk(source)) {
       for (final Path file : files.toList()) {
         final Path copy = target.resolve(source.relativize(file).toString());
@@ -59,27 +79,5 @@ final class JavaFixture {
 
   static ProjectLayout layout(final Path main) {
     return layout(List.of(main), List.of());
-  }
-
-  static Spec spec(final Level level, final Optional<String> subject, final boolean contextBodies) {
-    return new Spec(
-        Path.of("specs/refund.md"),
-        1,
-        level,
-        subject,
-        Optional.empty(),
-        List.of(),
-        List.of(),
-        List.of(),
-        Optional.empty(),
-        Optional.empty(),
-        Optional.empty(),
-        contextBodies,
-        Optional.empty(),
-        List.of());
-  }
-
-  static Spec unit(final String subject) {
-    return spec(Level.UNIT, Optional.of(subject), false);
   }
 }

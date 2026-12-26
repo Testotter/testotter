@@ -22,6 +22,7 @@ final class JavaSymbols implements SymbolLookup {
 
   private final ProjectLayout layout;
   private final Map<Path, Set<String>> jarEntries = new HashMap<>();
+  private SupportCode support;
 
   JavaSymbols(final ProjectLayout layout) {
     this.layout = layout;
@@ -33,16 +34,23 @@ final class JavaSymbols implements SymbolLookup {
         || binaryNames(className).stream().anyMatch(this::onClassPath);
   }
 
-  /** Drivers and probes come from the support index (LLD §10.2, T3.4). */
+  /** A driver exists if a support type carries {@code @TestotterDriver(name)} (LLD §10.2). */
   @Override
   public boolean driverExists(final String name) {
-    throw new UnsupportedOperationException("driver lookup arrives with the support index (T3.4)");
+    return support().driver(name).isPresent();
   }
 
-  /** Drivers and probes come from the support index (LLD §10.2, T3.4). */
+  /** A probe exists if a support type carries {@code @TestotterProbe(name)} (LLD §10.2). */
   @Override
   public boolean probeExists(final String name) {
-    throw new UnsupportedOperationException("probe lookup arrives with the support index (T3.4)");
+    return support().probe(name).isPresent();
+  }
+
+  private SupportCode support() {
+    if (support == null) {
+      support = SupportCode.scan(layout);
+    }
+    return support;
   }
 
   /** {@code a.b.Outer.Inner} → {@code a/b/Outer/Inner.class}, {@code a/b/Outer$Inner.class}, … */

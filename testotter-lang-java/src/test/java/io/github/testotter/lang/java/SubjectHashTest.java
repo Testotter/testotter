@@ -28,7 +28,7 @@ class SubjectHashTest {
     Files.writeString(file, text.replace(from, to), StandardCharsets.UTF_8);
     return new JavaLanguageAdapter()
         .describeSubject(
-            JavaFixture.spec(Level.UNIT, Optional.of("com.acme.RefundService"), contextBodies),
+            JavaSpecs.spec(Level.UNIT, Optional.of("com.acme.RefundService"), contextBodies),
             JavaFixture.layout(main))
         .hash();
   }

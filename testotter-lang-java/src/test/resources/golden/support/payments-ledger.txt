@@ -1,0 +1,31 @@
+package com.acme.support;
+
+import io.github.testotter.junit.TestotterDriver;
+import java.math.BigDecimal;
+
+/**
+ * Drives the payments service over HTTP.
+ */
+@TestotterDriver("payments")
+public class PaymentsDriver {
+    /**
+     * Requests a refund and returns its ID.
+     */
+    public String refund(String orderId, BigDecimal amount);
+}
+
+package com.acme.support;
+
+import io.github.testotter.junit.TestotterProbe;
+import java.math.BigDecimal;
+
+/**
+ * Reads ledger balances.
+ */
+@TestotterProbe("ledger")
+public interface LedgerProbe {
+    /**
+     * The balance of an account.
+     */
+    BigDecimal balance(String account);
+}

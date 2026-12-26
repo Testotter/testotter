@@ -1,7 +1,6 @@
 package io.github.testotter.lang.java;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import io.github.testotter.model.TestotterException;
@@ -70,10 +69,13 @@ class JavaSymbolsTest {
   }
 
   @Test
-  void driversAndProbesArriveWithTheSupportIndex() throws IOException {
-    final SymbolLookup symbols = symbols();
+  void driversAndProbesComeFromTheSupportIndex() throws IOException {
+    final SymbolLookup symbols =
+        new JavaLanguageAdapter().symbols(JavaFixture.copyProject(dir.resolve("project")));
 
-    assertThatThrownBy(() -> symbols.driverExists("http")).hasMessageContaining("T3.4");
-    assertThatThrownBy(() -> symbols.probeExists("db")).hasMessageContaining("T3.4");
+    assertThat(symbols.driverExists("payments")).isTrue();
+    assertThat(symbols.driverExists("ledger")).isFalse();
+    assertThat(symbols.probeExists("ledger")).isTrue();
+    assertThat(symbols.probeExists("payments")).isFalse();
   }
 }

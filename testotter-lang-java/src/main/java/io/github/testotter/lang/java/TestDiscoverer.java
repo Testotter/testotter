@@ -63,7 +63,7 @@ final class TestDiscoverer {
       for (final TypeDeclaration<?> type : unit.getTypes()) {
         final Optional<String> specPath =
             Annotations.find(type, "TestotterSpec")
-                .map(spec -> identity(file, spec, "@TestotterSpec"));
+                .map(spec -> Annotations.requiredValue(file, spec, "@TestotterSpec"));
         scanType(
             new Scope(file, managed, specPath),
             type,
@@ -95,7 +95,11 @@ final class TestDiscoverer {
       final Optional<String> classExempt) {
     final Optional<ClauseId> clause =
         Annotations.find(method, "TestotterClause")
-            .map(a -> clauseId(scope.file(), a, identity(scope.file(), a, "@TestotterClause")));
+            .map(a ->
+                clauseId(
+                    scope.file(),
+                    a,
+                    Annotations.requiredValue(scope.file(), a, "@TestotterClause")));
     final Optional<String> exemptReason = exempt(scope.file(), method).or(() -> classExempt);
     return new DiscoveredTest(
         binaryName + "#" + method.getNameAsString(),
@@ -158,16 +162,5 @@ final class TestDiscoverer {
           null);
     }
     return new ClauseId(id);
-  }
-
-  /** Reads the value of an annotation that identifies a spec or clause; it must be a literal. */
-  private static String identity(
-      final Path file, final AnnotationExpr annotation, final String name) {
-    return Annotations.text(annotation, "value")
-        .orElseThrow(() ->
-            JavaErrors.unparseable(
-                JavaSources.slashes(file),
-                name + " at line " + Annotations.begin(annotation) + " needs a string literal",
-                null));
   }
 }

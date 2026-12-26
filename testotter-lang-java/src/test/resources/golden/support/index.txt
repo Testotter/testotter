@@ -1,0 +1,60 @@
+package com.acme.support;
+
+import io.github.testotter.junit.TestotterProbe;
+import java.math.BigDecimal;
+
+/**
+ * Reads ledger balances.
+ */
+@TestotterProbe("ledger")
+public interface LedgerProbe {
+    /**
+     * The balance of an account.
+     */
+    BigDecimal balance(String account);
+}
+
+package com.acme.support;
+
+import java.math.BigDecimal;
+
+/**
+ * Money helpers; only the public static methods are indexed.
+ */
+public final class Money {
+    /**
+     * Parses an amount.
+     */
+    public static BigDecimal of(String text);
+}
+
+package com.acme.support;
+
+import io.github.testotter.junit.TestotterDriver;
+import java.math.BigDecimal;
+
+/**
+ * Drives the payments service over HTTP.
+ */
+@TestotterDriver("payments")
+public class PaymentsDriver {
+    /**
+     * Requests a refund and returns its ID.
+     */
+    public String refund(String orderId, BigDecimal amount);
+}
+
+package com.acme.tools;
+
+import io.github.testotter.junit.TestotterSupport;
+
+/**
+ * Shared test data.
+ */
+@TestotterSupport
+public class Fixtures {
+    /**
+     * An order ID.
+     */
+    public static String orderId();
+}

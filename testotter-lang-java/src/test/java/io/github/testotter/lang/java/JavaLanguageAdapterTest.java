@@ -47,7 +47,7 @@ class JavaLanguageAdapterTest {
   void contextBodiesReturnsTheFullSource() throws IOException {
     final SubjectModel model =
         adapter.describeSubject(
-            JavaFixture.spec(Level.UNIT, Optional.of("com.acme.RefundService"), true), layout);
+            JavaSpecs.spec(Level.UNIT, Optional.of("com.acme.RefundService"), true), layout);
 
     assertThat(model.canonicalText())
         .isEqualTo(
@@ -65,13 +65,12 @@ class JavaLanguageAdapterTest {
             TestotterException.class,
             () ->
                 adapter.describeSubject(
-                    JavaFixture.spec(Level.UNIT, Optional.empty(), false), layout));
+                    JavaSpecs.spec(Level.UNIT, Optional.empty(), false), layout));
     final TestotterException unknown =
         catchThrowableOfType(
             TestotterException.class,
             () ->
-                adapter.describeSubject(
-                    JavaFixture.unit("com.acme.RefundService.Missing"), layout));
+                adapter.describeSubject(JavaSpecs.unit("com.acme.RefundService.Missing"), layout));
 
     assertThat(none.code()).isEqualTo("TOE-301");
     assertThat(none).hasMessage(Path.of("specs/refund.md") + " has no 'subject'");
@@ -84,7 +83,7 @@ class JavaLanguageAdapterTest {
     final TestotterException e =
         catchThrowableOfType(
             TestotterException.class,
-            () -> adapter.describeSubject(JavaFixture.unit("com.acme.Broken"), layout));
+            () -> adapter.describeSubject(JavaSpecs.unit("com.acme.Broken"), layout));
 
     assertThat(e.code()).isEqualTo("TOE-302");
     assertThat(e).hasMessageContaining("com/acme/Broken.java");
@@ -101,24 +100,14 @@ class JavaLanguageAdapterTest {
             catchThrowableOfType(
                     TestotterException.class,
                     () ->
-                        adapter.describeSubject(
-                            JavaFixture.unit("Locked"), JavaFixture.layout(dir)))
+                        adapter.describeSubject(JavaSpecs.unit("Locked"), JavaFixture.layout(dir)))
                 .code())
         .isEqualTo("TOE-302");
   }
 
   @Test
   void laterCapabilitiesAreNotImplementedYet() {
-    final Path file = Path.of("A.java");
-    assertThatThrownBy(() ->
-            adapter.describeSubject(
-                JavaFixture.spec(Level.INTEGRATION, Optional.empty(), false), layout))
-        .isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> adapter.indexSupport(layout)).hasMessageContaining("T3.4");
-    assertThatThrownBy(() -> adapter.testHash(null)).hasMessageContaining("T3.4");
-    assertThatThrownBy(() -> adapter.fixtureHash(file)).hasMessageContaining("T3.4");
-    assertThatThrownBy(() -> adapter.planFile(JavaFixture.unit("Root")))
-        .hasMessageContaining("T9.1");
+    assertThatThrownBy(() -> adapter.planFile(JavaSpecs.unit("Root"))).hasMessageContaining("T9.1");
     assertThatThrownBy(adapter::guardrailRules).hasMessageContaining("T9.4");
     assertThatThrownBy(() -> adapter.compile(List.of(), layout)).hasMessageContaining("T9.5");
     assertThatThrownBy(() -> adapter.run(List.of(), layout)).hasMessageContaining("T9.5");

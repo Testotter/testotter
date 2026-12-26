@@ -233,7 +233,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** fixtures cover all five test annotations, nested classes, qualified annotation names, `@TestotterExempt` with empty reason (reported), `@TestotterPending` with invalid date (reported).
 
 #### T3.4 `testHash`, support index, `LanguageAdapterContract`
-- **Status:** todo
+- **Status:** in review — PR #31
 - **Depends on:** T3.3 · **LLD refs:** §9.3, §10.2 (support index), §8, §29
 - **Deliverables:** `testHash`, `fixtureHash`, `indexSupport`, `supportHash`; `LanguageAdapterContract` in `testotter-tck` with the shared fixture project; the Java adapter passes it.
 - **Acceptance:** reformatting a method, changing comments or `@DisplayName` → same hash; changing a literal, an assertion or a used import → different hash. Editing a field, a lifecycle method or a helper changes `fixtureHash` and no `testHash`. Support index includes `@TestotterDriver`/`@TestotterProbe`/`@TestotterSupport` classes and `.support` package statics.

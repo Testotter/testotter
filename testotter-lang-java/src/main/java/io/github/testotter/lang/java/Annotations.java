@@ -7,6 +7,7 @@ import com.github.javaparser.ast.expr.MemberValuePair;
 import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
+import java.nio.file.Path;
 import java.util.Optional;
 
 /** Reads annotations by simple name, so qualified and simple uses match alike (LLD §9.2). */
@@ -46,5 +47,20 @@ final class Annotations {
   /** Returns the first line of a parsed node. */
   static int begin(final Node node) {
     return node.getBegin().orElseThrow().line;
+  }
+
+  /**
+   * Reads the {@code value} of an annotation that names something, such as a spec, clause or
+   * driver; it must be a string literal.
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} otherwise
+   */
+  static String requiredValue(final Path file, final AnnotationExpr annotation, final String kind) {
+    return text(annotation, "value")
+        .orElseThrow(() ->
+            JavaErrors.unparseable(
+                JavaSources.slashes(file),
+                kind + " at line " + begin(annotation) + " needs a string literal",
+                null));
   }
 }

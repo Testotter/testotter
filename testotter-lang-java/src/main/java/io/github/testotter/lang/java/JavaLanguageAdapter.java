@@ -53,16 +53,16 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
    * {@inheritDoc}
    *
    * <p>Unit level: the subject class from the main sources as canonical text (LLD §9.4), or its
-   * full source with {@code contextBodies: true}. The integration level (driver and probes) arrives
-   * with the support index (T3.4).
+   * full source with {@code contextBodies: true}. Integration level: the canonical text of the
+   * driver, then of each probe in spec order, from the support index (LLD §8, §10.2).
    *
-   * @throws io.github.testotter.model.TestotterException {@code TOE-301} if the subject is missing
-   *     or not in the main sources, {@code TOE-302} if its source cannot be parsed
+   * @throws io.github.testotter.model.TestotterException {@code TOE-301} if the subject, driver or
+   *     a probe is missing or not found, {@code TOE-302} if a source cannot be parsed
    */
   @Override
   public SubjectModel describeSubject(final Spec spec, final ProjectLayout layout) {
-    if (spec.level() != Level.UNIT) {
-      throw new UnsupportedOperationException("integration subjects arrive with T3.4");
+    if (spec.level() == Level.INTEGRATION) {
+      return integrationSubject(spec, SupportCode.scan(layout));
     }
     final String subject =
         spec.subject()
@@ -77,6 +77,37 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
             ? located.text()
             : new SubjectPrinter().print(located.unit(), located.type());
     return new SubjectModel(text, sha256(text));
+  }
+
+  private static SubjectModel integrationSubject(final Spec spec, final SupportCode support) {
+    final String driver =
+        spec.driver()
+            .orElseThrow(() -> JavaErrors.driverNotFound(spec.path() + " has no 'driver'"));
+    final StringBuilder text =
+        new StringBuilder(
+            support
+                .driver(driver)
+                .orElseThrow(() ->
+                    JavaErrors.driverNotFound(
+                        "driver "
+                            + driver
+                            + " of "
+                            + spec.path()
+                            + " is not in the support sources")));
+    for (final String probe : spec.probes()) {
+      text.append('\n')
+          .append(
+              support
+                  .probe(probe)
+                  .orElseThrow(() ->
+                      JavaErrors.driverNotFound(
+                          "probe "
+                              + probe
+                              + " of "
+                              + spec.path()
+                              + " is not in the support sources")));
+    }
+    return new SubjectModel(text.toString(), sha256(text.toString()));
   }
 
   @Override
@@ -95,9 +126,18 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     }
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Annotated support types and the public static methods of {@code .support} packages, as
+   * canonical text (LLD §10.2).
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if a support source cannot
+   *     be read or parsed, or a driver or probe name is not a string literal
+   */
   @Override
   public SupportIndex indexSupport(final ProjectLayout layout) {
-    throw notYet("T3.4");
+    return SupportCode.scan(layout).index();
   }
 
   /**
@@ -116,14 +156,26 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     return TestDiscoverer.discover(layout);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if the source cannot be
+   *     read or parsed, or the method is no longer at the discovered line
+   */
   @Override
   public String testHash(final DiscoveredTest test) {
-    throw notYet("T3.4");
+    return new TestHasher().testHash(test);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if the source cannot be
+   *     read or parsed
+   */
   @Override
   public String fixtureHash(final Path testClassFile) {
-    throw notYet("T3.4");
+    return new TestHasher().fixtureHash(testClassFile);
   }
 
   @Override

@@ -29,7 +29,7 @@ class SubjectGoldenTest {
     assertThat(
             new JavaLanguageAdapter()
                 .describeSubject(
-                    JavaFixture.unit(subject), JavaFixture.layout(JavaFixture.fixtureMain()))
+                    JavaSpecs.unit(subject), JavaFixture.layout(JavaFixture.fixtureMain()))
                 .canonicalText())
         .isEqualTo(golden(golden));
   }
