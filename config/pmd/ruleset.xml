@@ -28,6 +28,11 @@
     <!-- A test asserts one behaviour, which may need several AssertJ assertions. -->
     <exclude name="UnitTestContainsTooManyAsserts"/>
   </rule>
+  <rule ref="category/java/errorprone.xml/TestClassWithoutTestCases">
+    <properties>
+      <property name="testClassPattern" value="^(?:.*\.)?.*Tests?$|^(?:.*\.)?.*TestCase$"/>
+    </properties>
+  </rule>
 
   <rule ref="category/java/design.xml">
     <!-- Checkstyle CyclomaticComplexity covers it. -->
@@ -53,6 +58,8 @@
     <exclude name="AvoidFieldNameMatchingMethodName"/>
     <!-- Small bounded literals in conditions (0, 1, -1) are clearer than constants. -->
     <exclude name="AvoidLiteralsInIfCondition"/>
+    <!-- Re-added below: the default pattern treats every Testotter* type as a test class. -->
+    <exclude name="TestClassWithoutTestCases"/>
   </rule>
 
   <rule ref="category/java/multithreading.xml">

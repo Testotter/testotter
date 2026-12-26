@@ -189,7 +189,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M2 — Steering, Hashing, Lock
 
 #### T2.1 Steering file parser
-- **Status:** todo
+- **Status:** in review — PR #22
 - **Depends on:** T1.1 · **Modules:** `testotter-core` (`.steering`) · **LLD refs:** §7.1
 - **Deliverables:** `RuleSet`, `SteeringRule`, `LintCheck` (sealed: `ForbidImport`, `ForbidCall`, `ForbidAnnotation`, `RequireImport`, `MaxTimeoutSeconds`).
 - **Acceptance:** parses the `assertj` example from the LLD; unknown lint check type → error with file:line.

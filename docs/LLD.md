@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.11 |
+| Version | 2.12 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -333,6 +333,13 @@ Use `extracting` and `satisfies` instead of multiple getters ...
 
 - The markdown body is natural-language guidance for the agent.
 - `rules[].lint` declares deterministic counterparts enforced by guardrails (§10.4). Supported Phase 1 checks: `forbidImport`, `forbidCall`, `forbidAnnotation`, `requireImport`, `maxTimeoutSeconds`.
+- `optional: true` (default `false`) makes the set opt-in: it applies only to specs that name it in `steering:` (§7.2).
+
+Parser (`SteeringParser.parse(RuleSetDocument) → RuleSet`):
+- Types: `RuleSet(id, title, appliesTo, overrides, optional, rules, body, origin)`; `SteeringRule(id, Optional<LintCheck> lint)`; `LintCheck` is sealed (`ForbidImport`, `ForbidCall`, `ForbidAnnotation`, `RequireImport` with a non-blank `pattern`; `MaxTimeoutSeconds` with `seconds ≥ 1`). `check()` and `argument()` give the SPI `SteeringLint` values (§23.10).
+- Keys: `id` (required), `title` (default: the ID), `appliesTo` (non-empty list of `unit`/`integration`, default both), `overrides` (list of rule IDs), `optional` (boolean), `rules` (list of `{id, lint}` mappings, `lint` optional). Rule-set and rule IDs are lower-case words joined by `.` or `-` (`[a-z0-9]+([.-][a-z0-9]+)*`); rule-set IDs starting with `clause.` are reserved for clause notes. `lint` holds exactly one check.
+- Errors: missing front matter, YAML errors, unknown or duplicate keys, wrong types, invalid IDs, duplicate rule IDs and unknown lint checks are all collected and thrown together as `InvalidSteeringException` (`TOE-201`), each as `origin:line: message` with the file line.
+- The body is the markdown after the closing `---`, with `\n` line breaks, leading blank lines removed and trailing whitespace stripped.
 
 ### 7.2 Layers and resolution
 Order (later wins): packs → repo `testotter/steering/` → module `<module>/testotter/steering/` → spec front matter `steering:` → clause `> impl:` notes.
@@ -845,7 +852,12 @@ AI tasks run their work via the Worker API with `classLoaderIsolation { classpat
 | JavaParser failure on a test file | verify fails for that file with the parser message |
 | Missing JUnit XML | coverage treats tests as not run (L1) and warns |
 
-All Testotter exceptions extend `TestotterException(code, message, hint)`; codes `TOE-xxx` are documented in `docs/errors.md`.
+All Testotter exceptions extend `TestotterException(code, message, hint[, cause])` (unchecked, in `testotter-model` so every module and extension can use it); codes `TOE-xxx` are documented in `docs/errors.md` (T6.x). Codes assigned so far:
+
+| Code | Error |
+|------|-------|
+| `TOE-201` | invalid steering file (§7.1) |
+| `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 
 ---
 
@@ -1301,3 +1313,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.9 | 2026-12-25 | T1.3: `ClauseNormalizer` and `Hashes` details (§5.4); step keywords must be whole words, blank line before a table after a list (§5.3) |
 | 2.10 | 2026-12-25 | T1.4: lint API, lookups and rule details, new rule TOL013 (invalid spec syntax), `lint.json` format (§6, §17) |
 | 2.11 | 2026-12-25 | T1.5: `LintFixer` API, TOL001 numbering and no-fix cases, TOL012 fix, idempotency (§6) |
+| 2.12 | 2026-12-26 | T2.1: steering parser types, keys, ID format and errors; opt-in rule sets (`optional`) (§7.1); `TestotterException` lives in `testotter-model`, code table (§17) |
