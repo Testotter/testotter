@@ -37,6 +37,14 @@ class LockRecordsTest {
   }
 
   @Test
+  void manualEntriesAreRecognized() {
+    assertThat(
+            LockFixture.lock().clauses().values().stream()
+                .map(entry -> entry.provenance().isManual()))
+        .containsExactly(false, true);
+  }
+
+  @Test
   void verdictsAreWrittenInLowerCase() {
     assertThat(Review.Verdict.INCONSISTENT.json()).isEqualTo("inconsistent");
   }

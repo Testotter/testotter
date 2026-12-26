@@ -207,7 +207,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** write → read round-trip equality; TOL007/TOL012 fixtures from T1.4 pass against real lock files; output byte-identical on repeated writes; schema version mismatch → `TestotterException` with hint.
 
 #### T2.4 Baseline store and `inputsHash`
-- **Status:** todo
+- **Status:** in review — PR #25
 - **Depends on:** T2.2, T2.3 · **LLD refs:** §8, §11.2
 - **Deliverables:** `BaselineStore`; `InputsHash.of(steeringHash, subjectHash, supportHash, templateId, pendingFlag)` with `pendingFlag` derived from the effective pending (LLD §8, §5.5) and `templateId` empty for manual lock entries (LLD §11.1).
 - **Acceptance:** deterministic ordering in baseline file; `inputsHash` changes when any component changes; adding or removing a clause pending marker, or a front-matter `pending`, changes it only while `verify.pending.enabled` is true; toggling `verify.pending.enabled` changes it only for effectively pending clauses.

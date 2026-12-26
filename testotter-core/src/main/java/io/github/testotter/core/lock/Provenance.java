@@ -27,6 +27,9 @@ public record Provenance(
     Instant generatedAt,
     String testotterVersion) {
 
+  /** The {@code agent} of entries created by {@code lock} from hand-written tests. */
+  public static final String MANUAL = "manual";
+
   /** Rejects missing components. */
   public Provenance {
     Objects.requireNonNull(agent, "agent");
@@ -37,5 +40,14 @@ public record Provenance(
     Objects.requireNonNull(supportHash, "supportHash");
     Objects.requireNonNull(generatedAt, "generatedAt");
     Objects.requireNonNull(testotterVersion, "testotterVersion");
+  }
+
+  /**
+   * Tells whether the entry was locked by hand.
+   *
+   * @return {@code true} if {@code agent} is {@link #MANUAL}
+   */
+  public boolean isManual() {
+    return MANUAL.equals(agent);
   }
 }

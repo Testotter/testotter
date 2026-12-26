@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.14 |
+| Version | 2.15 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -372,6 +372,12 @@ Algorithm (`LoadedSteering.load(sources, context)`, then `SteeringResolver.resol
 
 All hashes are formatted `sha256:<64 hex>`.
 
+`InputsHash` (`io.github.testotter.core.hash`):
+- `of(steeringHash, subjectHash, supportHash, templateId, pendingFlag)` hashes the five components joined with `\n`.
+- `effectivePending(spec, clause)`: the clause's pending marker, else the spec's front-matter `pending` (§5.5).
+- `pendingFlag(spec, clause, pendingEnabled)`: `pending` when the clause is effectively pending and `verify.pending.enabled` is true, otherwise empty.
+- `templateId(manualEntry, currentTemplateId)`: empty for lock entries with `provenance.agent = "manual"` (`Provenance.isManual()`, §11.1), otherwise the adapter's current template ID.
+
 ---
 
 ## 9. Language Adapter SPI (`testotter-spi`, package `io.github.testotter.spi.lang`) and Java Adapter
@@ -602,8 +608,14 @@ Store (`io.github.testotter.core.lock`):
 ### 11.2 Baseline — `testotter/baseline.json`
 
 ```json
-{ "testotterBaseline": 1, "createdAt": "2026-12-19T10:00:00Z", "tests": ["com.acme.LegacyTest#foo", "…"] }
+{
+  "createdAt": "2026-12-19T10:00:00Z",
+  "testotterBaseline": 1,
+  "tests": ["com.acme.LegacyTest#foo", "…"]
+}
 ```
+
+`Baseline(Instant createdAt, SortedSet<String> tests)` (sorted, without duplicates; `contains(testId)`); `BaselineStore(file, name).read() → Optional<Baseline>` (empty when the file does not exist) and `write(Baseline)`. The path is configurable (`orphans.baseline`, §16.3, §26.1; default `testotter/baseline.json`). Same JSON format and error codes as lock files (§11.1); a format mismatch hints to recreate the baseline with `testotterBaseline`.
 
 ### 11.3 Coverage JSON — `build/testotter/coverage/coverage.json`
 
@@ -1332,3 +1344,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.12 | 2026-12-26 | T2.1: steering parser types, keys, ID format and errors; opt-in rule sets (`optional`) (§7.1); `TestotterException` lives in `testotter-model`, code table (§17) |
 | 2.13 | 2026-12-26 | T2.2: resolution algorithm with opt-in sets, replacement order, overrides only from applying sets, rendering and `steeringHash` (§7.2); built-in sources (§23.5); `testotter-tck` depends on `testotter-core` (§3.1); `SteeringSourceContract` checks (§29); `TOE-202` (§17) |
 | 2.14 | 2026-12-26 | T2.3: lock records, `LockStore`, `LockFileLookup`, exact JSON format (example reordered to sorted keys) and errors (§11.1); `TOE-101`–`TOE-103` (§17) |
+| 2.15 | 2026-12-26 | T2.4: `InputsHash` API with effective pending and the manual template rule (§8); baseline records, store and format (§11.2) |

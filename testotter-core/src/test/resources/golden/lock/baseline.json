@@ -1,0 +1,5 @@
+{
+  "createdAt": "2026-12-19T10:00:00Z",
+  "testotterBaseline": 1,
+  "tests": ["com.acme.LegacyTest#bar", "com.acme.LegacyTest#foo", "com.acme.OtherTest#baz"]
+}
