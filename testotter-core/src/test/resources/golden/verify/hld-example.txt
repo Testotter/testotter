@@ -1,0 +1,5 @@
+Testotter: 2 problems
+  TEST_EDITED  RefundServiceSpecTest#refundRejectedAfter30Days (REFUND-003)
+               → change specs/payment/refund.md, steering, or support code; then ./gradlew testotterGenerate
+  ORPHAN_NEW   PaymentServiceTest#refundTwiceIsRejected
+               → add a clause, or ./gradlew testotterAdopt --test=PaymentServiceTest#refundTwiceIsRejected

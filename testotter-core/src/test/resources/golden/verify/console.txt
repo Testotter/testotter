@@ -1,0 +1,26 @@
+Testotter: 10 problems, 2 warnings
+  MISSING_TEST     specs/payment/refund.md REFUND-002
+                   → ./gradlew testotterGenerate --clause=REFUND-002
+  SPEC_CHANGED     RefundServiceSpecTest#changed (REFUND-003)
+                   → ./gradlew testotterGenerate --clause=REFUND-003
+  TEST_EDITED      RefundServiceSpecTest#edited (REFUND-005)
+                   → change specs/payment/refund.md, steering, or support code; then ./gradlew testotterGenerate
+  TEST_EDITED      RefundServiceSpecTest#extra
+                   → move it to the hand-written tests, or add a clause for it; then ./gradlew testotterGenerate
+  TEST_EDITED      CopySpecTest#a (REFUND-001)
+                   → the class is not the managed class of specs/payment/refund.md; move or delete the test
+  TEST_EDITED      LooseTest#a (REFUND-001)
+                   → add a valid @TestotterSpec to the class, or move the test to the hand-written tests
+  CLAUSE_REMOVED   RefundServiceSpecTest#stale (REFUND-099)
+                   → delete the test, or ./gradlew testotterGenerate removes it
+  RENAME_PENDING   specs/payment/refund.md REFUND-006
+                   → ./gradlew testotterLock or ./gradlew testotterGenerate (no LLM call)
+  DUPLICATE_TEST   specs/payment/refund.md REFUND-007
+                   → keep one test with @TestotterClause("REFUND-007"): RefundServiceSpecTest#one, RefundServiceSpecTest$Nested#two
+  ORPHAN_NEW       NewTest#added
+                   → add a clause, or ./gradlew testotterAdopt --test=NewTest#added
+  INPUTS_CHANGED   RefundServiceSpecTest#inputs (REFUND-004)
+                   → steering, subject or support code changed; ./gradlew testotterGenerate --clause=REFUND-004
+  ORPHAN_BASELINE  LegacyTest#old
+                   → add a clause, or ./gradlew testotterAdopt --test=LegacyTest#old
+  info: baseline entry com.acme.GoneTest#gone has no test; ./gradlew testotterBaseline shrinks the baseline

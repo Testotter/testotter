@@ -1,0 +1,130 @@
+{
+  "format" : 1,
+  "evaluationDate" : "2027-01-15",
+  "failed" : true,
+  "failing" : {
+    "MISSING_TEST" : 1,
+    "SPEC_CHANGED" : 1,
+    "TEST_EDITED" : 4,
+    "CLAUSE_REMOVED" : 1,
+    "RENAME_PENDING" : 1,
+    "DUPLICATE_TEST" : 1,
+    "ORPHAN_NEW" : 1
+  },
+  "warnings" : {
+    "INPUTS_CHANGED" : 1,
+    "ORPHAN_BASELINE" : 1
+  },
+  "clauses" : [ {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-001",
+    "state" : "IN_SYNC",
+    "outcome" : "pass",
+    "tests" : [ "com.acme.payment.RefundServiceSpecTest#inSync" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-002",
+    "state" : "MISSING_TEST",
+    "outcome" : "fail",
+    "tests" : [ ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-003",
+    "state" : "SPEC_CHANGED",
+    "outcome" : "fail",
+    "tests" : [ "com.acme.payment.RefundServiceSpecTest#changed" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-004",
+    "state" : "INPUTS_CHANGED",
+    "outcome" : "warn",
+    "tests" : [ "com.acme.payment.RefundServiceSpecTest#inputs" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-005",
+    "state" : "TEST_EDITED",
+    "outcome" : "fail",
+    "tests" : [ "com.acme.payment.RefundServiceSpecTest#edited" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-006",
+    "state" : "RENAME_PENDING",
+    "outcome" : "fail",
+    "tests" : [ ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-007",
+    "state" : "DUPLICATE_TEST",
+    "outcome" : "fail",
+    "tests" : [ "com.acme.payment.RefundServiceSpecTest#one", "com.acme.payment.RefundServiceSpecTest$Nested#two" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-008",
+    "state" : "PENDING",
+    "outcome" : "pass",
+    "tests" : [ ],
+    "pending" : {
+      "ticket" : "PAY-1",
+      "until" : "2027-01-31",
+      "expired" : false
+    }
+  } ],
+  "tests" : [ {
+    "test" : "com.acme.payment.RefundServiceSpecTest#stale",
+    "state" : "CLAUSE_REMOVED",
+    "outcome" : "fail",
+    "managed" : true,
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-099"
+  }, {
+    "test" : "com.acme.payment.RefundServiceSpecTest#extra",
+    "state" : "TEST_EDITED",
+    "outcome" : "fail",
+    "managed" : true,
+    "spec" : "specs/payment/refund.md",
+    "clause" : null
+  }, {
+    "test" : "com.acme.payment.CopySpecTest#a",
+    "state" : "TEST_EDITED",
+    "outcome" : "fail",
+    "managed" : true,
+    "spec" : "specs/payment/refund.md",
+    "clause" : "REFUND-001"
+  }, {
+    "test" : "com.acme.LooseTest#a",
+    "state" : "TEST_EDITED",
+    "outcome" : "fail",
+    "managed" : true,
+    "spec" : null,
+    "clause" : "REFUND-001"
+  }, {
+    "test" : "LegacyTest#old",
+    "state" : "ORPHAN_BASELINE",
+    "outcome" : "warn",
+    "managed" : false,
+    "spec" : null,
+    "clause" : null
+  }, {
+    "test" : "com.acme.NewTest#added",
+    "state" : "ORPHAN_NEW",
+    "outcome" : "fail",
+    "managed" : false,
+    "spec" : null,
+    "clause" : null
+  }, {
+    "test" : "com.acme.arch.RulesTest#layers",
+    "state" : "EXEMPT",
+    "outcome" : "pass",
+    "managed" : false,
+    "spec" : null,
+    "clause" : null
+  } ],
+  "baselineCanShrink" : [ "com.acme.GoneTest#gone" ]
+}

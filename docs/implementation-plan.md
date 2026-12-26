@@ -253,7 +253,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Deliverables:** an `integrationTest` source set and task in `testotter-core`, wired into `check` (the JaCoCo gate stays measured on `test`); a fixture project under `src/integrationTest/resources/projects/` with specs, steering, a lock file, managed and hand-written tests and main sources, laid out so T6.4, T6.5 and T7.x can reuse it; in-process tests that run spec parsing → lint → steering resolution → discovery → hashes → verify on a copy of the fixture project, with the real Java adapter.
 - **Acceptance:** the unchanged fixture project yields the golden `VerifyResult` (every clause state as expected, no lint findings); each of these mutations of the copy flips exactly the expected states: editing a clause (`SPEC_CHANGED`), editing a steering rule (`INPUTS_CHANGED`), editing a managed test body (`TEST_EDITED`), deleting a managed test (`MISSING_TEST`), deleting a lock entry (`TEST_EDITED`: a test without a lock entry was never locked, LLD §12.2), adding a hand-written test outside the baseline (`ORPHAN_NEW`); tests copy the fixture into a `@TempDir` and never modify the resources.
 #### T4.2 Policies and reporting
-- **Status:** todo
+- **Status:** in review — PR #34
 - **Depends on:** T4.1 · **LLD refs:** §12.3, §12.4
 - **Deliverables:** `VerifyPolicy`, console formatter with fix hints (format from HLD), `verify.json` writer.
 - **Acceptance:** golden console output; policy overrides (e.g. `INPUTS_CHANGED=FAIL`) change the outcome; pending expires correctly using an injected `Clock` (passes on the `until` date, fails the next UTC day).

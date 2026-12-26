@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.22 |
+| Version | 2.23 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -746,6 +746,8 @@ Details (T4.1):
 | MISSING_TEST, SPEC_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_NEW | fail |
 | PENDING | pass through `until` (inclusive, UTC date, §5.5), then fail; only if `verify.pending.enabled` |
 
+API (T4.2): `enum Outcome { PASS, WARN, FAIL }`; `VerifyPolicy(Map<VerifyState, Outcome>)` needs an outcome for every state; `VerifyPolicy.defaults()` is the table above; `with(state, outcome)` returns a copy, so the engine maps `verify.inputsChanged: fail` to `with(INPUTS_CHANGED, FAIL)` and `orphans.failOnNew: false` to `with(ORPHAN_NEW, WARN)` (§26). `VerifyReport.judge(result, policy, clock)` gives each verdict its outcome (`JudgedClause(verdict, outcome, expired)`, `JudgedTest(verdict, outcome)`): the evaluation date is the UTC date of `clock.instant()`, whatever the clock's zone, and a `PENDING` verdict whose `until` is before that date is `expired` and fails. `failed()` is true if any verdict fails; `counts(outcome)` counts verdicts by state (for the `TestotterVerificationException` message, §16).
+
 ### 12.4 Output
 
 ```java
@@ -763,6 +765,27 @@ public record TestVerdict(String test, VerifyState state, boolean managed,
 
 - Console: grouped by state, each line with the fix (format in HLD).
 - `build/testotter/verify/verify.json` (machine-readable, consumed by coverage).
+
+Console (T4.2, `ConsoleReport(FixCommands).format(report)`): a header `Testotter: <n> problem(s), <m> warning(s)` (each part only if non-zero; `Testotter: no problems` otherwise), then the failing verdicts and then the warnings, each sorted by state in enum order. A line is two spaces, the state padded to the longest printed state plus two, and the subject: `Class#method (CLAUSE-ID)` without the package when one test claims the clause or for a test verdict, `<spec> <CLAUSE-ID>` otherwise; the next line is indented under the subject and starts with `→ ` and the fix. `FixCommands(generate, lock, adopt, baseline)` names the commands, so the Gradle plugin (`FixCommands.GRADLE`, `./gradlew testotter…`) and the CLI print their own. Each baseline entry without a test adds `  info: baseline entry <id> has no test; <baseline> shrinks the baseline`. Lines end with `\n`.
+
+`verify.json` (T4.2, `VerifyJson.toJson(report)` / `write(file, report)`), keys in this order, pretty-printed with two-space indentation and `\n`:
+
+```json
+{
+  "format" : 1,
+  "evaluationDate" : "2027-01-15",
+  "failed" : true,
+  "failing" : { "TEST_EDITED" : 1 },            // counts by state, state order
+  "warnings" : { "INPUTS_CHANGED" : 1 },
+  "clauses" : [ { "spec" : "specs/refund.md", "clause" : "REFUND-001", "state" : "PENDING", "outcome" : "pass",
+                  "tests" : [ ], "pending" : { "ticket" : "PAY-1", "until" : "2027-01-31", "expired" : false } } ],
+  "tests" : [ { "test" : "com.acme.LegacyTest#a", "state" : "ORPHAN_NEW", "outcome" : "fail", "managed" : false,
+                "spec" : null, "clause" : null } ],
+  "baselineCanShrink" : [ ]
+}
+```
+
+`pending` is `null` when the clause has no active pending marker. Outcomes are lower case.
 - Exit: Gradle task fails with `TestotterVerificationException` listing counts per failing state.
 
 ### 12.5 Clause renames
@@ -1422,3 +1445,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.20 | 2026-12-26 | T3.4: `testHash`/`fixtureHash` details (§9.3); integration subjects and driver/probe lookup (§9.4); support index details (§10.2); `LanguageAdapterContract` fixture hooks and `SourceEdit` (§29) |
 | 2.21 | 2026-12-26 | T4.1: `Verifier` API, `VerifyInput`, `CurrentSpec` (§12.1); class ownership, unannotated managed tests, `CLAUSE_REMOVED` scope, pending with tests (§12.2); `VerifyResult`, `ClauseVerdict`, `TestVerdict`, `VerifyState` (§12.4) |
 | 2.22 | 2026-12-26 | T4.4: §20 names the `refunds` fixture project and the golden location of the pipeline integration tests |
+| 2.23 | 2026-12-26 | T4.2: `Outcome`, `VerifyPolicy`, `VerifyReport.judge` with UTC pending expiry (§12.3); console format with `FixCommands` and the `verify.json` format (§12.4) |
