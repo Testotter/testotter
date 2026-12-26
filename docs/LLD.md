@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.29 |
+| Version | 2.30 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -1034,6 +1034,9 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-502` | coverage below `coverage.minPassing` or `coverage.minStrong` (§13) |
 | `TOE-503` | malformed `coverage.json` or another format (§11.3) |
 | `TOE-504` | a report sink marked `required` failed (§23.6) |
+| `TOE-601` | invalid configuration file (§26.3) |
+| `TOE-602` | invalid front-end configuration override (§26.3) |
+| `TOE-603` | the configuration file cannot be read (§26.3) |
 
 ---
 
@@ -1402,6 +1405,33 @@ extensions:
 
 `testotter config` (CLI) and `testotterConfig` (Gradle) print the effective configuration with the source of each value.
 
+### 26.3 Loading (`io.github.testotter.engine.config`)
+
+```java
+public final class ConfigLoader {
+    public static final String DEFAULT_FILE = "testotter.yaml";
+    public static TestotterConfig load(Path projectDir, Optional<Path> configFile, ConfigOverrides overrides);
+    public static TestotterConfig parse(String yaml, String file, ConfigOverrides overrides);
+}
+public record ConfigOverrides(String frontEnd, Map<String, Object> values) { static ConfigOverrides none(String frontEnd); }
+public record ConfigSource(Kind kind, String location) { enum Kind { DEFAULT, FILE, OVERRIDE } }
+public record ConfigValue(Object value, ConfigSource source) { String text(); }
+public record EffectiveConfig(Map<String, ConfigValue> values) {   // copied in key order
+    Optional<ConfigValue> get(String key); String render(); EffectiveConfigView view(); }
+public record TestotterConfig(List<String> specs, String language, Layout layout, Steering steering,
+        Agent agent, Generate generate, Verify verify, Coverage coverage, Extensions extensions,
+        EffectiveConfig effective) { static TestotterConfig from(EffectiveConfig effective); }
+```
+
+- **Keys.** Every value has a dotted key, such as `agent.budget.maxTokens`. The mappings `layout`, `layout.managedTests`, `steering`, `agent`, `agent.generate`, `agent.review`, `agent.budget`, `generate`, `verify`, `verify.orphans`, `verify.pending`, `coverage`, `extensions` and `extensions.<id>` only hold keys. An extension ID is kebab-case (`[a-z][a-z0-9]*(-[a-z0-9]+)*`), other than `enabled` and `disabled`.
+- **Types.** Lists hold scalars and are stored as text. `settings` maps (`agent.*.settings`, `extensions.<id>.settings`) map names to scalars and are stored as text. Integers (`maxTokens`, `maxClauses`, `maxAttempts`, `maxTimeoutSeconds`) are whole numbers of at least 1. `maxCostUsd` is a number of at least 0. `minPassing` and `minStrong` are numbers from 0 to 1. Booleans are `true` or `false`. `verify.inputsChanged` is `warn` or `fail`. `agent.generate.adapter` and `agent.review.adapter` have no default; without them no agent is configured. A YAML scalar must have the matching YAML type: `maxTokens: "5"` is wrong.
+- **File.** `load` reads `configFile` (relative to the project root, or absolute) or else `testotter.yaml` at the project root. Without `configFile` the file may be missing, and the defaults apply. A file that cannot be read, including a missing `configFile`, is `TOE-603`. The file is read as UTF-8 and accepts `\n`, `\r\n` and `\r`.
+- **Validation.** The reader reports every problem at once as `TOE-601`, one `<file>:<line>: <message>` line each, where `<file>` is project-relative with `/` (or the path as given outside the project). Problems: invalid YAML, a document that is not a mapping, a missing `testotter` key, a format version other than 1, an unknown key, a duplicate key, a non-scalar key, a value of the wrong type or range, and a mapping key whose value is not a mapping.
+- **Overrides.** `ConfigOverrides.values` replace whole keys. A list key takes a `List`, a settings key takes a `Map` (elements and entries become text). Every other key takes its text or a matching number or boolean, checked like the file. Every invalid override (unknown key, the `testotter` key, wrong type or range) is listed in one `TOE-602`, `<key>: <message>` per line.
+- **Sources.** A default has the location `default`, a file value `<file>:<line>` of its key, an override the front end, such as `gradle` or `cli`.
+- **`render()`** prints one `key = value  # source` line per key, in key order, each ending with `\n`. Lists print as `[a, b]`, settings as `{name: value}`. This is the output of `testotter config` and `testotterConfig`.
+- **`view()`** flattens the configuration for `PolicyEnforcer.checkConfig` (§28): lists are comma-separated, and every setting becomes its own `<key>.<name>` entry, such as `extensions.my-org-policy.settings.required`.
+
 ---
 
 ## 27. CLI (`testotter-cli`)
@@ -1528,3 +1558,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.27 | 2026-12-26 | T5.3: `CoberturaWriter` API, document layout, names, Then-line conditions from `assertedThenSteps` and rates (§11.4) |
 | 2.28 | 2026-12-26 | T5.4: `HtmlReportWriter` API, index and per-line spec pages, inline Markdown rendering, no network resources (§11.5); `CoverageLevel.passing()` (§13) |
 | 2.29 | 2026-12-26 | T5.5: self-contained `coverage.json` (test files, `assertedThenLines`, `CoverageJson.read`, §11.3); `CoverageInput`, `CoveredTest` (§13); report-only Cobertura and HTML writers (§11.4, §11.5); `ReportPublisher` and the built-in sinks (§23.6); `ReportSinkContract` checks (§29); `TOE-503`, `TOE-504` (§17) |
+| 2.30 | 2026-12-26 | T6.1: configuration loading, key types, validation, overrides, sources, `render()` and `view()` (§26.3); `TOE-601` to `TOE-603` (§17) |

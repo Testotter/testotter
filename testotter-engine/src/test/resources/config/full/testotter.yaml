@@ -1,0 +1,30 @@
+testotter: 1                          # required
+specs: [specs]                    # roots; default [specs]
+language: java
+layout:                           # optional; front ends usually supply this
+  mainSources: [src/main/java]
+  supportSources: [src/testotterSupport/java]
+  managedTests: { unit: src/testotterTest/java, integration: src/testotterIntegrationTest/java }
+  handWrittenTests: [src/test/java]
+steering:
+  packs: []                       # artifact coordinates (Gradle) or JAR paths (CLI)
+  dirs: [testotter/steering]
+agent:
+  generate: { adapter: anthropic, settings: { model: "example-model" } }
+  review:   { adapter: claude-code }
+  budget:   { maxCostUsd: 5, maxTokens: 2000000, maxClauses: 200 }
+  maxAttempts: 3
+generate:
+  contextAllowlist: ["src/main/java/**"]
+  redact: []
+  runIntegration: false
+  maxTimeoutSeconds: 30
+verify:
+  inputsChanged: warn             # warn | fail
+  orphans: { baseline: testotter/baseline.json, failOnNew: true, exclude: [] }
+  pending: { enabled: false }
+coverage: { minPassing: 0.0, minStrong: 0.0, cobertura: true, html: true }
+extensions:
+  enabled: []
+  disabled: []
+  my-org-policy: { settings: {} }

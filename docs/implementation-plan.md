@@ -291,7 +291,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** snapshot test of generated HTML for the refund fixture; opens without network access.
 
 #### T5.5 Built-in report sinks
-- **Status:** in review — PR #43
+- **Status:** done — PR #43
 - **Depends on:** T5.3, T5.4, T0.5 · **LLD refs:** §23.6
 - **Deliverables:** JSON, Cobertura and HTML writers exposed as built-in `ReportSink`s (`testotter-core`, `.report`); `ReportPublisher` isolating sink failures; `ReportSinkContract` completed in `testotter-tck`.
 - **Acceptance:** built-in sinks pass the contract; a failing test sink does not change a verify/coverage outcome.
@@ -299,7 +299,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M6 — Engine, Configuration, CLI, Governance
 
 #### T6.1 `testotter.yaml` model, loader and resolution
-- **Status:** todo
+- **Status:** in review — PR #44
 - **Depends on:** T0.5 · **Modules:** `testotter-engine` · **LLD refs:** §26
 - **Deliverables:** `TestotterConfig` (typed, immutable), YAML loader with schema validation and line-numbered errors, merge of defaults → file → front-end overrides, `EffectiveConfig` with the source of every value.
 - **Acceptance:** golden tests for the full LLD §26.1 example; unknown keys and wrong types reported with file:line; override precedence tested per property.
