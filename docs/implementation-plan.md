@@ -305,7 +305,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** golden tests for the full LLD §26.1 example; unknown keys and wrong types reported with file:line; override precedence tested per property.
 
 #### T6.2 Extension discovery, enablement and versioning
-- **Status:** todo
+- **Status:** in review — PR #45
 - **Depends on:** T6.1 · **LLD refs:** §24
 - **Deliverables:** `ExtensionRegistry` (ServiceLoader over supplied class loaders), enablement via `extensions.enabled` / `disabled`, `spiRange` compatibility check, settings passed to `init`, ordering by `order()`.
 - **Acceptance:** an extension on the class path but not enabled never runs; enabled but missing → configuration error; incompatible `spiRange` → error naming extension and versions; built-in `default` context policy and built-in guardrails cannot be disabled.

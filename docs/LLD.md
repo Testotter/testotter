@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.30 |
+| Version | 2.31 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -1037,6 +1037,10 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-601` | invalid configuration file (§26.3) |
 | `TOE-602` | invalid front-end configuration override (§26.3) |
 | `TOE-603` | the configuration file cannot be read (§26.3) |
+| `TOE-611` | extension enablement cannot be applied (§24.1) |
+| `TOE-612` | two running extensions of one SPI share an ID (§24.1) |
+| `TOE-613` | an extension does not support this `testotter-spi` version (§24.1) |
+| `TOE-614` | an extension cannot be loaded or initialised (§24.1) |
 
 ---
 
@@ -1325,6 +1329,31 @@ Every decision type has static factories: `FileDecision.allow()` / `deny(reason)
 5. **Disabling built-ins:** `extensions.disabled` may switch off built-in agent adapters and sinks (e.g. a private distribution removing `anthropic`). The built-in `default` context policy and built-in guardrails cannot be disabled.
 6. **Versioning policy:** `testotter-spi` follows strict semver from 1.0. Additions are minor (default methods only); removals or signature changes are major and are preceded by one minor release with `@Deprecated(forRemoval = true)`.
 
+### 24.1 `ExtensionRegistry` (`io.github.testotter.engine.extension`)
+
+```java
+public record ExtensionSource(ClassLoader loader, boolean builtIn) {
+    static ExtensionSource builtIn(ClassLoader loader); static ExtensionSource external(ClassLoader loader); }
+public record ExtensionSetup(String spiVersion, List<TestotterExtension> builtIns,
+                             Set<String> mandatory, List<ExtensionSource> sources) {}
+public final class ExtensionRegistry {
+    public static final List<Class<? extends TestotterExtension>> SPIS;   // the nine SPIs of §23
+    public static ExtensionRegistry load(TestotterConfig.Extensions config, ExtensionSetup setup);
+    public <T extends TestotterExtension> List<T> extensions(Class<T> spi);
+}
+```
+
+- **Built-in or not.** An extension is built in if the engine constructs it (`builtIns`, such as the report sinks of §23.6) or it is found through a built-in source. Built-in sources hold the distribution's own class path: in Gradle the plugin class path and `testotterGenerator`, in the CLI `lib/`. User extensions come from external sources: `testotterExtensions` and `--extensions-dir`. `mandatory` lists the IDs that cannot be disabled: the `default` context policy and the language adapter's guardrail rules.
+- **Discovery.** For every SPI in `SPIS`, `builtIns` first, then `ServiceLoader` over every source in order. A provider class found more than once, for example through a parent and a child class loader, is taken once, from the first place. Discovery creates every provider to read its `id()`. Extensions that do not run are never checked or initialised.
+- **Selection.** An extension runs if its ID is not in `extensions.disabled`, and it is built in or listed in `extensions.enabled`. An extension implementing several SPIs appears under each of them.
+- **Checks**, in this order, each a `TestotterException`:
+  - `TOE-611`: an ID that is both enabled and disabled (`extension <id> is both enabled and disabled`), a disabled mandatory ID (`built-in extension <id> cannot be disabled`), an enabled ID not discovered (`enabled extension <id> is not on the extension class path`). Disabling an ID that is not present is allowed, so one configuration fits several distributions.
+  - `TOE-612`: two running extensions of one SPI with the same ID (`two <SPI> extensions have the ID <id>: <class> and <class>`).
+  - `TOE-613`: a running extension whose `spiRange()` does not parse or does not contain `spiVersion` (`extension <id> supports testotter-spi <range>, but this is testotter-spi <version>`).
+  - `TOE-614`: a provider that `ServiceLoader` cannot create (`cannot load <SPI> extensions: …`), or an `init` that throws (`extension <id> failed to initialise: …`).
+- **Initialisation.** Each running extension is initialised once, in `order()` then ID order, with `ExtensionContext(id, extensions.<id>.settings)` (empty when not set).
+- **Order.** `extensions(spi)` returns the running extensions of that SPI by `order()`, then ID.
+
 ---
 
 ## 25. Engine API (`testotter-engine`)
@@ -1559,3 +1588,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.28 | 2026-12-26 | T5.4: `HtmlReportWriter` API, index and per-line spec pages, inline Markdown rendering, no network resources (§11.5); `CoverageLevel.passing()` (§13) |
 | 2.29 | 2026-12-26 | T5.5: self-contained `coverage.json` (test files, `assertedThenLines`, `CoverageJson.read`, §11.3); `CoverageInput`, `CoveredTest` (§13); report-only Cobertura and HTML writers (§11.4, §11.5); `ReportPublisher` and the built-in sinks (§23.6); `ReportSinkContract` checks (§29); `TOE-503`, `TOE-504` (§17) |
 | 2.30 | 2026-12-26 | T6.1: configuration loading, key types, validation, overrides, sources, `render()` and `view()` (§26.3); `TOE-601` to `TOE-603` (§17) |
+| 2.31 | 2026-12-26 | T6.2: `ExtensionRegistry`, built-in and external sources, mandatory IDs, selection, checks and initialisation order (§24.1); `TOE-611` to `TOE-614` (§17) |
