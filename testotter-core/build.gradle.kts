@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.jackson.databind)
     implementation(libs.snakeyaml.engine)
+    testImplementation(project(":testotter-tck"))
 }
 
 testotterCoverageGate {

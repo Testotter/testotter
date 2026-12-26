@@ -195,7 +195,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** parses the `assertj` example from the LLD; unknown lint check type → error with file:line.
 
 #### T2.2 Steering resolution and built-in steering sources
-- **Status:** todo
+- **Status:** in review — PR #23
 - **Depends on:** T2.1, T0.5 · **Modules:** `testotter-core` · **LLD refs:** §7.2, §23.5
 - **Deliverables:** `SteeringResolver.resolve(sources, spec, clause) → EffectiveSteering`, `steeringHash`, `SteeringLookup` implementation for lint TOL011 (LLD §6); built-in `SteeringSource` implementations for JAR packs and directories.
 - **Acceptance:** tests for layer precedence, `overrides`, `appliesTo` filtering, clause impl notes appended, `order()` within a layer; hash stable across runs and changes when any rule text changes; built-in sources pass `SteeringSourceContract`.

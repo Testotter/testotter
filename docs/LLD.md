@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.12 |
+| Version | 2.13 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -84,7 +84,7 @@ testotter-agent-*       → testotter-spi + own SDK
 testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth`
 testotter-cli           → testotter-engine, picocli
 testotter-gradle-plugin → testotter-engine
-testotter-tck           → testotter-spi, junit-jupiter-api 5.10.x (oldest supported API), assertj
+testotter-tck           → testotter-spi, testotter-core (for `SteeringSourceContract`), junit-jupiter-api 5.10.x (oldest supported API), assertj
 ```
 
 Enforced by ArchUnit tests (`DeterministicPathHasNoAiDependencyTest`): no class in `io.github.testotter.core..`, `io.github.testotter.engine..` or `io.github.testotter.lang..` may depend on `io.github.testotter.generate..`, `io.github.testotter.agent..` or `io.github.testotter.credentials.aws..`, and none may reference `java.net.http`, `software.amazon.awssdk..` or `com.anthropic..`. `testotter-engine` reaches generation only through the `GenerationService` interface in `testotter-spi`, loaded from a separate class loader (§25.3). This makes HLD decision D4 ("the build never calls an LLM") structural.
@@ -344,15 +344,16 @@ Parser (`SteeringParser.parse(RuleSetDocument) → RuleSet`):
 ### 7.2 Layers and resolution
 Order (later wins): packs → repo `testotter/steering/` → module `<module>/testotter/steering/` → spec front matter `steering:` → clause `> impl:` notes.
 
-Algorithm:
-1. Load all rule sets of each layer; packs are resolved from the `testotterSteering` Gradle configuration (JARs containing `testotter-steering/*.md`).
-2. Start with an empty ordered map `ruleSetId → RuleSet`.
-3. For each layer in order, for each rule set: if `overrides` names a rule, remove that rule from earlier sets; insert or replace the set by `id`.
-4. Filter by `appliesTo` for the clause's level.
-5. Spec-level `steering:` IDs must exist in some layer (else lint TOL011, error); they are appended last among files.
-6. Clause `implNotes` are appended as a synthetic rule set `clause.<ID>`.
+Algorithm (`LoadedSteering.load(sources, context)`, then `SteeringResolver.resolve(steering, spec, clause) → EffectiveSteering`):
+1. Load the documents of every `SteeringSource` (§23.5), sorted by layer (packs, repo, module), then `order()`, then extension ID; within a source, in the order it returns them. Packs are resolved from the `testotterSteering` Gradle configuration (JARs containing `testotter-steering/*.md`). Every document is parsed (§7.1).
+2. Replace by ID: a later rule set with the same `id` replaces the earlier one and takes its place at the end of the order.
+3. Filter: keep the sets whose `appliesTo` contains the spec's level and that are not `optional`. Then append, in the order of the spec's `steering:` list, the named sets that exist and apply to the level, optional or not; a named set appears once, at its position in that list. Unknown names are skipped here and reported by lint TOL011 (error); `LoadedSteering` is the lint `SteeringLookup`, and optional sets count as defined.
+4. Overrides: for each remaining set in order, its `overrides` remove the named rules from the sets before it. A set that was filtered out in step 3 overrides nothing.
+5. Clause `implNotes` are appended as a synthetic rule set `clause.<ID>` (title `<ID> implementation notes`, body: the notes joined with `\n`, no rules).
 
-`EffectiveSteering(List<RuleSet> sets, String renderedMarkdown, String hash)`; `hash` = SHA-256 over the rendered markdown plus a canonical JSON of all lint rules.
+`EffectiveSteering(List<RuleSet> sets, String renderedMarkdown, String hash)`, with `lints() → List<SteeringLint>` (rules with a lint check, in set and rule order) and `view() → EffectiveSteeringView` (§23.10).
+- `renderedMarkdown`: per set `## <title>`, then a blank line and the body if it is not empty, each followed by `\n`; sets are separated by a blank line. Origins are not rendered, so moving a steering file does not change the hash.
+- `hash` (`steeringHash`, §8) = `sha256(renderedMarkdown + "\n" + lintsJson)`, where `lintsJson` is the compact JSON array of `{"ruleId","check","argument"}` objects in `lints()` order.
 
 ---
 
@@ -857,6 +858,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Code | Error |
 |------|-------|
 | `TOE-201` | invalid steering file (§7.1) |
+| `TOE-202` | a steering file or pack cannot be read (§23.5) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 
 ---
@@ -1007,6 +1009,10 @@ public interface SteeringSource extends TestotterExtension {
 ```
 
 Built-in sources: JAR packs (`testotter-steering/*.md` resources) and directories. A private registry is a custom source. Loaded documents enter resolution (§7.2) at their declared layer, ordered by `order()`.
+
+- `JarSteeringSource(List<Path> jars, int order)` (ID `steering-jar`, layer `PACK`): the `testotter-steering/*.md` entries of each JAR (not subdirectories), JAR by JAR in the given order and by entry name within a JAR; origin `<jar file name>!/<entry>`.
+- `DirectorySteeringSource(SteeringLayer layer, Path directory, int order)` (ID `steering-directory`): every `*.md` file under the directory, recursively, ordered by relative path; origin is the project-relative path with `/` separators (absolute when outside the project). A missing directory yields no documents.
+- Relative paths are resolved against `SteeringSourceContext.projectDir()`. Content is decoded as UTF-8 (invalid bytes replaced). A file or JAR that cannot be read fails with `TOE-202`.
 
 ### 23.6 `ReportSink`
 
@@ -1286,7 +1292,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); guardrail rules deterministic |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
-| `SteeringSourceContract` | documents parse with the core parser; IDs unique |
+| `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
 | `ReportSinkContract` | accepts every declared kind; exceptions do not escape `publish` when `required` is false |
 | `CredentialProviderContract` | unknown names return empty; values not present in `toString()` |
 | `PolicyEnforcerContract` | decisions are pure functions of input; denial carries a reason |
@@ -1314,3 +1320,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.10 | 2026-12-25 | T1.4: lint API, lookups and rule details, new rule TOL013 (invalid spec syntax), `lint.json` format (§6, §17) |
 | 2.11 | 2026-12-25 | T1.5: `LintFixer` API, TOL001 numbering and no-fix cases, TOL012 fix, idempotency (§6) |
 | 2.12 | 2026-12-26 | T2.1: steering parser types, keys, ID format and errors; opt-in rule sets (`optional`) (§7.1); `TestotterException` lives in `testotter-model`, code table (§17) |
+| 2.13 | 2026-12-26 | T2.2: resolution algorithm with opt-in sets, replacement order, overrides only from applying sets, rendering and `steeringHash` (§7.2); built-in sources (§23.5); `testotter-tck` depends on `testotter-core` (§3.1); `SteeringSourceContract` checks (§29); `TOE-202` (§17) |
