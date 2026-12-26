@@ -31,7 +31,7 @@ public record CoverageReport(List<ClauseCoverage> clauses) {
    * @return the ratio; {@code 1.0} without clauses
    */
   public double passingRatio() {
-    return ratio(count(CoverageLevel.L2) + count(CoverageLevel.L3));
+    return ratio((int) clauses.stream().filter(clause -> clause.level().passing()).count());
   }
 
   /**

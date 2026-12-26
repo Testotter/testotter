@@ -13,8 +13,7 @@ final class CoberturaLines {
 
   /** Adds the lines of a clause; {@code asserted} holds the lines of its asserted Then steps. */
   void add(final ClauseCoverage coverage, final Set<Integer> asserted) {
-    final boolean covered =
-        coverage.level() == CoverageLevel.L2 || coverage.level() == CoverageLevel.L3;
+    final boolean covered = coverage.level().passing();
     coverage
         .lines()
         .forEach((number, role) -> {

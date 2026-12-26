@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.27 |
+| Version | 2.28 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -682,6 +682,15 @@ API (T5.3): `CoberturaWriter.toXml(CoverageReport report, List<Spec> specs, Map<
 ### 11.5 HTML report
 `build/testotter/coverage/html/index.html`: single self-contained page per spec (inline CSS), rendered markdown with a left gutter coloured by line hit, clause badges (state + level), link to test source path. Generated with a small template engine (JTE or plain StringBuilder; no JS required).
 
+API (T5.4): `HtmlReportWriter.render(CoverageReport report, Map<String, String> sources, Map<String, String> testFiles, String projectRoot)` returns the pages by relative path: `index.html` and `<spec path>.html` (for example `specs/payment/refund.md.html`). `write(directory, pages)` writes them as UTF-8.
+- **Inputs.** `sources` holds the source text of each spec; a missing source is an `IllegalArgumentException`. `testFiles` maps a test ID to its repo-relative file; a test without a file is shown without a link. `projectRoot` is the project directory relative to the report directory, for example `../../../../`.
+- **Index.** Totals as in §11.3 (`passing` and `strong` as whole percentages), then one row per spec, in report order, with its level counts and a link to its page.
+- **Spec page.** One table row per source line, so the gutter matches the file exactly. The gutter is green (`hit`) for clause lines of L2/L3 clauses, red (`miss`) for clause lines of other clauses, and neutral for prose and lines outside clauses (§11.4).
+  - Block syntax is recognised per line: front matter, fenced code, headings, list items, table rows and quotes.
+  - Heading, list item, quote and paragraph text is rendered inline by commonmark, with raw HTML escaped and URLs sanitized. Text that commonmark reads as another block (`***`) stays escaped text.
+  - The heading line of each clause carries the level and state badges and the test links.
+- **Self-contained.** Every page has inline CSS and no script, no external stylesheet, image or font, so it opens without network access. Links are relative.
+
 ---
 
 ## 12. Verifier (`io.github.testotter.core.verify`)
@@ -838,7 +847,7 @@ public record CoverageReport(List<ClauseCoverage> clauses) {                    
     int count(CoverageLevel level); double passingRatio(); double strongRatio(); }
 public record ClauseCoverage(String spec, ClauseId clause, VerifyState state, List<String> tests,
                              Optional<RunResult> result, CoverageLevel level, Map<Integer, LineRole> lines) {}
-public enum CoverageLevel { L0, L1, L2, L3 }
+public enum CoverageLevel { L0, L1, L2, L3; boolean passing(); }      // passing: L2 or L3
 public enum RunResult { PASSED, SKIPPED, NOT_RUN, FAILED }                        // worst wins
 public record CoverageThresholds(double minPassing, double minStrong) {          // 0..1, defaults 0 (§26)
     List<ThresholdBreach> breaches(CoverageReport report);
@@ -1497,3 +1506,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.25 | 2026-12-26 | T5.1: test results from Open Test Reporting XML instead of Gradle JUnit XML, which names tests by display name: `TestResultReader`, `TestResults`, test ID and aggregation rules (§13); report location and `junit-platform-reporting` in the plugin's test tasks (§16.4); `TOE-501` (§17); §21 |
 | 2.26 | 2026-12-26 | T5.2: `CoverageEngine`, `CoverageReport`, `ClauseCoverage`, `RunResult`, `CoverageThresholds` and `TOE-502` (§13); `coverage.json` lists `tests` like `verify.json`, with result, ratio and line rules (§11.3) |
 | 2.27 | 2026-12-26 | T5.3: `CoberturaWriter` API, document layout, names, Then-line conditions from `assertedThenSteps` and rates (§11.4) |
+| 2.28 | 2026-12-26 | T5.4: `HtmlReportWriter` API, index and per-line spec pages, inline Markdown rendering, no network resources (§11.5); `CoverageLevel.passing()` (§13) |

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>specs/payment/refund.md — Testotter coverage</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2em;color:#1f2328}
+h1{font-size:1.4em}
+table{border-collapse:collapse}
+.specs td,.specs th{border:1px solid #d0d7de;padding:.3em .6em;text-align:left}
+.source td{padding:0 .6em;vertical-align:top;white-space:pre-wrap}
+.source td.n{text-align:right;color:#57606a;border-left:.4em solid #eaeef2;user-select:none}
+.source tr.hit td.n{border-left-color:#2da44e;background:#dafbe1}
+.source tr.miss td.n{border-left-color:#cf222e;background:#ffebe9}
+.h1,.h2,.h3,.h4,.h5,.h6{font-weight:bold}
+.h1{font-size:1.3em}.h2{font-size:1.15em}
+.meta,.code,.table{font-family:ui-monospace,monospace;color:#57606a}
+.quote{color:#57606a;font-style:italic}
+.item::before{content:"\2022  "}
+.badge{display:inline-block;margin-left:.5em;padding:0 .4em;border-radius:.6em;font-size:.8em;font-weight:normal;background:#eaeef2}
+.L0{background:#ffebe9}.L1{background:#fff8c5}.L2{background:#dafbe1}.L3{background:#2da44e;color:#fff}
+.tests{margin-left:.5em;font-size:.8em;font-weight:normal}
+</style>
+</head>
+<body>
+<p><a href="../../index.html">All specs</a></p>
+<h1>specs/payment/refund.md</h1>
+<p>2 clauses · L0 0 · L1 1 · L2 1 · L3 0 · passing 50% · strong 0%</p>
+<table class="source">
+  <tr class="none"><td class="n">1</td><td class="meta">---</td></tr>
+  <tr class="none"><td class="n">2</td><td class="meta">testotter: 1</td></tr>
+  <tr class="none"><td class="n">3</td><td class="meta">level: unit</td></tr>
+  <tr class="none"><td class="n">4</td><td class="meta">subject: com.acme.RefundService</td></tr>
+  <tr class="none"><td class="n">5</td><td class="meta">---</td></tr>
+  <tr class="none"><td class="n">6</td><td class="h1">Refunds</td></tr>
+  <tr class="none"><td class="n">7</td><td class="blank"></td></tr>
+  <tr class="hit"><td class="n">8</td><td class="h2">REFUND-001 Full refund inside the window<span class="badge L2">L2</span><span class="badge">IN_SYNC</span><span class="tests"><a href="../../../../../../src/testotterTest/java/com/acme/payment/RefundServiceSpecTest.java">com.acme.payment.RefundServiceSpecTest#full</a></span></td></tr>
+  <tr class="none"><td class="n">9</td><td class="text">Refunds go back to the original payment method.</td></tr>
+  <tr class="hit"><td class="n">10</td><td class="item">Given an order paid 10 days ago</td></tr>
+  <tr class="hit"><td class="n">11</td><td class="item">And the order is not refunded yet</td></tr>
+  <tr class="hit"><td class="n">12</td><td class="item">When a refund of the full amount is requested</td></tr>
+  <tr class="hit"><td class="n">13</td><td class="item">Then the full amount is refunded</td></tr>
+  <tr class="hit"><td class="n">14</td><td class="item">And the customer is notified</td></tr>
+  <tr class="none"><td class="n">15</td><td class="blank"></td></tr>
+  <tr class="miss"><td class="n">16</td><td class="h2">REFUND-002 No refund after the window<span class="badge L1">L1</span><span class="badge">TEST_EDITED</span><span class="tests">com.acme.payment.RefundServiceSpecTest#late</span></td></tr>
+  <tr class="miss"><td class="n">17</td><td class="item">Given an order paid 31 days ago</td></tr>
+  <tr class="miss"><td class="n">18</td><td class="item">When a refund is requested</td></tr>
+  <tr class="miss"><td class="n">19</td><td class="item">Then nothing is refunded</td></tr>
+</table>
+</body>
+</html>

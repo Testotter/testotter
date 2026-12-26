@@ -285,7 +285,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage derived from `assertedThenSteps`; inserting lines above a clause does not change its conditions.
 
 #### T5.4 HTML report
-- **Status:** todo
+- **Status:** in review — PR #40
 - **Depends on:** T5.2 · **LLD refs:** §11.5
 - **Deliverables:** `HtmlReportWriter` (index + one page per spec, inline CSS, no JS).
 - **Acceptance:** snapshot test of generated HTML for the refund fixture; opens without network access.

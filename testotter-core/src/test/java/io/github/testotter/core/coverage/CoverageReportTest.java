@@ -52,6 +52,13 @@ class CoverageReportTest {
   }
 
   @Test
+  void onlyL2AndL3Pass() {
+    assertThat(CoverageLevel.values())
+        .filteredOn(CoverageLevel::passing)
+        .containsExactly(CoverageLevel.L2, CoverageLevel.L3);
+  }
+
+  @Test
   void aReportWithoutClausesIsFullyCovered() {
     final CoverageReport report = new CoverageReport(List.of());
 

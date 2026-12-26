@@ -9,5 +9,14 @@ public enum CoverageLevel {
   /** In sync (or only inputs changed) and the test passed in this build. */
   L2,
   /** {@link #L2} and the test's strength is verified. */
-  L3
+  L3;
+
+  /**
+   * Tells whether the clause passed in this build.
+   *
+   * @return {@code true} for {@link #L2} and {@link #L3}
+   */
+  public boolean passing() {
+    return this == L2 || this == L3;
+  }
 }
