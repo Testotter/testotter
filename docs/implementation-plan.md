@@ -241,7 +241,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M4 — Verifier and Baseline
 
 #### T4.1 Verifier state machine
-- **Status:** todo
+- **Status:** in review — PR #32
 - **Depends on:** T2.3, T2.4, T3.4 · **Modules:** `testotter-core` (`.verify`) · **LLD refs:** §12.2
 - **Deliverables:** `Verifier.verify(VerifyInput) → VerifyResult` with per-clause and per-test states; test identity and `fixtureHash` checks; rename detection (`RENAME_PENDING`).
 - **Acceptance:** table-driven test with one fixture per state (`IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED, RENAME_PENDING, DUPLICATE_TEST, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING`), plus precedence test (edited test + changed spec → `TEST_EDITED`), a moved test class → `TEST_EDITED`, and an edited `@BeforeEach` → `TEST_EDITED` for every clause of the class.

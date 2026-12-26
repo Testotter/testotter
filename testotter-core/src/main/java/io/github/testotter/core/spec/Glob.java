@@ -12,12 +12,20 @@ import java.util.regex.Pattern;
  * @param base the literal directory prefix to walk, empty for the root
  * @param pattern the compiled pattern for repo-relative paths with {@code /} separators
  */
-record Glob(String base, Pattern pattern) {
+public record Glob(String base, Pattern pattern) {
 
   private static final String ANY_DIRECTORIES = "**";
   private static final Pattern WILDCARD = Pattern.compile("[*?]");
 
-  static Glob compile(final String glob) {
+  /**
+   * Compiles a glob.
+   *
+   * @param glob a relative path pattern with {@code /} separators
+   * @return the compiled glob
+   * @throws IllegalArgumentException if the glob is empty, absolute, or has {@code .}, {@code ..}
+   *     or {@code \\} in a segment
+   */
+  public static Glob compile(final String glob) {
     final String[] segments = glob.split("/", -1);
     for (final String segment : segments) {
       if (segment.isEmpty()
@@ -25,7 +33,7 @@ record Glob(String base, Pattern pattern) {
           || ".".equals(segment)
           || segment.contains("\\")) {
         throw new IllegalArgumentException(
-            "invalid spec glob '" + glob + "': use a relative path with / separators");
+            "invalid glob '" + glob + "': use a relative path with / separators");
       }
     }
     final List<String> base = new ArrayList<>();
@@ -43,7 +51,13 @@ record Glob(String base, Pattern pattern) {
     return new Glob(String.join("/", base), Pattern.compile(regex.toString()));
   }
 
-  boolean matches(final String repoPath) {
+  /**
+   * Tells whether a repo-relative path matches.
+   *
+   * @param repoPath a path with {@code /} separators
+   * @return {@code true} if the whole path matches
+   */
+  public boolean matches(final String repoPath) {
     return pattern.matcher(repoPath).matches();
   }
 

@@ -55,6 +55,6 @@ class GlobTest {
   void rejectsGlobsThatAreNotPlainRelativePaths(final String glob) {
     assertThatIllegalArgumentException()
         .isThrownBy(() -> Glob.compile(glob))
-        .withMessageContaining("invalid spec glob");
+        .withMessageContaining("invalid glob");
   }
 }

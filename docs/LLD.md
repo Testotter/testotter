@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.20 |
+| Version | 2.21 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -675,6 +675,21 @@ Store (`io.github.testotter.core.lock`):
 ### 12.1 Inputs
 Specs, locks, baseline, discovered tests (from language adapter), current `inputsHash` per clause, configuration.
 
+`Verifier.verify(VerifyInput) → VerifyResult` (T4.1) is a pure function: it reads no files and calls no adapter, so the caller (engine, §25) computes every hash first.
+
+```java
+public record VerifyInput(Path projectDir, List<CurrentSpec> specs, Map<String, LockFile> locks,   // locks by spec path
+                          Optional<Baseline> baseline, List<DiscoveredTest> tests,                 // discovery order
+                          Map<String, String> testHashes,      // testHash of every managed test, by test ID
+                          Map<Path, String> fixtureHashes,     // fixtureHash of every managed test file
+                          List<String> orphanExcludes,         // orphans.exclude globs, relative to projectDir
+                          boolean pendingEnabled) {}           // verify.pending.enabled
+public record CurrentSpec(Spec spec, Map<ClauseId, String> clauseHashes,
+                          Map<ClauseId, String> inputsHashes) { public String path(); }   // path with "/"
+```
+
+`inputsHashes` follow §8, including the empty template ID for manual lock entries. Exclude globs use the `Glob` syntax of spec discovery (§5.1); an invalid glob is an `IllegalArgumentException`.
+
 ### 12.2 Algorithm
 
 ```
@@ -714,6 +729,14 @@ for each baseline entry no longer present: report "baseline can shrink" (info)
 
 Precedence: `RENAME_PENDING` and `DUPLICATE_TEST` come first, because the clause ↔ test mapping is ambiguous until they are resolved. Then `TEST_EDITED` wins over `SPEC_CHANGED`, so a human edit is never silently overwritten by regeneration.
 
+Details (T4.1):
+- Managed tests are grouped by top-level class (`a.Outer$Inner#m` belongs to `a.Outer`); a class's spec is the `@TestotterSpec` of its tests.
+- K: if several managed classes name the same spec, K is the one named by `LS.testClass`, else the first in discovery order; the tests of the other classes are `TEST_EDITED`. A spec with no lock file has no `L`, so a test that claims a clause is `TEST_EDITED`.
+- `fixtureEdited` compares `fixtureHashes[file of K]` with `LS.fixtureHash`.
+- A managed test of K without `@TestotterClause` is `TEST_EDITED` (added by hand). `CLAUSE_REMOVED` means the test's clause ID is not a clause of K's spec (and not the old ID of a `RENAME_PENDING` clause of that spec).
+- `PENDING` with a test requires `@TestotterPending` on the test (`DiscoveredTest.pending`); without it, an in-sync test of a pending clause is `IN_SYNC`.
+- Exclude globs match the test file relative to `projectDir`, with `/`.
+
 ### 12.3 Policies (defaults)
 
 | State | Default |
@@ -724,6 +747,20 @@ Precedence: `RENAME_PENDING` and `DUPLICATE_TEST` come first, because the clause
 | PENDING | pass through `until` (inclusive, UTC date, §5.5), then fail; only if `verify.pending.enabled` |
 
 ### 12.4 Output
+
+```java
+public enum VerifyState { IN_SYNC, MISSING_TEST, SPEC_CHANGED, INPUTS_CHANGED, TEST_EDITED, CLAUSE_REMOVED,
+                          RENAME_PENDING, DUPLICATE_TEST, ORPHAN_BASELINE, ORPHAN_NEW, EXEMPT, PENDING }
+public record VerifyResult(List<ClauseVerdict> clauses,      // specs by path, clauses in spec order
+                           List<TestVerdict> tests,          // tests not reported through a clause, discovery order
+                           List<String> baselineCanShrink) {}   // baseline entries without a test, sorted (info)
+public record ClauseVerdict(String spec, ClauseId clause, VerifyState state,
+                            List<String> tests,              // managed tests claiming the clause
+                            Optional<Pending> pending) {}    // active pending, for the expiry policy (§12.3)
+public record TestVerdict(String test, VerifyState state, boolean managed,
+                          Optional<String> spec, Optional<ClauseId> clause) {}
+```
+
 - Console: grouped by state, each line with the fix (format in HLD).
 - `build/testotter/verify/verify.json` (machine-readable, consumed by coverage).
 - Exit: Gradle task fails with `TestotterVerificationException` listing counts per failing state.
@@ -1383,3 +1420,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.18 | 2026-12-26 | §20: integration tests of the deterministic pipeline in an `integrationTest` source set of `testotter-core` (plan T4.4) |
 | 2.19 | 2026-12-26 | T3.3: `discoverTests` returns `TestDiscovery` with `TOL020` problems; discovery order, literal values, exempt inheritance, pending errors (§9.1, §9.2, §23.10) |
 | 2.20 | 2026-12-26 | T3.4: `testHash`/`fixtureHash` details (§9.3); integration subjects and driver/probe lookup (§9.4); support index details (§10.2); `LanguageAdapterContract` fixture hooks and `SourceEdit` (§29) |
+| 2.21 | 2026-12-26 | T4.1: `Verifier` API, `VerifyInput`, `CurrentSpec` (§12.1); class ownership, unannotated managed tests, `CLAUSE_REMOVED` scope, pending with tests (§12.2); `VerifyResult`, `ClauseVerdict`, `TestVerdict`, `VerifyState` (§12.4) |
