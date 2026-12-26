@@ -201,7 +201,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** tests for layer precedence, `overrides`, `appliesTo` filtering, clause impl notes appended, `order()` within a layer; hash stable across runs and changes when any rule text changes; built-in sources pass `SteeringSourceContract`.
 
 #### T2.3 Lock store
-- **Status:** todo
+- **Status:** in review — PR #24
 - **Depends on:** T1.3 · **Modules:** `testotter-core` (`.lock`) · **LLD refs:** §11.1
 - **Deliverables:** `LockFile`, `LockEntry`, `Provenance` records; `LockStore.read/write` (Jackson, sorted keys, 2-space indent, trailing newline); path mapping `specs/a/b.md → testotter/locks/specs/a/b.md.lock.json`; `LockLookup` implementation for lint TOL007/TOL012 (LLD §6).
 - **Acceptance:** write → read round-trip equality; TOL007/TOL012 fixtures from T1.4 pass against real lock files; output byte-identical on repeated writes; schema version mismatch → `TestotterException` with hint.

@@ -1,0 +1,53 @@
+{
+  "clauses": {
+    "REFUND-003": {
+      "assertedThenSteps": [2, 3],
+      "clauseHash": "sha256:c3",
+      "inputsHash": "sha256:i3",
+      "previousIds": ["REFUND-002"],
+      "provenance": {
+        "agent": "anthropic",
+        "contextBodies": false,
+        "generatedAt": "2026-12-19T10:40:00Z",
+        "model": "model-x",
+        "steeringHash": "sha256:st",
+        "subjectHash": "sha256:su",
+        "supportHash": "sha256:sp",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.2.0"
+      },
+      "review": null,
+      "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
+      "testHash": "sha256:t3"
+    },
+    "REFUND-010": {
+      "assertedThenSteps": [],
+      "clauseHash": "sha256:c10",
+      "inputsHash": "sha256:i10",
+      "previousIds": [],
+      "provenance": {
+        "agent": "manual",
+        "contextBodies": true,
+        "generatedAt": "2026-12-20T08:00:00Z",
+        "model": "",
+        "steeringHash": "sha256:st",
+        "subjectHash": "sha256:su",
+        "supportHash": "sha256:sp",
+        "templateId": "",
+        "testotterVersion": "0.2.0"
+      },
+      "review": {
+        "clauseHash": "sha256:c10",
+        "reason": "asserts both outcomes",
+        "testHash": "sha256:t10",
+        "verdict": "consistent"
+      },
+      "test": "com.acme.payment.RefundServiceSpecTest#refundAmountValidation",
+      "testHash": "sha256:t10"
+    }
+  },
+  "fixtureHash": "sha256:fx",
+  "spec": "specs/payment/refund.md",
+  "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "testotterLock": 1
+}

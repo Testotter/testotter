@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.13 |
+| Version | 2.14 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -559,38 +559,45 @@ One file per spec, keys sorted, 2-space indent, trailing newline.
 
 ```json
 {
-  "testotterLock": 1,
-  "spec": "specs/payment/refund.md",
-  "testClass": "com.acme.payment.RefundServiceSpecTest",
-  "fixtureHash": "sha256:…",
   "clauses": {
     "REFUND-003": {
+      "assertedThenSteps": [2, 3],
       "clauseHash": "sha256:…",
       "inputsHash": "sha256:…",
-      "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
-      "testHash": "sha256:…",
-      "assertedThenSteps": [2, 3],
       "previousIds": [],
       "provenance": {
         "agent": "anthropic",
+        "contextBodies": false,
+        "generatedAt": "2026-12-19T10:40:00Z",
         "model": "…",
-        "templateId": "junit-unit@1",
         "steeringHash": "sha256:…",
         "subjectHash": "sha256:…",
         "supportHash": "sha256:…",
-        "contextBodies": false,
-        "generatedAt": "2026-12-19T10:40:00Z",
+        "templateId": "junit-unit@1",
         "testotterVersion": "0.2.0"
       },
-      "review": null
+      "review": null,
+      "test": "com.acme.payment.RefundServiceSpecTest#refundRejectedAfter30Days",
+      "testHash": "sha256:…"
     }
-  }
+  },
+  "fixtureHash": "sha256:…",
+  "spec": "specs/payment/refund.md",
+  "testClass": "com.acme.payment.RefundServiceSpecTest",
+  "testotterLock": 1
 }
 ```
 
 `fixtureHash` is per class (one managed class per spec, §10.1). Entries created by `lock` (`provenance.agent = "manual"`) have `templateId: ""`; verify then uses an empty template component in `inputsHash` (§8), so hand-written locked tests still react to steering, subject, support and pending changes but not to template upgrades. `previousIds` lists clause IDs this entry was migrated from (§12.5).
 
 `review` (Phase 2): `{ "verdict": "consistent|inconsistent|unsure", "clauseHash": "…", "testHash": "…", "reason": "…" }` — valid only while both hashes match.
+
+Store (`io.github.testotter.core.lock`):
+- Records: `LockFile(spec, testClass, fixtureHash, SortedMap<ClauseId, LockEntry> clauses)` (sorted by ID; `LockFile.FORMAT = 1`); `LockEntry(clauseHash, inputsHash, test, testHash, List<Integer> assertedThenSteps, List<ClauseId> previousIds, Provenance provenance, Optional<Review> review)`; `Provenance(agent, model, templateId, steeringHash, subjectHash, supportHash, boolean contextBodies, Instant generatedAt, testotterVersion)`; `Review(Verdict verdict, clauseHash, testHash, reason)`.
+- `LockStore(projectDir).read(specPath) → Optional<LockFile>` (empty when the file does not exist) and `write(LockFile)` (creates directories). `LockStore.lockPath("specs/a/b.md")` is `testotter/locks/specs/a/b.md.lock.json`.
+- Format: all keys sorted alphabetically (so `testotterLock` comes last), `"key": value`, arrays on one line (`[2, 3]`, `[]`), `\n` line breaks on every OS, UTF-8, trailing newline. Equal lock files are written byte-identically.
+- Errors: a missing or different `testotterLock` → `TOE-101` with the hint to run `testotterGenerate --relock` (Phase 2) or delete the lock file (§17); invalid JSON, missing fields, wrong types, invalid clause IDs, instants or verdicts → `TOE-102` naming the field path (e.g. `clauses.REFUND-003.provenance.generatedAt`); I/O errors → `TOE-103`.
+- `LockFileLookup(LockStore)` is the lint `LockLookup` (TOL007, TOL012); it reads each lock file once.
 
 ### 11.2 Baseline — `testotter/baseline.json`
 
@@ -857,6 +864,9 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 
 | Code | Error |
 |------|-------|
+| `TOE-101` | lock or baseline file has an unsupported format version (§11) |
+| `TOE-102` | malformed lock or baseline file (§11) |
+| `TOE-103` | lock or baseline file cannot be read or written (§11) |
 | `TOE-201` | invalid steering file (§7.1) |
 | `TOE-202` | a steering file or pack cannot be read (§23.5) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
@@ -1321,3 +1331,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.11 | 2026-12-25 | T1.5: `LintFixer` API, TOL001 numbering and no-fix cases, TOL012 fix, idempotency (§6) |
 | 2.12 | 2026-12-26 | T2.1: steering parser types, keys, ID format and errors; opt-in rule sets (`optional`) (§7.1); `TestotterException` lives in `testotter-model`, code table (§17) |
 | 2.13 | 2026-12-26 | T2.2: resolution algorithm with opt-in sets, replacement order, overrides only from applying sets, rendering and `steeringHash` (§7.2); built-in sources (§23.5); `testotter-tck` depends on `testotter-core` (§3.1); `SteeringSourceContract` checks (§29); `TOE-202` (§17) |
+| 2.14 | 2026-12-26 | T2.3: lock records, `LockStore`, `LockFileLookup`, exact JSON format (example reordered to sorted keys) and errors (§11.1); `TOE-101`–`TOE-103` (§17) |
