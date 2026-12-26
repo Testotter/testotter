@@ -215,13 +215,13 @@ M0 ───────────┴→ M8 ───────────�
 ### M3 — Java Adapter (deterministic parts)
 
 #### T3.1 Java subject model
-- **Status:** in review — PR #27
+- **Status:** done — PR #27
 - **Depends on:** T0.5 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.1, §9.4
 - **Deliverables:** `JavaLanguageAdapter` (registered via `ServiceLoader`; methods not yet implemented throw `UnsupportedOperationException`), `describeSubject` (signatures + Javadoc, bodies replaced by `;`), `subjectHash`; `SymbolLookup` implementation for lint TOL005; `promptTemplate(level)` returning IDs `junit-unit@1` / `junit-integration@1` (resource text is a placeholder until T9.3 / T10.2, allowed because no ID is released before 0.2).
 - **Acceptance:** fixture class → canonical text matches golden file; changing a method body does **not** change `subjectHash`; changing a signature or Javadoc does.
 
 #### T3.2 `testotter-junit` annotations
-- **Status:** todo
+- **Status:** in review — PR #28
 - **Depends on:** T0.1 · **Modules:** `testotter-junit` · **LLD refs:** §15
 - **Deliverables:** the seven annotations; compiled for Java 21 (LLD O3); only `junit-jupiter-api` 5.10.x (oldest supported API, LLD O3) as `compileOnly` (assert in a build check).
 - **Acceptance:** compiled class version is 65; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.16 |
+| Version | 2.17 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-25 |
@@ -789,6 +789,8 @@ Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff 
 
 Only dependency: `junit-jupiter-api`, declared `compileOnly` at the oldest supported version (5.10.x, O3), so an API that exists only in JUnit 6 fails to compile (every user project already has it on the test class path); it is needed for the tag meta-annotations. Compiled for Java 21 (O3). `@TestotterClause` carries `@Tag("testotter")` and `@TestotterPending` carries `@Tag("testotter-pending")`, so build tools can filter them.
 
+All seven are `@Documented`. The `verifyDependencies` task (part of `check`) fails the build if `testotter-junit` declares any `api`, `implementation` or `runtimeOnly` dependency, any `compileOnly` dependency other than `junit-jupiter-api` 5.10.x, or resolves a non-empty runtime class path.
+
 ---
 
 ## 16. Gradle Plugin (`testotter-gradle-plugin`)
@@ -1358,3 +1360,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.14 | 2026-12-26 | T2.3: lock records, `LockStore`, `LockFileLookup`, exact JSON format (example reordered to sorted keys) and errors (§11.1); `TOE-101`–`TOE-103` (§17) |
 | 2.15 | 2026-12-26 | T2.4: `InputsHash` API with effective pending and the manual template rule (§8); baseline records, store and format (§11.2) |
 | 2.16 | 2026-12-26 | T3.1: `SymbolLookup` moves to `testotter-spi` and `LanguageAdapter.symbols(layout)` provides it (§6, §9.1, §23.10); Java subject lookup, canonical text, `contextBodies`, errors and class lookup (§9.4); `TOE-301`, `TOE-302` (§17) |
+| 2.17 | 2026-12-26 | T3.2: annotations are `@Documented`; `verifyDependencies` build check for `testotter-junit` (§15) |
