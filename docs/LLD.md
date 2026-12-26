@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.23 |
+| Version | 2.24 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -641,6 +641,8 @@ Store (`io.github.testotter.core.lock`):
 ```
 
 `Baseline(Instant createdAt, SortedSet<String> tests)` (sorted, without duplicates; `contains(testId)`); `BaselineStore(file, name).read() → Optional<Baseline>` (empty when the file does not exist) and `write(Baseline)`. The path is configurable (`orphans.baseline`, §16.3, §26.1; default `testotter/baseline.json`). Same JSON format and error codes as lock files (§11.1); a format mismatch hints to recreate the baseline with `testotterBaseline`.
+
+Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a `Baseline` with every hand-written test that is not `@TestotterExempt` (managed tests are never in it) and `createdAt` = the clock's instant truncated to seconds. Verifying the same project right after reports no `ORPHAN_NEW`; a hand-written test added later is the only one. Entries whose test is gone are reported by the verifier (`VerifyResult.baselineCanShrink`, §12.4) and shrink on the next `testotterBaseline`.
 
 ### 11.3 Coverage JSON — `build/testotter/coverage/coverage.json`
 
@@ -1446,3 +1448,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.21 | 2026-12-26 | T4.1: `Verifier` API, `VerifyInput`, `CurrentSpec` (§12.1); class ownership, unannotated managed tests, `CLAUSE_REMOVED` scope, pending with tests (§12.2); `VerifyResult`, `ClauseVerdict`, `TestVerdict`, `VerifyState` (§12.4) |
 | 2.22 | 2026-12-26 | T4.4: §20 names the `refunds` fixture project and the golden location of the pipeline integration tests |
 | 2.23 | 2026-12-26 | T4.2: `Outcome`, `VerifyPolicy`, `VerifyReport.judge` with UTC pending expiry (§12.3); console format with `FixCommands` and the `verify.json` format (§12.4) |
+| 2.24 | 2026-12-26 | T4.3: `BaselineService` creation rules (§11.2) |

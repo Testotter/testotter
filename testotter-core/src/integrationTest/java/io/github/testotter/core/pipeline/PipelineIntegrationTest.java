@@ -2,6 +2,8 @@ package io.github.testotter.core.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.testotter.core.lock.BaselineService;
+import io.github.testotter.core.lock.BaselineStore;
 import io.github.testotter.core.lock.LockFile;
 import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.verify.VerifyState;
@@ -9,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -70,5 +73,32 @@ class PipelineIntegrationTest {
     edit.apply(dir);
 
     assertThat(ResultText.states(run().result())).as(name).isEqualTo(expected);
+  }
+
+  @Test
+  void aNewBaselineAcceptsEveryHandWrittenTest() throws IOException {
+    FixtureProject.copy("refunds", dir);
+    FixtureProject.write(
+        dir,
+        "src/test/java/com/acme/NewRefundTest.java",
+        """
+        package com.acme;
+
+        import org.junit.jupiter.api.Test;
+
+        class NewRefundTest {
+            @Test
+            void added() {}
+        }
+        """);
+    assertThat(ResultText.states(run().result()))
+        .containsEntry("test com.acme.NewRefundTest#added", VerifyState.ORPHAN_NEW);
+
+    new BaselineStore(dir.resolve(BaselineStore.DEFAULT_PATH), BaselineStore.DEFAULT_PATH)
+        .write(new BaselineService(Clock.systemUTC()).create(run().discovery().tests()));
+
+    assertThat(ResultText.states(run().result()))
+        .containsEntry("test com.acme.NewRefundTest#added", VerifyState.ORPHAN_BASELINE)
+        .doesNotContainValue(VerifyState.ORPHAN_NEW);
   }
 }

@@ -259,7 +259,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** golden console output; policy overrides (e.g. `INPUTS_CHANGED=FAIL`) change the outcome; pending expires correctly using an injected `Clock` (passes on the `until` date, fails the next UTC day).
 
 #### T4.3 Baseline creation
-- **Status:** todo
+- **Status:** in review — PR #35
 - **Depends on:** T4.1 · **LLD refs:** §11.2
 - **Deliverables:** `BaselineService.create(discoveredTests)` and "baseline can shrink" info.
 - **Acceptance:** creating a baseline then verifying the same project yields zero `ORPHAN_NEW`; adding a hand-written test yields exactly one.
