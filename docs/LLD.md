@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.17 |
+| Version | 2.18 |
 | Status | Draft |
 | Based on | HLD.md |
-| Last Updated | 2026-12-25 |
+| Last Updated | 2026-12-26 |
 
 ---
 
@@ -923,6 +923,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Model, parser, lint, steering, hashing | Plain JUnit Jupiter 6 + AssertJ; golden files under `src/test/resources/golden/` |
 | Java adapter | Fixture source trees; hash stability tests (reformatting must not change `testHash`; token change must) |
 | Verifier | Table-driven tests: one fixture project per state |
+| Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/`, with the real Java adapter; golden `VerifyResult`, and mutations that flip the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
 | Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*`; configuration cache enabled in tests |
@@ -1361,3 +1362,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.15 | 2026-12-26 | T2.4: `InputsHash` API with effective pending and the manual template rule (§8); baseline records, store and format (§11.2) |
 | 2.16 | 2026-12-26 | T3.1: `SymbolLookup` moves to `testotter-spi` and `LanguageAdapter.symbols(layout)` provides it (§6, §9.1, §23.10); Java subject lookup, canonical text, `contextBodies`, errors and class lookup (§9.4); `TOE-301`, `TOE-302` (§17) |
 | 2.17 | 2026-12-26 | T3.2: annotations are `@Documented`; `verifyDependencies` build check for `testotter-junit` (§15) |
+| 2.18 | 2026-12-26 | §20: integration tests of the deterministic pipeline in an `integrationTest` source set of `testotter-core` (plan T4.4) |
