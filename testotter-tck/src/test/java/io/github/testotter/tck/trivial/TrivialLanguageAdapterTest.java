@@ -13,6 +13,7 @@ import io.github.testotter.spi.lang.PromptTemplate;
 import io.github.testotter.spi.lang.SubjectModel;
 import io.github.testotter.spi.lang.SupportIndex;
 import io.github.testotter.spi.lang.SymbolLookup;
+import io.github.testotter.spi.lang.TestDiscovery;
 import io.github.testotter.spi.lang.TestRunResult;
 import io.github.testotter.tck.LanguageAdapterContract;
 import java.nio.file.Path;
@@ -55,8 +56,8 @@ class TrivialLanguageAdapterTest extends LanguageAdapterContract {
     }
 
     @Override
-    public List<DiscoveredTest> discoverTests(final ProjectLayout layout) {
-      return List.of();
+    public TestDiscovery discoverTests(final ProjectLayout layout) {
+      return new TestDiscovery(List.of(), List.of());
     }
 
     @Override

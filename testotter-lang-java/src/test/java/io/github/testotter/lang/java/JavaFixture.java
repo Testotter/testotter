@@ -18,8 +18,13 @@ final class JavaFixture {
   private JavaFixture() {}
 
   static Path fixtureMain() {
+    return resource("/subject/main");
+  }
+
+  /** Returns a test resource directory as a path. */
+  static Path resource(final String name) {
     try {
-      return Path.of(JavaFixture.class.getResource("/subject/main").toURI());
+      return Path.of(JavaFixture.class.getResource(name).toURI());
     } catch (URISyntaxException e) {
       throw new IllegalStateException(e);
     }
@@ -45,6 +50,11 @@ final class JavaFixture {
   static ProjectLayout layout(final List<Path> mainSources, final List<Path> classpath) {
     return new ProjectLayout(
         Path.of("."), mainSources, List.of(), List.of(), List.of(), classpath, List.of());
+  }
+
+  static ProjectLayout testLayout(final List<Path> managed, final List<Path> handWritten) {
+    return new ProjectLayout(
+        Path.of("."), List.of(), List.of(), managed, handWritten, List.of(), List.of());
   }
 
   static ProjectLayout layout(final Path main) {

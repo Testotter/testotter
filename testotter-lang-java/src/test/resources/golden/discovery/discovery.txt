@@ -1,0 +1,25 @@
+com.acme.RefundSpecTest#fullRefund | managed/com/acme/RefundSpecTest.java:27-29 | managed | clause=REFUND-001 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#partialRefund | managed/com/acme/RefundSpecTest.java:31-34 | managed | clause=REFUND-002 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#repeatedRefund | managed/com/acme/RefundSpecTest.java:36-38 | managed | clause=REFUND-003 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#dynamicRefunds | managed/com/acme/RefundSpecTest.java:40-44 | managed | clause=REFUND-004 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#templateRefund | managed/com/acme/RefundSpecTest.java:46-48 | managed | clause=REFUND-005 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#qualifiedRefund | managed/com/acme/RefundSpecTest.java:50-52 | managed | clause=REFUND-006 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest#pendingRefund | managed/com/acme/RefundSpecTest.java:54-57 | managed | clause=REFUND-007 | spec=specs/refund.md | exempt=- | pending=PAY-1@2027-01-31
+com.acme.RefundSpecTest$Window#insideWindow | managed/com/acme/RefundSpecTest.java:64-66 | managed | clause=REFUND-008 | spec=specs/refund.md | exempt=- | pending=-
+com.acme.RefundSpecTest$Window$Late#lateUnannotated | managed/com/acme/RefundSpecTest.java:71-72 | managed | clause=- | spec=specs/refund.md | exempt=- | pending=-
+DefaultPackageTest#inTheDefaultPackage | hand/DefaultPackageTest.java:5-6 | hand-written | clause=- | spec=- | exempt=- | pending=-
+com.acme.OrdersTest#plain | hand/com/acme/OrdersTest.java:9-10 | hand-written | clause=- | spec=- | exempt=- | pending=-
+com.acme.OrdersTest#invalidPending | hand/com/acme/OrdersTest.java:12-14 | hand-written | clause=- | spec=- | exempt=- | pending=-
+com.acme.OrdersTest#validPending | hand/com/acme/OrdersTest.java:16-18 | hand-written | clause=- | spec=- | exempt=- | pending=PAY-2@2027-03-01
+com.acme.OrdersTest#singleMemberExempt | hand/com/acme/OrdersTest.java:20-22 | hand-written | clause=- | spec=- | exempt='' | pending=-
+com.acme.OrdersTest#markerExempt | hand/com/acme/OrdersTest.java:24-26 | hand-written | clause=- | spec=- | exempt='' | pending=-
+com.acme.OrdersTest#constantReason | hand/com/acme/OrdersTest.java:28-30 | hand-written | clause=- | spec=- | exempt='' | pending=-
+com.acme.legacy.LegacyTest#inheritsTheClassExemption | hand/com/acme/legacy/LegacyTest.java:10-11 | hand-written | clause=- | spec=- | exempt='' | pending=-
+com.acme.legacy.LegacyTest#ownExemption | hand/com/acme/legacy/LegacyTest.java:13-15 | hand-written | clause=- | spec=- | exempt='smoke test owned by ops' | pending=-
+com.acme.legacy.LegacyTest$Inner#inheritsFromTheOuterClass | hand/com/acme/legacy/LegacyTest.java:20-21 | hand-written | clause=- | spec=- | exempt='' | pending=-
+TOL020 hand/com/acme/OrdersTest.java:13 @TestotterPending needs a non-empty ticket literal
+TOL020 hand/com/acme/OrdersTest.java:13 @TestotterPending has an invalid until date '2027-02-30', expected YYYY-MM-DD
+TOL020 hand/com/acme/OrdersTest.java:21 @TestotterExempt needs a non-empty reason literal
+TOL020 hand/com/acme/OrdersTest.java:25 @TestotterExempt needs a non-empty reason literal
+TOL020 hand/com/acme/OrdersTest.java:29 @TestotterExempt needs a non-empty reason literal
+TOL020 hand/com/acme/legacy/LegacyTest.java:7 @TestotterExempt needs a non-empty reason literal

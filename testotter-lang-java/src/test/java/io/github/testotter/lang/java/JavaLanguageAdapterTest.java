@@ -115,7 +115,6 @@ class JavaLanguageAdapterTest {
                 JavaFixture.spec(Level.INTEGRATION, Optional.empty(), false), layout))
         .isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(() -> adapter.indexSupport(layout)).hasMessageContaining("T3.4");
-    assertThatThrownBy(() -> adapter.discoverTests(layout)).hasMessageContaining("T3.3");
     assertThatThrownBy(() -> adapter.testHash(null)).hasMessageContaining("T3.4");
     assertThatThrownBy(() -> adapter.fixtureHash(file)).hasMessageContaining("T3.4");
     assertThatThrownBy(() -> adapter.planFile(JavaFixture.unit("Root")))

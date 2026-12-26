@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.18 |
+| Version | 2.19 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -389,7 +389,7 @@ public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     SubjectModel describeSubject(Spec spec, ProjectLayout layout);     // signatures, Javadoc; no bodies by default
     SymbolLookup symbols(ProjectLayout layout);                       // lint TOL005/TOL006 (§6)
     SupportIndex indexSupport(ProjectLayout layout);
-    List<DiscoveredTest> discoverTests(ProjectLayout layout); // managed + unmanaged
+    TestDiscovery discoverTests(ProjectLayout layout);       // managed + unmanaged, with TOL020 problems
     String testHash(DiscoveredTest test);
     String fixtureHash(Path testClassFile);                  // per managed test class (§9.3)
     GeneratedFilePlan planFile(Spec spec);                   // target path + class name
@@ -423,6 +423,14 @@ Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `t
 - `@TestotterClause("ID")` on the method, `@TestotterSpec("path")` on the enclosing top-level class.
 - `@TestotterExempt(reason)` on class or method; empty reason → guardrail/lint error `TOL020`.
 - Nested classes: id uses `Outer$Inner#method`.
+
+Details (T3.3):
+- `discoverTests` returns `TestDiscovery(tests, problems)` (§23.10): the managed source roots first, then the hand-written ones; within a root, files sorted by relative path (`/`), methods in source order with nested classes where they are declared. A missing root has no tests; non-`.java` files are ignored.
+- Annotations match by simple name, so `@Test` and `@org.junit.jupiter.api.Test` are the same. `range` covers the method from its first annotation to its closing brace.
+- Attribute values are read only from string literals. `@TestotterSpec` and `@TestotterClause` identify the test, so a non-literal value or an invalid clause ID fails with `TOE-302` (with file and line).
+- `@TestotterExempt` applies to the method, else the nearest enclosing class that has it. A blank or non-literal `reason` is still exempt (`exemptReason` = the text read, possibly empty) and adds a `TOL020` problem at the annotation.
+- `@TestotterPending`: a blank or non-literal `ticket` keeps the marker and adds a `TOL020` problem; an `until` that is not a valid `YYYY-MM-DD` date adds a `TOL020` problem and leaves `pending` empty.
+- An unreadable root or file, or an unparseable file, fails with `TOE-302`.
 
 ### 9.3 Java adapter: `testHash` and `fixtureHash`
 `testHash` (per clause method):
@@ -1092,6 +1100,8 @@ Records and enums used by the SPIs above that earlier sections do not define. Un
 public interface SymbolLookup { boolean classExists(String fqcn); boolean driverExists(String name); boolean probeExists(String name); }   // lint lookups (§6)
 public record SubjectModel(String canonicalText, String hash) {}
 public record SupportIndex(String canonicalText, String hash) {}
+public record TestDiscovery(List<DiscoveredTest> tests, List<DiscoveryProblem> problems) {}   // §9.2
+public record DiscoveryProblem(String code, Path file, int line, String message) {}         // e.g. TOL020; line ≥ 1
 public record GeneratedFilePlan(Path path, String className) {}
 public record GeneratedFile(Path path, String source) {}
 public record CompileResult(List<CompileError> errors) { public boolean success(); }   // no errors
@@ -1363,3 +1373,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.16 | 2026-12-26 | T3.1: `SymbolLookup` moves to `testotter-spi` and `LanguageAdapter.symbols(layout)` provides it (§6, §9.1, §23.10); Java subject lookup, canonical text, `contextBodies`, errors and class lookup (§9.4); `TOE-301`, `TOE-302` (§17) |
 | 2.17 | 2026-12-26 | T3.2: annotations are `@Documented`; `verifyDependencies` build check for `testotter-junit` (§15) |
 | 2.18 | 2026-12-26 | §20: integration tests of the deterministic pipeline in an `integrationTest` source set of `testotter-core` (plan T4.4) |
+| 2.19 | 2026-12-26 | T3.3: `discoverTests` returns `TestDiscovery` with `TOL020` problems; discovery order, literal values, exempt inheritance, pending errors (§9.1, §9.2, §23.10) |

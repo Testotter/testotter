@@ -13,6 +13,7 @@ import io.github.testotter.spi.lang.PromptTemplate;
 import io.github.testotter.spi.lang.SubjectModel;
 import io.github.testotter.spi.lang.SupportIndex;
 import io.github.testotter.spi.lang.SymbolLookup;
+import io.github.testotter.spi.lang.TestDiscovery;
 import io.github.testotter.spi.lang.TestRunResult;
 import java.io.IOException;
 import java.io.InputStream;
@@ -99,9 +100,20 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     throw notYet("T3.4");
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Parses every {@code .java} file of the managed, then the hand-written test source roots (LLD
+   * §9.2). {@code TOL020} problems of {@code @TestotterExempt} and {@code @TestotterPending} are
+   * returned, not thrown.
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if a test source cannot be
+   *     read or parsed, or a {@code @TestotterSpec} or {@code @TestotterClause} value is not a
+   *     string literal or a valid clause ID
+   */
   @Override
-  public List<DiscoveredTest> discoverTests(final ProjectLayout layout) {
-    throw notYet("T3.3");
+  public TestDiscovery discoverTests(final ProjectLayout layout) {
+    return TestDiscoverer.discover(layout);
   }
 
   @Override

@@ -9,13 +9,16 @@ import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Finds and parses types in Java source roots (JavaParser, language level 21). */
 final class JavaSources {
@@ -94,5 +97,23 @@ final class JavaSources {
 
   static String slashes(final Path path) {
     return path.toString().replace('\\', '/');
+  }
+
+  /** Lists the {@code .java} files below a root, sorted by relative path; none if it is absent. */
+  static List<Path> javaFiles(final Path root) {
+    if (!Files.isDirectory(root)) {
+      return List.of();
+    }
+    try (Stream<Path> files = Files.walk(root)) {
+      return files
+          .filter(file -> Files.isRegularFile(file) && file.toString().endsWith(".java"))
+          .sorted(Comparator.comparing(file -> slashes(root.relativize(file))))
+          .toList();
+    } catch (IOException e) {
+      throw JavaErrors.unparseable(slashes(root), e.getMessage(), e);
+    } catch (UncheckedIOException e) {
+      // Files.walk reports errors below the root while the stream is consumed.
+      throw JavaErrors.unparseable(slashes(root), e.getCause().getMessage(), e);
+    }
   }
 }

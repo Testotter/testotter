@@ -45,9 +45,9 @@ public interface LanguageAdapter extends TestotterExtension {
    * Discovers managed and hand-written tests (LLD §9.2).
    *
    * @param layout the project layout
-   * @return every discovered test method
+   * @return every discovered test method and the problems in its Testotter annotations
    */
-  List<DiscoveredTest> discoverTests(ProjectLayout layout);
+  TestDiscovery discoverTests(ProjectLayout layout);
 
   /**
    * Hashes one test method over its normalized syntax tree (LLD §9.3).

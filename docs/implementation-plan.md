@@ -227,7 +227,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** compiled class version is 65; `@TestotterClause` methods carry tag `testotter`; `@TestotterPending` methods carry tag `testotter-pending`.
 
 #### T3.3 Test discovery
-- **Status:** todo
+- **Status:** in review — PR #30
 - **Depends on:** T3.1, T3.2 · **LLD refs:** §9.2
 - **Deliverables:** `discoverTests` returning `DiscoveredTest` for managed and hand-written source sets; exempt and pending parsing.
 - **Acceptance:** fixtures cover all five test annotations, nested classes, qualified annotation names, `@TestotterExempt` with empty reason (reported), `@TestotterPending` with invalid date (reported).
