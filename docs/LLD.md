@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.26 |
+| Version | 2.27 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -672,6 +672,12 @@ Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a 
   - `hits` = 1 if the clause is L2 or L3, else 0.
   - `Then` lines: `branch="true"` and `condition-coverage="100% (1/1)"` if the step's index is in `assertedThenSteps` (mapped to the current source line by the parser) and the clause passed, else `0% (0/1)`.
 - Line-rate / branch-rate computed from the above. Prose lines are omitted (neither covered nor uncovered).
+
+API (T5.3): `CoberturaWriter.toXml(CoverageReport report, List<Spec> specs, Map<String, LockFile> locks, String source, Instant timestamp)` returns the document; `write(file, xml)` writes it as UTF-8.
+- **Document.** Starts with the `coverage-04` `DOCTYPE` (`http://cobertura.sourceforge.net/xml/coverage-04.dtd`) and uses `\n` line breaks with two-space indentation. `version="testotter-1"`; `timestamp` is epoch milliseconds from the engine clock; every `complexity` is `0`; each class has an empty `<methods/>`.
+- **Names.** The package name is the spec's directory with `.` for `/` (`""` for a spec at the project root). The class name is the file name without `.md`. Packages are sorted by name, classes by spec path, lines by number.
+- **Then lines.** These are the lines whose role is `THEN`, so an `And`/`But` after `Then` counts as well (§4). An index in `assertedThenSteps` maps to `Clause.steps[index].line` in the current spec. Indexes out of range and indexes of steps that are not Then lines are ignored. A clause "passed" when it is L2 or L3, the same rule as `hits`. A spec without a lock has no covered condition.
+- **Rates.** `covered / valid`, written with `Double.toString`; `1.0` when there is nothing to count.
 
 ### 11.5 HTML report
 `build/testotter/coverage/html/index.html`: single self-contained page per spec (inline CSS), rendered markdown with a left gutter coloured by line hit, clause badges (state + level), link to test source path. Generated with a small template engine (JTE or plain StringBuilder; no JS required).
@@ -1490,3 +1496,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.24 | 2026-12-26 | T4.3: `BaselineService` creation rules (§11.2) |
 | 2.25 | 2026-12-26 | T5.1: test results from Open Test Reporting XML instead of Gradle JUnit XML, which names tests by display name: `TestResultReader`, `TestResults`, test ID and aggregation rules (§13); report location and `junit-platform-reporting` in the plugin's test tasks (§16.4); `TOE-501` (§17); §21 |
 | 2.26 | 2026-12-26 | T5.2: `CoverageEngine`, `CoverageReport`, `ClauseCoverage`, `RunResult`, `CoverageThresholds` and `TOE-502` (§13); `coverage.json` lists `tests` like `verify.json`, with result, ratio and line rules (§11.3) |
+| 2.27 | 2026-12-26 | T5.3: `CoberturaWriter` API, document layout, names, Then-line conditions from `assertedThenSteps` and rates (§11.4) |

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage line-rate="0.42857142857142855" branch-rate="0.25" lines-covered="6" lines-valid="14" branches-covered="1" branches-valid="4" complexity="0" version="testotter-1" timestamp="1798280130000">
+  <sources>
+    <source>/work/project</source>
+  </sources>
+  <packages>
+    <package name="specs.disputes" line-rate="0.0" branch-rate="0.0" complexity="0">
+      <classes>
+        <class name="chargeback" filename="specs/disputes/chargeback.md" line-rate="0.0" branch-rate="0.0" complexity="0">
+          <methods/>
+          <lines>
+            <line number="8" hits="0"/>
+            <line number="9" hits="0"/>
+            <line number="10" hits="0"/>
+            <line number="11" hits="0" branch="true" condition-coverage="0% (0/1)"/>
+          </lines>
+        </class>
+      </classes>
+    </package>
+    <package name="specs.payment" line-rate="0.6" branch-rate="0.3333333333333333" complexity="0">
+      <classes>
+        <class name="refund" filename="specs/payment/refund.md" line-rate="0.6" branch-rate="0.3333333333333333" complexity="0">
+          <methods/>
+          <lines>
+            <line number="8" hits="1"/>
+            <line number="10" hits="1"/>
+            <line number="11" hits="1"/>
+            <line number="12" hits="1"/>
+            <line number="13" hits="1" branch="true" condition-coverage="100% (1/1)"/>
+            <line number="14" hits="1" branch="true" condition-coverage="0% (0/1)"/>
+            <line number="16" hits="0"/>
+            <line number="17" hits="0"/>
+            <line number="18" hits="0"/>
+            <line number="19" hits="0" branch="true" condition-coverage="0% (0/1)"/>
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

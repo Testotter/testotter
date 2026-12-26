@@ -279,7 +279,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** one fixture per level; ratios computed correctly; threshold breach → typed failure.
 
 #### T5.3 Cobertura writer
-- **Status:** todo
+- **Status:** in review — PR #39
 - **Depends on:** T5.2 · **LLD refs:** §11.4
 - **Deliverables:** `CoberturaWriter`.
 - **Acceptance:** output validates against `coverage-04.dtd`; golden comparison; prose lines omitted; `Then` lines carry condition coverage derived from `assertedThenSteps`; inserting lines above a clause does not change its conditions.

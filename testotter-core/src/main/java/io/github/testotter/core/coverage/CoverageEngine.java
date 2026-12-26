@@ -34,18 +34,10 @@ public final class CoverageEngine {
       final VerifyResult verify,
       final TestResults results,
       final Set<String> strongTests) {
-    final Map<String, Clause> clauses = new HashMap<>();
-    for (final Spec spec : specs) {
-      final String path = spec.path().toString().replace('\\', '/');
-      spec.clauses().forEach(clause -> clauses.put(key(path, clause.id().value()), clause));
-    }
+    final SpecClauses clauses = new SpecClauses(specs);
     final List<ClauseCoverage> coverage = new ArrayList<>();
     for (final ClauseVerdict verdict : verify.clauses()) {
-      final Clause clause = clauses.get(key(verdict.spec(), verdict.clause().value()));
-      if (clause == null) {
-        throw new IllegalArgumentException(
-            "no clause " + verdict.clause().value() + " in spec " + verdict.spec());
-      }
+      final Clause clause = clauses.get(verdict.spec(), verdict.clause());
       final Optional<RunResult> result = result(verdict.tests(), results);
       coverage.add(
           new ClauseCoverage(
@@ -58,10 +50,6 @@ public final class CoverageEngine {
               lines(clause)));
     }
     return new CoverageReport(coverage);
-  }
-
-  private static String key(final String spec, final String clause) {
-    return spec + "#" + clause;
   }
 
   private static Optional<RunResult> result(final List<String> tests, final TestResults results) {
