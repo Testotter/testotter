@@ -273,7 +273,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** fixtures from real Gradle output (passed, failed, skipped, parameterized with one failing invocation → FAILED); a display name does not change the test ID.
 
 #### T5.2 Coverage engine and JSON
-- **Status:** todo
+- **Status:** in review — PR #38
 - **Depends on:** T5.1 · **LLD refs:** §13, §11.3
 - **Deliverables:** `CoverageEngine` (L0–L3 rules for Phase 1), `coverage.json` writer, thresholds.
 - **Acceptance:** one fixture per level; ratios computed correctly; threshold breach → typed failure.

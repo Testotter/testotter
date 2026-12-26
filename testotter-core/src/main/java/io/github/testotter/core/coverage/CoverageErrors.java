@@ -8,6 +8,9 @@ public final class CoverageErrors {
   /** A test report cannot be read or parsed. */
   public static final String REPORT = "TOE-501";
 
+  /** A coverage ratio is below its threshold. */
+  public static final String BELOW_THRESHOLD = "TOE-502";
+
   private CoverageErrors() {}
 
   static TestotterException report(final String file, final String problem, final Throwable cause) {

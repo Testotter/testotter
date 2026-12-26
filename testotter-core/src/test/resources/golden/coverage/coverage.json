@@ -1,0 +1,67 @@
+{
+  "testotterCoverage" : 1,
+  "summary" : {
+    "clauses" : 4,
+    "L0" : 1,
+    "L1" : 1,
+    "L2" : 1,
+    "L3" : 1,
+    "strongRatio" : 0.25,
+    "passingRatio" : 0.50
+  },
+  "specs" : [ {
+    "path" : "specs/payment/chargeback.md",
+    "clauses" : [ {
+      "id" : "CHARGE-001",
+      "level" : "L0",
+      "state" : "MISSING_TEST",
+      "tests" : [ ],
+      "result" : null,
+      "lines" : {
+        "8" : "HEADING",
+        "10" : "GIVEN",
+        "11" : "WHEN",
+        "12" : "THEN"
+      }
+    } ]
+  }, {
+    "path" : "specs/payment/refund.md",
+    "clauses" : [ {
+      "id" : "REFUND-001",
+      "level" : "L2",
+      "state" : "IN_SYNC",
+      "tests" : [ "com.acme.payment.RefundServiceSpecTest#full" ],
+      "result" : "PASSED",
+      "lines" : {
+        "8" : "HEADING",
+        "10" : "GIVEN",
+        "11" : "WHEN",
+        "12" : "THEN"
+      }
+    }, {
+      "id" : "REFUND-002",
+      "level" : "L3",
+      "state" : "IN_SYNC",
+      "tests" : [ "com.acme.payment.RefundServiceSpecTest#late" ],
+      "result" : "PASSED",
+      "lines" : {
+        "14" : "HEADING",
+        "15" : "GIVEN",
+        "16" : "WHEN",
+        "17" : "THEN"
+      }
+    }, {
+      "id" : "REFUND-003",
+      "level" : "L1",
+      "state" : "TEST_EDITED",
+      "tests" : [ "com.acme.payment.RefundServiceSpecTest#partial" ],
+      "result" : "FAILED",
+      "lines" : {
+        "19" : "HEADING",
+        "20" : "GIVEN",
+        "21" : "WHEN",
+        "22" : "THEN"
+      }
+    } ]
+  } ]
+}

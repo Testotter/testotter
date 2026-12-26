@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.25 |
+| Version | 2.26 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-26 |
@@ -652,11 +652,17 @@ Creation (T4.3): `new BaselineService(clock).create(discoveredTests)` returns a 
   "summary": { "clauses": 42, "L0": 2, "L1": 3, "L2": 30, "L3": 7, "strongRatio": 0.17, "passingRatio": 0.88 },
   "specs": [ {
     "path": "specs/payment/refund.md",
-    "clauses": [ { "id": "REFUND-003", "level": "L2", "state": "IN_SYNC", "test": "…", "result": "PASSED",
+    "clauses": [ { "id": "REFUND-003", "level": "L2", "state": "IN_SYNC", "tests": [ "…" ], "result": "PASSED",
                    "lines": { "40": "HEADING", "41": "GIVEN", "43": "THEN" } } ]
   } ]
 }
 ```
+
+- **Order and layout.** Written by `CoverageJson` (T5.2), pretty-printed with `\n` line breaks. Specs appear in the order of their first clause in `verify.json` (by path); clauses keep spec order.
+- **Ratios.** `passingRatio = (L2 + L3) / clauses` and `strongRatio = L3 / clauses`, both `1.0` without clauses. The JSON rounds them half up to two decimals; thresholds compare the exact ratios.
+- **`tests`.** The managed tests of the clause, as in `verify.json`. There are several only for `DUPLICATE_TEST`.
+- **`result`.** The worst result of those tests, in the order `PASSED` < `SKIPPED` < `NOT_RUN` (in no test report) < `FAILED`. It is `null` without a test.
+- **`lines`.** The clause's line roles (§4) by line number in ascending order. Prose lines are omitted, as in §11.4.
 
 ### 11.4 Cobertura mapping (O6)
 `build/testotter/coverage/cobertura.xml`, DTD `coverage-04`:
@@ -817,7 +823,26 @@ Test results come from JUnit Platform Open Test Reporting XML, not from Gradle's
 - **Errors.** A report that cannot be read or parsed, has an unknown status or misses an attribute raises `TOE-501`. A missing directory is listed in `missingDirectories` (§17).
 - **Parsing.** Elements are matched by local name, so a newer schema version with the same names reads unchanged. DTDs and external entities are disabled.
 
-Thresholds: `coverage.minPassing` and `coverage.minStrong` (ratios); task fails below them.
+API (T5.2):
+
+```java
+CoverageReport CoverageEngine.compute(List<Spec> specs, VerifyResult verify,     // §12.4
+                                      TestResults results, Set<String> strongTests);
+public record CoverageReport(List<ClauseCoverage> clauses) {                     // one per clause verdict
+    int count(CoverageLevel level); double passingRatio(); double strongRatio(); }
+public record ClauseCoverage(String spec, ClauseId clause, VerifyState state, List<String> tests,
+                             Optional<RunResult> result, CoverageLevel level, Map<Integer, LineRole> lines) {}
+public enum CoverageLevel { L0, L1, L2, L3 }
+public enum RunResult { PASSED, SKIPPED, NOT_RUN, FAILED }                        // worst wins
+public record CoverageThresholds(double minPassing, double minStrong) {          // 0..1, defaults 0 (§26)
+    List<ThresholdBreach> breaches(CoverageReport report);
+    void enforce(CoverageReport report); }                                         // TOE-502
+```
+
+- **Purity.** `compute` is pure. `strongTests` is computed by the caller (the engine): in Phase 1 it holds the integration tests whose source passes G006 and G009; unit tests are never in it; in Phase 2 PIT adds unit tests. A clause is L3 when it is L2 and every one of its tests is strong.
+- **Consistency.** A verdict whose clause is not in `specs` is an `IllegalArgumentException`.
+
+Thresholds: `coverage.minPassing` and `coverage.minStrong` (ratios); task fails below them. `CoverageThresholds.enforce` throws `TOE-502` and names every breached threshold, for example `coverage below threshold: coverage.minStrong 0.17 < 0.20`. A ratio equal to its threshold passes.
 
 ---
 
@@ -985,6 +1010,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-302` | Java source cannot be read or parsed (§9) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 | `TOE-501` | a test report cannot be read or parsed (§13) |
+| `TOE-502` | coverage below `coverage.minPassing` or `coverage.minStrong` (§13) |
 
 ---
 
@@ -1463,3 +1489,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.23 | 2026-12-26 | T4.2: `Outcome`, `VerifyPolicy`, `VerifyReport.judge` with UTC pending expiry (§12.3); console format with `FixCommands` and the `verify.json` format (§12.4) |
 | 2.24 | 2026-12-26 | T4.3: `BaselineService` creation rules (§11.2) |
 | 2.25 | 2026-12-26 | T5.1: test results from Open Test Reporting XML instead of Gradle JUnit XML, which names tests by display name: `TestResultReader`, `TestResults`, test ID and aggregation rules (§13); report location and `junit-platform-reporting` in the plugin's test tasks (§16.4); `TOE-501` (§17); §21 |
+| 2.26 | 2026-12-26 | T5.2: `CoverageEngine`, `CoverageReport`, `ClauseCoverage`, `RunResult`, `CoverageThresholds` and `TOE-502` (§13); `coverage.json` lists `tests` like `verify.json`, with result, ratio and line rules (§11.3) |
