@@ -5,15 +5,21 @@ import io.github.testotter.spi.credentials.CredentialProvider;
 import io.github.testotter.tck.CredentialProviderContract;
 import java.util.Optional;
 
-/** A trivial credential provider passes {@link CredentialProviderContract}. */
+/** A trivial credential provider that knows one name passes {@link CredentialProviderContract}. */
 class TrivialCredentialProviderTest extends CredentialProviderContract {
 
   @Override
   protected CredentialProvider extension() {
-    return new Trivial();
+    return new OneCredential();
   }
 
-  private static final class Trivial implements CredentialProvider {
+  @Override
+  protected Optional<String> knownName() {
+    return Optional.of("trivial.apiKey");
+  }
+
+  /** Resolves only {@code trivial.apiKey}. */
+  static class OneCredential implements CredentialProvider {
     @Override
     public String id() {
       return "trivial-credential-provider";
@@ -26,7 +32,9 @@ class TrivialCredentialProviderTest extends CredentialProviderContract {
 
     @Override
     public Optional<Credential> resolve(final String name) {
-      return Optional.empty();
+      return "trivial.apiKey".equals(name)
+          ? Optional.of(new Credential(name, "trivial-secret"))
+          : Optional.empty();
     }
   }
 }

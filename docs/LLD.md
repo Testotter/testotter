@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.31 |
+| Version | 2.32 |
 | Status | Draft |
 | Based on | HLD.md |
-| Last Updated | 2026-12-26 |
+| Last Updated | 2026-12-27 |
 
 ---
 
@@ -1030,6 +1030,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-301` | subject class missing or not in the main sources (§9.4) |
 | `TOE-302` | Java source cannot be read or parsed (§9) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
+| `TOE-402` | an audit sink marked `required` failed (§28.2) |
 | `TOE-501` | a test report cannot be read or parsed (§13) |
 | `TOE-502` | coverage below `coverage.minPassing` or `coverage.minStrong` (§13) |
 | `TOE-503` | malformed `coverage.json` or another format (§11.3) |
@@ -1228,7 +1229,11 @@ public interface CredentialProvider extends TestotterExtension {
 }
 ```
 
-Chain: providers are asked in `order()`; first non-empty wins. Built-ins: `env` (maps `anthropic.apiKey` → `ANTHROPIC_API_KEY`, configurable), shipped in `testotter-engine`; `aws` (default AWS credential chain), shipped in `testotter-credentials-aws`. Only agent adapters consume credentials, so the chain is discovered over the generation class loader (§25.3), which also sees the engine's built-ins; the deterministic path never loads the AWS SDK (§3.1). `Credential` values are never logged, never part of hashes and never written to audit records.
+Chain: providers are asked in `order()`; first non-empty wins. Built-ins: `env` (maps `anthropic.apiKey` → `ANTHROPIC_API_KEY`, configurable, see below), shipped in `testotter-engine`; `aws` (default AWS credential chain), shipped in `testotter-credentials-aws`. Only agent adapters consume credentials, so the chain is discovered over the generation class loader (§25.3), which also sees the engine's built-ins; the deterministic path never loads the AWS SDK (§3.1). `Credential` values are never logged, never part of hashes and never written to audit records.
+
+Engine classes (T6.3, `io.github.testotter.engine.credentials`):
+- **`CredentialChain(providers)`** is itself a `CredentialProvider` (ID `credential-chain`): it asks the providers in list order (`ExtensionRegistry.extensions` order) and returns the first non-empty answer. It is the `credentials` of `GenerationEnvironment`.
+- **`EnvCredentialProvider`** (ID `env`, `order()` 0) is registered in `META-INF/services`, so it is discovered through the built-in source. A name maps to a variable by splitting camel case and replacing `.` and `-` with `_`, in upper case: `anthropic.apiKey` → `ANTHROPIC_API_KEY`, `aws.default` → `AWS_DEFAULT`, `my-org.serviceToken` → `MY_ORG_SERVICE_TOKEN`. `extensions.env.settings` maps a name to another variable (`anthropic.apiKey: MY_KEY`); a variable name that is not `[A-Za-z_][A-Za-z0-9_]*` fails `init` (`TOE-614`). An unset or blank variable resolves to empty. Tests inject the environment through the constructor.
 
 ### 23.8 `PolicyEnforcer` and `AuditSink` — §28
 
@@ -1460,6 +1465,7 @@ public record TestotterConfig(List<String> specs, String language, Layout layout
 - **Sources.** A default has the location `default`, a file value `<file>:<line>` of its key, an override the front end, such as `gradle` or `cli`.
 - **`render()`** prints one `key = value  # source` line per key, in key order, each ending with `\n`. Lists print as `[a, b]`, settings as `{name: value}`. This is the output of `testotter config` and `testotterConfig`.
 - **`view()`** flattens the configuration for `PolicyEnforcer.checkConfig` (§28): lists are comma-separated, and every setting becomes its own `<key>.<name>` entry, such as `extensions.my-org-policy.settings.required`.
+- **`Extensions.required()`** returns the IDs whose `extensions.<id>.settings.required` is `true`: the report and audit sinks whose failure stops the operation (§23.6, §28.2).
 
 ---
 
@@ -1514,7 +1520,7 @@ public interface AuditSink extends TestotterExtension {
 }
 
 public record AuditRecord(
-    Instant timestamp, String testotterVersion, String operation,      // generate | review | import
+    Instant timestamp, String testotterVersion, String operation,      // generate | review | import; for a checkConfig denial the engine operation
     String user,                                                    // from EngineEnvironment (OS user or CI identity)
     String projectId, List<String> clauseIds,
     String adapterId, String modelId,
@@ -1525,8 +1531,27 @@ public record AuditRecord(
 ```
 
 - Prompt and response bodies are **not** in the record (they may contain code); a sink that needs them must be explicitly configured with `includeBodies: true` and is subject to the same context policies.
-- Built-in `file` sink: JSON lines at `build/testotter/audit/audit.jsonl`, enabled by default.
-- Sink failures: by default logged; `extensions.<id>.settings.required: true` makes a failing sink stop the operation (for environments where unaudited calls are not acceptable).
+- Built-in `audit-file` sink: JSON lines at `build/testotter/audit/audit.jsonl`, enabled by default.
+- Sink failures: by default logged; `extensions.<id>.settings.required: true` makes a failing sink stop the operation (`TOE-402`; for environments where unaudited calls are not acceptable).
+
+### 28.3 Engine plumbing (T6.3)
+
+```java
+// io.github.testotter.engine.audit
+public record AuditContext(Clock clock, String testotterVersion, String user, String projectId) {}
+public final class AuditLog { AuditLog(List<AuditSink> sinks, Set<String> required, Consumer<String> warnings); void record(AuditRecord r); }
+public final class FileAuditSink implements AuditSink { FileAuditSink(Path outputDir); }   // ID audit-file
+// io.github.testotter.engine.policy
+public final class PolicyChain {
+    PolicyChain(List<PolicyEnforcer> enforcers, AuditLog audit, AuditContext context);
+    void checkConfig(String operation, EffectiveConfigView config);
+    void checkAgentCall(AgentCallView call, List<String> clauseIds, int redactions);
+}
+```
+
+- **`AuditLog`** passes each record to every sink in list order. A sink that throws a `RuntimeException` is reported to `warnings` as `audit sink <id> failed: <message>` and the next sink runs. If its ID is in `required` (`TestotterConfig.Extensions.required()`, the IDs with `settings.required: true`), `TOE-402` is thrown instead and the later sinks do not run.
+- **`PolicyChain`** asks the enforcers in list order and stops at the first `Deny`. It records a `denied` record with the reason, then throws `TOE-401`: `policy <id> denied the configuration for <operation>: <reason>` or `policy <id> denied the <operation> call to <adapter> model <model>: <reason>`. If recording the denial fails with `TOE-402`, that exception is added as suppressed to the `TOE-401`. A `checkConfig` denial is recorded with the engine operation (such as `verify`), `agent.generate.adapter` and `agent.generate.settings.model` (empty when not set), no clauses, no context files, no redactions and zero usage. A `checkAgentCall` denial uses the call's operation, adapter, model and context files, and the given clauses and redactions. Allowed checks are not recorded; the record after an allowed call is written by the caller (T9).
+- **`FileAuditSink`** appends one line per record to `<outputDir>/audit/audit.jsonl` (UTF-8, `\n`, created with its directories). Each line is one compact JSON object with the `AuditRecord` components in order; `timestamp` is ISO-8601 UTC, `costUsd` a plain decimal number, and `denialReason` is present only for denials. The sink never reads context files and writes no prompt or response bodies.
 
 ---
 
@@ -1544,9 +1569,9 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
 | `ReportSinkContract` | `accepts()` is non-null without null elements; `publish` succeeds for a valid document of every accepted kind. `document(kind)` provides it: by default an empty report as the core writes it (`{}` for `GENERATE` until T10); sinks that need a fixture override it. Sinks may throw on failure: `ReportPublisher` isolates failures (§23.6) |
-| `CredentialProviderContract` | unknown names return empty; values not present in `toString()` |
-| `PolicyEnforcerContract` | decisions are pure functions of input; denial carries a reason |
-| `AuditSinkContract` | records are written in order; no prompt bodies unless configured |
+| `CredentialProviderContract` | unknown names return empty (`unknownName()`, default `testotter-tck.unknown-credential`); the secret of `knownName()` (optional, default empty) is in neither the credential's nor the provider's `toString()` |
+| `PolicyEnforcerContract` | decisions are pure functions of input: repeated checks of `configs()` and `agentCalls()` (overridable samples) give equal decisions on the same and on a new instance; no decision is `null`; every denial carries a non-blank reason |
+| `AuditSinkContract` | records are written in order; no prompt bodies unless configured: with empty settings, a record whose context file exists does not bring the file's content into the output. The implementing test provides `written(sink)`, the text the sink has written |
 
 `testotter-tck` versions match `testotter-spi`. An extension is **compatible** with a core release when its TCK run against that release's `testotter-tck` passes; private distributions run the TCK on every core upgrade before rollout.
 
@@ -1589,3 +1614,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.29 | 2026-12-26 | T5.5: self-contained `coverage.json` (test files, `assertedThenLines`, `CoverageJson.read`, §11.3); `CoverageInput`, `CoveredTest` (§13); report-only Cobertura and HTML writers (§11.4, §11.5); `ReportPublisher` and the built-in sinks (§23.6); `ReportSinkContract` checks (§29); `TOE-503`, `TOE-504` (§17) |
 | 2.30 | 2026-12-26 | T6.1: configuration loading, key types, validation, overrides, sources, `render()` and `view()` (§26.3); `TOE-601` to `TOE-603` (§17) |
 | 2.31 | 2026-12-26 | T6.2: `ExtensionRegistry`, built-in and external sources, mandatory IDs, selection, checks and initialisation order (§24.1); `TOE-611` to `TOE-614` (§17) |
+| 2.32 | 2026-12-27 | T6.3: `CredentialChain` and the `env` provider's name mapping and settings (§23.7); built-in audit sink ID `audit-file`, `checkConfig` denials audited with the engine operation (§28.2); `AuditLog`, `PolicyChain`, `FileAuditSink` line format (§28.3); `TestotterConfig.Extensions.required()` (§26.3); credential, policy and audit contract checks (§29); `TOE-402` (§17) |

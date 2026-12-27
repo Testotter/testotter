@@ -3,16 +3,26 @@ package io.github.testotter.tck.trivial;
 import io.github.testotter.spi.audit.AuditRecord;
 import io.github.testotter.spi.audit.AuditSink;
 import io.github.testotter.tck.AuditSinkContract;
+import java.util.ArrayList;
+import java.util.List;
 
-/** A trivial audit sink passes {@link AuditSinkContract}. */
+/** A trivial audit sink that keeps its records in memory passes {@link AuditSinkContract}. */
 class TrivialAuditSinkTest extends AuditSinkContract {
 
   @Override
   protected AuditSink extension() {
-    return new Trivial();
+    return new MemoryAuditSink();
   }
 
-  private static final class Trivial implements AuditSink {
+  @Override
+  protected String written(final AuditSink sink) {
+    return String.join("", ((MemoryAuditSink) sink).lines);
+  }
+
+  /** Writes each record's clauses and context files, one line per record. */
+  static class MemoryAuditSink implements AuditSink {
+    final List<String> lines = new ArrayList<>();
+
     @Override
     public String id() {
       return "trivial-audit-sink";
@@ -25,7 +35,7 @@ class TrivialAuditSinkTest extends AuditSinkContract {
 
     @Override
     public void record(final AuditRecord record) {
-      // Discards every record.
+      lines.add(record.clauseIds() + " " + record.contextFiles() + "\n");
     }
   }
 }

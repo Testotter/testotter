@@ -6,15 +6,18 @@ import io.github.testotter.spi.policy.PolicyDecision;
 import io.github.testotter.spi.policy.PolicyEnforcer;
 import io.github.testotter.tck.PolicyEnforcerContract;
 
-/** A trivial policy enforcer passes {@link PolicyEnforcerContract}. */
+/** A trivial enforcer that denies one model passes {@link PolicyEnforcerContract}. */
 class TrivialPolicyEnforcerTest extends PolicyEnforcerContract {
 
   @Override
   protected PolicyEnforcer extension() {
-    return new Trivial();
+    return new DenyModel();
   }
 
-  private static final class Trivial implements PolicyEnforcer {
+  /** Denies the model {@code claude-sonnet-5-6}, in the configuration and in agent calls. */
+  static class DenyModel implements PolicyEnforcer {
+    private static final String MODEL = "claude-sonnet-5-6";
+
     @Override
     public String id() {
       return "trivial-policy-enforcer";
@@ -27,12 +30,16 @@ class TrivialPolicyEnforcerTest extends PolicyEnforcerContract {
 
     @Override
     public PolicyDecision checkConfig(final EffectiveConfigView config) {
-      return PolicyDecision.allow();
+      return config.get("agent.generate.settings.model").filter(MODEL::equals).isPresent()
+          ? PolicyDecision.deny("model " + MODEL + " is not allowed")
+          : PolicyDecision.allow();
     }
 
     @Override
     public PolicyDecision checkAgentCall(final AgentCallView call) {
-      return PolicyDecision.allow();
+      return MODEL.equals(call.modelId())
+          ? PolicyDecision.deny("model " + MODEL + " is not allowed")
+          : PolicyDecision.allow();
     }
   }
 }

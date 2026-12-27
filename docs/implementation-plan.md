@@ -299,21 +299,21 @@ M0 ───────────┴→ M8 ───────────�
 ### M6 — Engine, Configuration, CLI, Governance
 
 #### T6.1 `testotter.yaml` model, loader and resolution
-- **Status:** in review — PR #44
+- **Status:** done — PR #44
 - **Depends on:** T0.5 · **Modules:** `testotter-engine` · **LLD refs:** §26
 - **Deliverables:** `TestotterConfig` (typed, immutable), YAML loader with schema validation and line-numbered errors, merge of defaults → file → front-end overrides, `EffectiveConfig` with the source of every value.
 - **Acceptance:** golden tests for the full LLD §26.1 example; unknown keys and wrong types reported with file:line; override precedence tested per property.
 
 #### T6.2 Extension discovery, enablement and versioning
-- **Status:** in review — PR #45
+- **Status:** done — PR #45
 - **Depends on:** T6.1 · **LLD refs:** §24
 - **Deliverables:** `ExtensionRegistry` (ServiceLoader over supplied class loaders), enablement via `extensions.enabled` / `disabled`, `spiRange` compatibility check, settings passed to `init`, ordering by `order()`.
 - **Acceptance:** an extension on the class path but not enabled never runs; enabled but missing → configuration error; incompatible `spiRange` → error naming extension and versions; built-in `default` context policy and built-in guardrails cannot be disabled.
 
 #### T6.3 Credentials, policy and audit
-- **Status:** todo
+- **Status:** in review — PR #47
 - **Depends on:** T6.2 · **LLD refs:** §23.7, §28
-- **Deliverables:** credential provider chain and the built-in `env` `CredentialProvider` (the `aws` provider is T8.5); `PolicyEnforcer` chain with `checkConfig` and `checkAgentCall` hooks; `AuditRecord` and built-in `file` audit sink (`build/testotter/audit/audit.jsonl`); `required` sink handling; `PolicyEnforcerContract`, `AuditSinkContract`, `CredentialProviderContract` completed in `testotter-tck`.
+- **Deliverables:** credential provider chain and the built-in `env` `CredentialProvider` (the `aws` provider is T8.5); `PolicyEnforcer` chain with `checkConfig` and `checkAgentCall` hooks; `AuditRecord` and built-in `audit-file` audit sink (`build/testotter/audit/audit.jsonl`); `required` sink handling; `PolicyEnforcerContract`, `AuditSinkContract`, `CredentialProviderContract` completed in `testotter-tck`.
 - **Acceptance:** a test enforcer denying a model stops the operation with `TOE-401`; audit records contain no credentials and no prompt bodies; a failing `required` audit sink stops the operation; built-ins pass their contracts.
 
 #### T6.4 `TestotterEngine` deterministic operations

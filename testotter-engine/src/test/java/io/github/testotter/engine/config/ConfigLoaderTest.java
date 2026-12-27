@@ -81,6 +81,22 @@ class ConfigLoaderTest {
   }
 
   @Test
+  void requiredExtensionsAreThoseWithRequiredTrue() {
+    final TestotterConfig config =
+        ConfigFixtures.parse(
+            """
+            testotter: 1
+            extensions:
+              org-audit: { settings: { required: true } }
+              report-json: { settings: { required: false } }
+              org-policy: { settings: { endpoint: x } }
+              audit-file: { settings: { required: true } }
+            """);
+
+    assertThat(config.extensions().required()).containsExactly("audit-file", "org-audit");
+  }
+
+  @Test
   void typedConfigNeedsEveryDefaultedKey() {
     assertThatThrownBy(() -> TestotterConfig.from(new EffectiveConfig(new TreeMap<>())))
         .isInstanceOf(IllegalArgumentException.class)

@@ -1,12 +1,15 @@
 package io.github.testotter.engine.config;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The typed, immutable configuration (LLD §26.1), built from an {@link EffectiveConfig}.
@@ -223,6 +226,22 @@ public record TestotterConfig(
       enabled = List.copyOf(enabled);
       disabled = List.copyOf(disabled);
       settings = Map.copyOf(settings);
+    }
+
+    /**
+     * Returns the IDs of the extensions whose failure stops the operation: those with {@code
+     * extensions.<id>.settings.required: true} (LLD §23.6, §28.2).
+     *
+     * @return the IDs, sorted
+     */
+    public Set<String> required() {
+      final Set<String> ids = new TreeSet<>();
+      settings.forEach((id, values) -> {
+        if ("true".equals(values.get("required"))) {
+          ids.add(id);
+        }
+      });
+      return Collections.unmodifiableSet(ids);
     }
   }
 

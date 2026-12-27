@@ -22,6 +22,11 @@ class ExtensionContractTest {
       protected AuditSink extension() {
         return extension;
       }
+
+      @Override
+      protected String written(final AuditSink sink) {
+        return "";
+      }
     };
   }
 
