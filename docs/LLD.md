@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.43 |
+| Version | 2.44 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -898,12 +898,19 @@ Adapters never read environment variables or credential files directly; they ask
 
 | Adapter | Transport | Settings | Notes |
 |---------|-----------|----------|-------|
-| `anthropic` | `java.net.http` → Messages API | `model`, `credential` (default `anthropic.apiKey`), `baseUrl`, `maxTokens` | temperature 0; JSON extracted from the first fenced/raw JSON object |
-| `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model`, `region`, `credential` (default `aws.default`) | AWS credentials obtained through the provider chain; temperature 0 |
+| `anthropic` | `java.net.http` → Messages API | `model` (required), `credential` (default `anthropic.apiKey`), `baseUrl`, `maxTokens`, `effort`, `temperature`, `inputUsdPerMTok`, `outputUsdPerMTok` | no sampling parameters unless `temperature` is set (current models reject them); JSON extracted from the first fenced/raw JSON object. See below |
+| `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model`, `region`, `credential` (default `aws.default`) | AWS credentials obtained through the provider chain; no sampling parameters unless `temperature` is set |
 | `claude-code` | process: Claude Code CLI in non-interactive print mode | `command` (default `claude`), `extraArgs`, `allowedTools` | runs in a temp copy of the module (`workDir`); prompt instructs it to write the class to `expectedOutputFile`; Testotter reads only that file. Exact CLI flags are pinned in the adapter and covered by a contract test |
 | `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples. See below |
 
 **`scripted`** (T8.2, `ScriptedAgentAdapterFactory`, ID `scripted`, kind `MODEL`, registered in `META-INF/services`): `dir` defaults to `src/test/resources/scripted`; a relative `dir` is resolved against `request.workDir()`. The response of a request is the file `<clauseIds>.<attempt>.json`: the clause IDs of `metadata["clauseIds"]`, trimmed, sorted and joined with `+`, and `metadata["attempt"]`, e.g. `REFUND-003+REFUND-004.2.json`. The file is a UTF-8 JSON envelope `{"response": …, "usage": {"inputTokens": n, "outputTokens": n, "costUsd": d}, "modelId": "…"}`: a string `response` becomes `rawText` verbatim (so malformed answers can be scripted), an object or other JSON value is written as compact JSON; `usage` and its fields default to zero (`costUsd` may be a number or a string), `modelId` to `scripted`; `outputFile` is empty. Errors are `AgentException`s: a missing file `no scripted response: expected the file <absolute path, / separators>`, missing metadata `the scripted adapter needs metadata "<key>" to find the response`, an unreadable file `cannot read the scripted response <file>`, a malformed envelope `malformed scripted response <file>: <problem>`. Credentials are not used.
+
+**`anthropic`** (T8.3, `AnthropicAgentAdapterFactory`, ID `anthropic`, kind `MODEL`, registered in `META-INF/services`):
+- **Settings.** `model` is required. `baseUrl` (default `https://api.anthropic.com`, a trailing `/` is dropped) must be an `http` or `https` URL; `maxTokens` a positive whole number; `effort` one of `low`, `medium`, `high`, `xhigh`, `max`; `temperature` a number; `inputUsdPerMTok` and `outputUsdPerMTok` non-negative numbers, set together. A missing or invalid setting fails `create` with `TOE-801` (`the anthropic adapter <problem>`); a model that is neither in the built-in price table (`prices.properties` of the adapter, first-party USD per million tokens) nor priced by the two settings fails with `TOE-802`, so a budget (§10.8) never counts an unknown model as free.
+- **Request.** `POST <baseUrl>/v1/messages` with headers `content-type: application/json`, `anthropic-version: 2026-10-21` and `x-api-key: <secret>`; body `{"model", "max_tokens": min(request.maxOutputTokens, maxTokens), "system" (left out when empty), "messages": [{"role": "user", "content": userPrompt}]}`, plus `"output_config": {"effort"}` and `"temperature"` only when set. No streaming, no tools, no server-side fallbacks (a fallback model would bypass a `PolicyEnforcer` model allowlist, §28). Each attempt's HTTP timeout is the time left until the deadline; redirects are not followed.
+- **Credentials.** The `credential` name is resolved for every call; if no provider knows it, `generate` throws `AgentException` (`no credential <name> for the anthropic adapter: …`) before sending anything. The secret is sent only in `x-api-key`.
+- **Response.** HTTP 200: `stop_reason` `end_turn` or `stop_sequence` is accepted; `max_tokens` (`the answer was cut off at max_tokens`), `refusal` (`the model refused the request (<category>)`) and any other reason fail with `AgentException`. The `text` blocks are joined in order (thinking blocks are skipped), and `rawText` is the first `{` that starts a complete valid JSON object, exactly as written, or the whole text if there is none. `modelId` is the response's `model`. `Usage`: input tokens are `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`, output tokens `output_tokens`, cost = (input × input price + output × output price) / 10⁶. HTTP 429 and 5xx (including 529 overloaded) are retried (`RetryableStatusException`); other statuses fail with `the Messages API answered HTTP <status> <error.type>: <error.message>`.
+- **Live test.** `AnthropicLiveTest` (`@Tag("live")`) calls the real API with `ANTHROPIC_API_KEY` and `-Dtestotter.live.anthropicModel` (default `claude-opus-5-6`); `live` tests run only with `-Ptestotter.live=true` (§14.2).
 
 Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts. `AgentRequest.timeout` is the deadline of the whole `generate` call, retries and backoff included: no attempt starts after it, a backoff that would end after it is not started, and the call then fails with `AgentException`. Adapters use the helper in `testotter-spi` (T8.1); `Retry-After` headers are ignored (the schedule is fixed):
 
@@ -927,7 +934,7 @@ public class RetryableStatusException extends IOException {      // thrown by an
 Adapters log through `System.Logger` (no logging library, §21), never with credential values; `close()` is idempotent and `generate` on a closed adapter throws `IllegalStateException`.
 
 ### 14.2 Contract tests
-`testotter-tck` ships `AgentAdapterContract` (JUnit abstract test, §29): given a fixed request, adapter returns a response with non-null usage, honours timeout, and closes resources. Real-provider runs are tagged `@Tag("live")` and excluded from CI by default.
+`testotter-tck` ships `AgentAdapterContract` (JUnit abstract test, §29): given a fixed request, adapter returns a response with non-null usage, honours timeout, and closes resources. Real-provider runs are tagged `@Tag("live")` and excluded from CI by default: the convention plugin excludes the tag from every `Test` task unless Gradle runs with `-Ptestotter.live=true`.
 
 The implementing test overrides `extension()` and, as needed, these hooks: `settings()` (adapter settings under which the fixed request succeeds, e.g. a local stub server URL; default empty), `unresponsiveSettings()` (settings under which the backend never answers; default empty, which skips the timeout check), `credentials()` (default: every name resolves to a random canary secret), `secrets()` (default: the canary), `request(dir)` (default: a short request for `clauseIds` `TCK-001`, `attempt` `1`, 256 output tokens, 30 s timeout) and `assertResourcesReleased(adapter)` (default: no check). The checks:
 - `generateReturnsUsage`: the fixed request returns non-null usage and a non-blank model ID.
@@ -1106,6 +1113,8 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-701` | no running language adapter has the configured `language` (§25.2) |
 | `TOE-702` | `lock` names a spec or clause that does not exist, or a spec that cannot be parsed (§25.2) |
 | `TOE-703` | project files (specs) cannot be read or written by an engine operation (§25.2) |
+| `TOE-801` | an agent adapter setting is missing or invalid (§14.1) |
+| `TOE-802` | an agent adapter has no price for the model (§14.1) |
 
 ---
 
@@ -1774,3 +1783,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.41 | 2026-12-27 | T8.1: `AgentRequest.timeout` is the deadline of the whole call; `TransportRetry` and `RetryableStatusException`; adapters log through `System.Logger`, idempotent `close()` (§14.1, §19, §23.10); `AgentAdapterContract` hooks and checks (§14.2, §29) |
 | 2.42 | 2026-12-27 | T8.2: `metadata` keys `clauseIds` and `attempt` (§14); `scripted` adapter file names, envelope and errors (§14.1); `agent-scripted` and `agent-anthropic` may use Jackson (§3.1) |
 | 2.43 | 2026-12-27 | T8.5: `aws` credential provider: names, `order()` 100, JSON secret format, caching and lazy SDK loading (§23.7); runtime SDK modules `sts`, `sso`, `ssooidc` (§3.1) |
+| 2.44 | 2026-12-27 | T8.3: `anthropic` adapter settings, request, credentials, response, usage and cost (§14.1); no sampling parameters unless `temperature` is set, for `anthropic` and `bedrock` (§14.1); `live` tests run only with `-Ptestotter.live=true` (§14.2); `TOE-801`, `TOE-802` (§17) |
