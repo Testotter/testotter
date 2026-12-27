@@ -17,7 +17,7 @@ final class LintCommand extends EngineCommand {
   private boolean fix;
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final LintResult result = engine.lint(new LintOptions(fix));
     return new CommandOutput(text(result), result.json(), result.failed());
   }

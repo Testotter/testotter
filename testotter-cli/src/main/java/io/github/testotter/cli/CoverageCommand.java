@@ -26,8 +26,11 @@ final class CoverageCommand extends EngineCommand {
   private List<Path> results = new ArrayList<>();
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
-    final CoverageResult result = engine.coverage(new CoverageOptions(results));
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
+    final CoverageResult result =
+        engine.coverage(
+            new CoverageOptions(
+                results.stream().map(dir -> paths.directory("--results", dir)).toList()));
     return new CommandOutput(text(result), result.json(), result.failed());
   }
 

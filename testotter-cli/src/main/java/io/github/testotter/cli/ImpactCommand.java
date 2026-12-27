@@ -12,7 +12,7 @@ import picocli.CommandLine.Command;
 final class ImpactCommand extends EngineCommand {
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final ImpactResult result = engine.impact(new ImpactOptions());
     final StringBuilder text = new StringBuilder(128);
     for (final ImpactEntry entry : result.clauses()) {

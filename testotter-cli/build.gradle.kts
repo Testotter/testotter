@@ -34,3 +34,11 @@ tasks.test {
     inputs.dir(engineResources).withPropertyName("engineTestResources").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("testotter.engineTestResources", engineResources.asFile.absolutePath)
 }
+
+// ErrorCodesDocumentedTest scans the main sources of every module and the docs (plan T6.6).
+tasks.test {
+    val repo = rootProject.layout.projectDirectory
+    inputs.files(repo.asFileTree.matching { include("*/src/main/**/*.java", "docs/errors.md", "docs/LLD.md") })
+        .withPropertyName("errorCodeSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.repoRoot", repo.asFile.absolutePath)
+}

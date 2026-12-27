@@ -2,22 +2,34 @@ package io.github.testotter.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.File;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import picocli.CommandLine;
 
 /** How the CLI options become the engine environment. */
 class EngineLauncherTest {
 
-  @Test
-  void theClasspathIsSplitAtThePathSeparatorAndResolvedInTheProject() {
-    final Path project = Path.of("project").toAbsolutePath();
+  @TempDir Path tempDir;
 
-    assertThat(
-            EngineLauncher.classpath(
-                project, "lib/a.jar" + File.pathSeparator + File.pathSeparator + "classes"))
-        .containsExactly(project.resolve("lib/a.jar"), project.resolve("classes"));
-    assertThat(EngineLauncher.classpath(project, "")).isEmpty();
+  private CliPaths paths() {
+    return new CliPaths(new CommandLine(new VerifyCommand()), tempDir, Path.of(""));
+  }
+
+  @Test
+  void theClasspathIsSplitAtTheSeparatorAndResolvedInTheWorkingDirectory() {
+    assertThat(EngineLauncher.classpath(paths(), "lib/a.jar::classes", ":"))
+        .containsExactly(tempDir.resolve("lib/a.jar"), tempDir.resolve("classes"));
+    assertThat(EngineLauncher.classpath(paths(), "lib/a.jar;build/../classes;", ";"))
+        .containsExactly(tempDir.resolve("lib/a.jar"), tempDir.resolve("classes"));
+    assertThat(EngineLauncher.classpath(paths(), "", ":")).isEmpty();
+  }
+
+  @Test
+  void projectPathsUseSlashes() {
+    assertThat(paths().inProject("--spec", Path.of("specs", "refund.md")))
+        .isEqualTo("specs/refund.md");
+    assertThat(CliPaths.slashes(Path.of("a\\b"))).isEqualTo("a/b");
   }
 
   @Test

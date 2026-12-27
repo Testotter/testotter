@@ -1,0 +1,180 @@
+# Testotter error codes
+
+Every error Testotter reports is a `TestotterException` with a code `TOE-nnn`, a message and a hint (LLD §17). The CLI prints them as
+
+```
+error: <message> [TOE-nnn]
+hint: <hint>
+```
+
+and exits with `3` for `TOE-401` and `2` for every other code (LLD §27.1). The Gradle plugin fails the task with the same message and hint.
+
+The first digit is the area: `1` lock and baseline files, `2` steering, `3` language adapter, `4` policy and audit, `5` coverage and reports, `6` configuration and extensions, `7` engine operations.
+
+Gradle task names appear in some hints; the CLI equivalents are `testotter generate`, `testotter coverage` and `testotter baseline`.
+
+| Code | Error |
+|------|-------|
+| [TOE-101](#toe-101) | unsupported lock or baseline format version |
+| [TOE-102](#toe-102) | malformed lock or baseline file |
+| [TOE-103](#toe-103) | lock or baseline file cannot be read or written |
+| [TOE-201](#toe-201) | invalid steering file |
+| [TOE-202](#toe-202) | steering file or pack cannot be read |
+| [TOE-301](#toe-301) | subject, driver or probe class not found |
+| [TOE-302](#toe-302) | Java source cannot be read or parsed |
+| [TOE-401](#toe-401) | denied by a policy enforcer |
+| [TOE-402](#toe-402) | a required audit sink failed |
+| [TOE-501](#toe-501) | test report cannot be read or parsed |
+| [TOE-502](#toe-502) | coverage below threshold |
+| [TOE-503](#toe-503) | malformed `coverage.json` |
+| [TOE-504](#toe-504) | a required report sink failed |
+| [TOE-601](#toe-601) | invalid configuration file |
+| [TOE-602](#toe-602) | invalid front-end configuration override |
+| [TOE-603](#toe-603) | configuration file cannot be read |
+| [TOE-611](#toe-611) | extension enablement cannot be applied |
+| [TOE-612](#toe-612) | two extensions share an ID |
+| [TOE-613](#toe-613) | extension does not support this SPI version |
+| [TOE-614](#toe-614) | extension cannot be loaded or initialised |
+| [TOE-701](#toe-701) | no language adapter for `language` |
+| [TOE-702](#toe-702) | `lock` names an unknown spec or clause |
+| [TOE-703](#toe-703) | project files cannot be read or written |
+
+## TOE-101
+
+A lock file (`testotter/locks/**.lock.json`) or the baseline (`verify.orphans.baseline`) has a `format` this Testotter version does not read (LLD §11).
+
+- Hint (lock): run testotterGenerate --relock (Phase 2), or delete the lock file and regenerate the spec's tests.
+- Hint (baseline): recreate the baseline with testotterBaseline.
+
+## TOE-102
+
+A lock or baseline file is not valid JSON, or a field is missing or has the wrong type (LLD §11). The message names the file and the field.
+
+- Hint: restore the file from version control, or delete it and run testotterGenerate.
+
+## TOE-103
+
+A lock or baseline file, or its directory, cannot be read or written.
+
+- Hint: check that the file and its directory are readable and writable.
+
+## TOE-201
+
+A steering file has invalid front matter or structure (LLD §7.1). The message lists every problem with its line.
+
+- Hint: fix the steering file; the format is described in LLD §7.1.
+
+## TOE-202
+
+A file of a steering directory or a steering pack cannot be read (LLD §23.5).
+
+- Hint: check that the file exists and is readable.
+
+## TOE-301
+
+The Java adapter cannot find a class a spec names (LLD §9.4): the `subject` is not a class of the main sources, or `driver` / `probes` are not `@TestotterDriver` / `@TestotterProbe` classes of the support sources.
+
+- Hint (subject): set 'subject' to the fully qualified name of a class in the main sources (lint TOL005).
+- Hint (driver, probes): set 'driver' and 'probes' to names of @TestotterDriver and @TestotterProbe classes in the support sources (lint TOL006).
+
+## TOE-302
+
+A Java source file cannot be read or parsed (LLD §9).
+
+- Hint: fix the Java source so that it compiles.
+
+## TOE-401
+
+A `PolicyEnforcer` denied the configuration of an operation, or an agent call (LLD §28). The message names the enforcer and its reason. The denial is written to the audit log. The CLI exits with `3`.
+
+- Hint: change the configuration, or the settings of policy extension `<id>`; a denial cannot be overridden.
+
+## TOE-402
+
+An audit sink marked `required: true` failed to write a record (LLD §28.2). The operation stops; when it was already failing, this error is attached to it.
+
+- Hint: fix the sink, or remove `required: true` from extensions.`<id>`.settings.
+
+## TOE-501
+
+A test report (Open Test Reporting XML) cannot be read or parsed (LLD §13).
+
+- Hint: rerun the test task; delete its report directory if the problem stays.
+
+## TOE-502
+
+Coverage is below `coverage.minPassing` or `coverage.minStrong` (LLD §13). The message lists each breached threshold with the ratio and the minimum. The CLI reports breaches as a failed result (exit `1`).
+
+- Hint: add or fix the tests of the clauses below L2 (or L3), or lower the threshold.
+
+## TOE-503
+
+`coverage.json` is malformed or has another format (LLD §11.3).
+
+- Hint: rerun testotterCoverage to write the document again.
+
+## TOE-504
+
+A report sink marked `required: true` failed (LLD §23.6).
+
+- Hint: fix the sink, or remove `required: true` from extensions.`<id>`.settings.
+
+## TOE-601
+
+`testotter.yaml` (or the file given with `--config`) is not valid: invalid YAML, an unknown key, a wrong type or an unsupported `testotter` format (LLD §26). The message lists every problem with its line.
+
+- Hint: fix the listed keys; LLD §26.1 lists every key of format 1.
+
+## TOE-602
+
+A configuration override from a front end (Gradle DSL, CLI) has an unknown key or a wrong type (LLD §26.3).
+
+- Hint: fix the option; LLD §26.1 lists every key and its type.
+
+## TOE-603
+
+The configuration file cannot be read. A missing `testotter.yaml` is not an error (the defaults apply), but a missing file given with `--config` is.
+
+- Hint: check that the file exists and is readable.
+
+## TOE-611
+
+`extensions.enabled` names an extension that is not on the extension class path, `extensions.disabled` names a mandatory built-in extension, or an extension is in both lists (LLD §24.1).
+
+- Hint: fix extensions.enabled and extensions.disabled in testotter.yaml.
+
+## TOE-612
+
+Two running extensions of one SPI have the same ID (LLD §24.1).
+
+- Hint: remove one of the extensions from the extension class path.
+
+## TOE-613
+
+An extension's `spiRange()` does not include this `testotter-spi` version, or is invalid (LLD §24.1).
+
+- Hint: use an extension version built for this Testotter version.
+
+## TOE-614
+
+An extension cannot be loaded by the `ServiceLoader`, or its `init` failed (LLD §24.1).
+
+- Hint: check the extension and its settings in testotter.yaml.
+
+## TOE-701
+
+No running language adapter has the ID in `language` (LLD §25.2).
+
+- Hint: set `language` in testotter.yaml to an installed adapter, or add the adapter.
+
+## TOE-702
+
+`lock` names a spec that does not exist or cannot be parsed, or a clause the spec does not have (LLD §25.2).
+
+- Hint: check the spec path (relative to the project, with /) and clause ID.
+
+## TOE-703
+
+An engine operation cannot read or write a project file, such as a spec (LLD §25.2).
+
+- Hint: check that the project files can be read and written.

@@ -17,54 +17,71 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import picocli.CommandLine;
 
 /**
- * Creates the engine of a command (LLD §27): the configuration of the project, the CLI's own class
- * path ({@code lib/}) as the built-in extension source and every {@code --extensions-dir} as an
- * external one.
+ * Creates the engine of a command (LLD §27.1): the configuration of the project, the CLI's own
+ * class path ({@code lib/}) as the built-in extension source and every {@code --extensions-dir} as
+ * an external one.
  */
 final class EngineLauncher {
 
   private EngineLauncher() {}
 
-  static TestotterEngine open(
-      final CommandLine command, final CommonOptions options, final CliContext context) {
-    final Path projectDir = options.projectDir();
+  static LaunchedEngine open(
+      final CliPaths paths, final CommonOptions options, final CliContext context) {
+    final Path projectDir = paths.projectDir();
+    final List<URLClassLoader> loaders = new ArrayList<>();
+    for (final Path dir : options.extensionsDirs()) {
+      loaders.add(jars(paths.directory("--extensions-dir", dir)));
+    }
     final List<ExtensionSource> sources = new ArrayList<>();
     sources.add(ExtensionSource.builtIn(Thread.currentThread().getContextClassLoader()));
-    for (final Path dir : options.extensionsDirs()) {
-      sources.add(ExtensionSource.external(jars(command, projectDir.resolve(dir))));
-    }
+    loaders.forEach(loader -> sources.add(ExtensionSource.external(loader)));
+    final Optional<Path> config =
+        options.config().map(file -> Path.of(paths.inProject("--config", file)));
     final EngineEnvironment env =
         new EngineEnvironment(
             projectDir,
             Optional.empty(),
-            classpath(projectDir, options.classpath()),
+            classpath(paths, options.classpath(), File.pathSeparator),
             projectDir.resolve("build/testotter"),
             sources,
             context.clock(),
             warning -> context.err().print("warning: " + warning + "\n"),
             System.getProperty("user.name", "unknown"));
-    return TestotterEngine.create(
-        ConfigLoader.load(projectDir, options.config(), ConfigOverrides.none("cli")), env);
+    boolean created = false;
+    try {
+      final LaunchedEngine launched =
+          new LaunchedEngine(
+              TestotterEngine.create(
+                  ConfigLoader.load(projectDir, config, ConfigOverrides.none("cli")), env),
+              loaders);
+      created = true;
+      return launched;
+    } finally {
+      if (!created) {
+        LaunchedEngine.close(loaders);
+      }
+    }
   }
 
-  /** The entries of {@code --classpath}, split at the platform path separator. */
-  static List<Path> classpath(final Path projectDir, final String classpath) {
-    return Arrays.stream(classpath.split(File.pathSeparator, -1))
+  /**
+   * The entries of {@code --classpath}, split at a path separator and resolved in the working
+   * directory. Empty entries are skipped; entries that do not exist are kept, like {@code java
+   * -cp}.
+   */
+  static List<Path> classpath(
+      final CliPaths paths, final String classpath, final String separator) {
+    return Arrays.stream(classpath.split(Pattern.quote(separator), -1))
         .filter(entry -> !entry.isBlank())
-        .map(projectDir::resolve)
+        .map(entry -> paths.resolve(Path.of(entry)))
         .toList();
   }
 
   /** A class loader over the JAR files of a directory, by file name. */
-  private static ClassLoader jars(final CommandLine command, final Path dir) {
-    if (!Files.isDirectory(dir)) {
-      throw new CommandLine.ParameterException(
-          command, "--extensions-dir " + slashes(dir) + " is not a directory");
-    }
+  private static URLClassLoader jars(final Path dir) {
     try (Stream<Path> files = Files.list(dir)) {
       final URL[] urls =
           files
@@ -84,9 +101,5 @@ final class EngineLauncher {
     } catch (MalformedURLException e) {
       throw new IllegalArgumentException(file.toString(), e);
     }
-  }
-
-  private static String slashes(final Path path) {
-    return path.toString().replace('\\', '/');
   }
 }

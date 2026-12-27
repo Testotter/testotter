@@ -5,6 +5,7 @@ import io.github.testotter.model.TestotterException;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -31,14 +32,17 @@ public final class TestotterCli {
   public static final int INTERNAL_ERROR = 4;
 
   private final Clock clock;
+  private final Path workingDir;
 
   /**
    * Creates the command line.
    *
    * @param clock the engine clock
+   * @param workingDir the directory relative path options are resolved against
    */
-  public TestotterCli(final Clock clock) {
+  public TestotterCli(final Clock clock, final Path workingDir) {
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.workingDir = workingDir.toAbsolutePath().normalize();
   }
 
   /**
@@ -54,7 +58,7 @@ public final class TestotterCli {
         new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
     final PrintWriter err =
         new PrintWriter(new OutputStreamWriter(System.err, StandardCharsets.UTF_8));
-    System.exit(new TestotterCli(Clock.systemUTC()).execute(args, out, err));
+    System.exit(new TestotterCli(Clock.systemUTC(), Path.of("")).execute(args, out, err));
   }
 
   /**
@@ -69,8 +73,11 @@ public final class TestotterCli {
     final PrintWriter out = new PrintWriter(new LfWriter(stdout));
     final PrintWriter err = new PrintWriter(new LfWriter(stderr));
     final CommandLine commandLine =
-        new CommandLine(new RootCommand(new CliContext(out, err, clock)))
+        new CommandLine(new RootCommand(new CliContext(out, err, clock, workingDir)))
             .setCaseInsensitiveEnumValuesAllowed(true)
+            // No ANSI colours: picocli would enable them on some terminals and OSes only, and the
+            // output must be identical everywhere (AGENTS.md).
+            .setColorScheme(CommandLine.Help.defaultColorScheme(CommandLine.Help.Ansi.OFF))
             .setOut(out)
             .setErr(err)
             .setExecutionExceptionHandler((e, command, parsed) -> failure(e, err));

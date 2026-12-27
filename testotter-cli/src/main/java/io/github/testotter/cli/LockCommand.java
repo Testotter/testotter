@@ -5,6 +5,7 @@ import io.github.testotter.engine.LockRefusal;
 import io.github.testotter.engine.LockResult;
 import io.github.testotter.engine.TestotterEngine;
 import io.github.testotter.model.ClauseId;
+import java.nio.file.Path;
 import java.util.Optional;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -17,8 +18,8 @@ final class LockCommand extends EngineCommand {
       names = "--spec",
       required = true,
       paramLabel = "<path>",
-      description = "The specification, relative to the project.")
-  private String spec;
+      description = "The specification file, inside the project.")
+  private Path spec;
 
   @Option(
       names = "--clause",
@@ -27,9 +28,11 @@ final class LockCommand extends EngineCommand {
   private String clause;
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final LockResult result =
-        engine.lock(new LockOptions(spec, Optional.ofNullable(clause).map(ClauseId::new)));
+        engine.lock(
+            new LockOptions(
+                paths.inProject("--spec", spec), Optional.ofNullable(clause).map(ClauseId::new)));
     final StringBuilder text = new StringBuilder(128);
     result.locked().forEach(id -> text.append("locked ").append(id.value()).append('\n'));
     for (final LockRefusal refusal : result.refused()) {

@@ -6,9 +6,12 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
 class CliFailureTest {
 
   private static final String RESULTS = CliExitCodeTest.RESULTS;
+  private static final String SERVICE =
+      "META-INF/services/io.github.testotter.spi.policy.PolicyEnforcer";
 
   @TempDir Path tempDir;
 
@@ -91,12 +96,38 @@ class CliFailureTest {
         .containsOnlyOnce("Caused by: ");
   }
 
+  @Test
+  void closingTheEngineClosesTheExtensionJars() throws IOException {
+    final Path jar = Files.createDirectories(tempDir.resolve("ext")).resolve("deny-all.jar");
+    serviceJar(jar);
+    // try-with-resources only guards the test; closing twice is harmless.
+    try (URLClassLoader loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+      assertThat(loader.findResource(SERVICE)).isNotNull();
+
+      LaunchedEngine.close(List.of(loader));
+
+      assertThat(loader.findResource(SERVICE)).isNull();
+    }
+  }
+
+  @Test
+  void extensionJarsAreClosedWhenTheEngineCannotStart() throws IOException {
+    final CliFixture fixture = new CliFixture(tempDir);
+    fixture.write("testotter.yaml", "testotter: 1\nlanguage: [\n");
+    final Path extensions = Files.createDirectories(tempDir.resolve("ext"));
+    serviceJar(extensions.resolve("deny-all.jar"));
+
+    final CliFixture.Run run = fixture.run("verify", "--extensions-dir", extensions.toString());
+
+    assertThat(run.code()).isEqualTo(TestotterCli.CONFIGURATION_ERROR);
+    Files.delete(extensions.resolve("deny-all.jar"));
+  }
+
   /** A JAR with only the service file: the class itself is on the test class path. */
   private static void serviceJar(final Path jar) throws IOException {
     try (OutputStream file = Files.newOutputStream(jar);
         ZipOutputStream zip = new ZipOutputStream(file)) {
-      zip.putNextEntry(
-          new ZipEntry("META-INF/services/io.github.testotter.spi.policy.PolicyEnforcer"));
+      zip.putNextEntry(new ZipEntry(SERVICE));
       zip.write(
           "io.github.testotter.cli.fixtures.DenyAllPolicy\n".getBytes(StandardCharsets.UTF_8));
       zip.closeEntry();

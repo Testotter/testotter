@@ -21,7 +21,7 @@ class CliJsonTest {
 
     assertThat(run.out())
         .isEqualTo(
-            CliFixture.readFile(CliFixture.engineResource("golden/engine/refunds-verify.json")));
+            TestFiles.readFile(CliFixture.engineResource("golden/engine/refunds-verify.json")));
     assertThat(fixture.read("build/testotter/verify/verify.json")).isEqualTo(run.out());
     assertThat(run.code()).isZero();
   }
@@ -36,7 +36,7 @@ class CliJsonTest {
 
     assertThat(run.out())
         .isEqualTo(
-            CliFixture.readFile(CliFixture.engineResource("golden/engine/refunds-coverage.json")));
+            TestFiles.readFile(CliFixture.engineResource("golden/engine/refunds-coverage.json")));
     assertThat(run.code()).isZero();
   }
 
@@ -55,7 +55,7 @@ class CliJsonTest {
     final CliFixture fixture = new CliFixture(tempDir);
 
     assertThat(fixture.run("baseline", JSON).out())
-        .isEqualTo(CliFixture.resource("golden/cli/baseline.json"));
+        .isEqualTo(TestFiles.resource("golden/cli/baseline.json"));
   }
 
   @Test
@@ -65,7 +65,7 @@ class CliJsonTest {
 
     final CliFixture.Run run = fixture.run("lock", JSON, "--spec", CliFixture.SPEC);
 
-    assertThat(run.out()).isEqualTo(CliFixture.resource("golden/cli/lock.json"));
+    assertThat(run.out()).isEqualTo(TestFiles.resource("golden/cli/lock.json"));
     assertThat(run.code()).isEqualTo(1);
   }
 
@@ -76,7 +76,7 @@ class CliJsonTest {
     fixture.replace("testotter/steering/assertj.md", "for all assertions", "for every assertion");
 
     assertThat(fixture.run("impact", JSON).out())
-        .isEqualTo(CliFixture.resource("golden/cli/impact.json"));
+        .isEqualTo(TestFiles.resource("golden/cli/impact.json"));
   }
 
   @Test
@@ -85,6 +85,6 @@ class CliJsonTest {
     fixture.write("testotter.yaml", "testotter: 1\ncoverage: { minPassing: 0.5 }\n");
 
     assertThat(fixture.run("config", JSON).out())
-        .isEqualTo(CliFixture.resource("golden/cli/config.json"));
+        .isEqualTo(TestFiles.resource("golden/cli/config.json"));
   }
 }

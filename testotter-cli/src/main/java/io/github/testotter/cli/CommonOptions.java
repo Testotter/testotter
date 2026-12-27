@@ -18,7 +18,7 @@ final class CommonOptions {
   @Option(
       names = "--config",
       paramLabel = "<file>",
-      description = "The configuration file, relative to the project (default: testotter.yaml).")
+      description = "The configuration file, inside the project (default: testotter.yaml in it).")
   private Path config;
 
   @Option(
@@ -40,7 +40,7 @@ final class CommonOptions {
   private Format format = Format.TEXT;
 
   Path projectDir() {
-    return projectDir.toAbsolutePath().normalize();
+    return projectDir;
   }
 
   Optional<Path> config() {

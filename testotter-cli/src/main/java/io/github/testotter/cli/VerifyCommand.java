@@ -17,7 +17,7 @@ final class VerifyCommand extends EngineCommand {
           "testotter generate", "testotter lock", "testotter adopt", "testotter baseline");
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final VerifyResult result = engine.verify(new VerifyOptions());
     final StringBuilder text = new StringBuilder(new ConsoleReport(FIXES).format(result.report()));
     result

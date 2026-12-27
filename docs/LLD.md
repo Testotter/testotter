@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.34 |
+| Version | 2.35 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -1018,7 +1018,7 @@ AI tasks run their work via the Worker API with `classLoaderIsolation { classpat
 | Missing test reports | coverage treats tests as not run (L1) and warns |
 | Unreadable or malformed test report | coverage fails with `TOE-501` |
 
-All Testotter exceptions extend `TestotterException(code, message, hint[, cause])` (unchecked, in `testotter-model` so every module and extension can use it); codes `TOE-xxx` are documented in `docs/errors.md` (T6.x). Codes assigned so far:
+All Testotter exceptions extend `TestotterException(code, message, hint[, cause])` (unchecked, in `testotter-model` so every module and extension can use it); codes `TOE-xxx` are documented with their hints in [`docs/errors.md`](errors.md); a test in `testotter-cli` fails when a code in the main sources is missing there or in the table below. Codes assigned so far:
 
 | Code | Error |
 |------|-------|
@@ -1524,7 +1524,8 @@ Common options: `--project-dir`, `--config`, `--extensions-dir`, `--classpath` (
 
 ### 27.1 Options and exit codes
 
-- The common options belong to every command and follow its name (`testotter verify --project-dir app`). `--project-dir` defaults to the working directory; `--config` is relative to the project (default `testotter.yaml`, optional); `--classpath` is split at the platform path separator and each entry is resolved in the project; every `--extensions-dir` is an external extension source over the `*.jar` files of the directory, in file-name order (a path that is not a directory is a usage error). `--format` accepts `text` and `json` in any case. `--help` and `--version` work on `testotter` and on every command.
+- The common options belong to every command and follow its name (`testotter verify --project-dir app`). `--format` accepts `text` and `json` in any case. `--help` and `--version` work on `testotter` and on every command.
+- Paths: every relative path option (`--project-dir`, `--config`, `--extensions-dir`, `--classpath` entries, `--results`, `lock --spec`) is relative to the working directory, and the platform separator (`\` on Windows) is accepted. `--project-dir` defaults to the working directory and must be a directory. `--config` (default `testotter.yaml` in the project, optional) and `--spec` must lie inside the project; the CLI passes them to the engine project-relative with `/`. Every `--extensions-dir` and `--results` must be a directory; each `--extensions-dir` is an external extension source over its `*.jar` files, in file-name order. `--classpath` is split at the platform path separator (`:`, `;` on Windows); empty entries are skipped and entries that do not exist are kept, like `java -cp`. A violated rule is a usage error (exit `2`, message and usage).
 - The CLI's own class path (`lib/`) is the built-in extension source. The engine runs with the system clock, the `user.name` property as the audit user and `build/testotter` in the project as output directory; engine warnings go to standard error as `warning: <message>`.
 - Exit codes, for every command, in addition to the table above:
 
@@ -1695,3 +1696,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.32 | 2026-12-27 | T6.3: `CredentialChain` and the `env` provider's name mapping and settings (§23.7); built-in audit sink ID `audit-file`, `checkConfig` denials audited with the engine operation (§28.2); `AuditLog`, `PolicyChain`, `FileAuditSink` line format (§28.3); `TestotterConfig.Extensions.required()` (§26.3); credential, policy and audit contract checks (§29); `TOE-402` (§17) |
 | 2.33 | 2026-12-27 | T6.4: engine types and behaviour of the deterministic operations (§25.1, §25.2); coverage verifies again instead of reading `verify.json` (§16.4); `lock` all or nothing, refuses renamed clauses until T7.5 (§12.5); `TOE-701` to `TOE-703` (§17) |
 | 2.34 | 2026-12-27 | T6.5: CLI exit codes `3` (any `TOE-401`) and `4` (internal error), error output, option parsing, text output and the JSON of `baseline`, `lock`, `impact` and `config` (§27) |
+| 2.35 | 2026-12-27 | T6.6: CLI path options relative to the working directory, directory and inside-the-project checks (§27.1); error codes documented in `docs/errors.md` (§17) |

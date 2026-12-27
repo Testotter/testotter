@@ -9,7 +9,7 @@ import picocli.CommandLine.Command;
 final class ConfigCommand extends EngineCommand {
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final EffectiveConfig config = engine.effectiveConfig();
     return new CommandOutput(config.render(), ResultJson.config(config), false);
   }

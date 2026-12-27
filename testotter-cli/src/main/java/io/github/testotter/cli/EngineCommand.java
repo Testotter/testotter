@@ -22,8 +22,10 @@ abstract class EngineCommand implements Callable<Integer> {
   @Override
   public Integer call() {
     final CliContext context = root.context();
-    try (TestotterEngine engine = EngineLauncher.open(spec.commandLine(), options, context)) {
-      final CommandOutput output = run(engine);
+    final CliPaths paths =
+        new CliPaths(spec.commandLine(), context.workingDir(), options.projectDir());
+    try (LaunchedEngine launched = EngineLauncher.open(paths, options, context)) {
+      final CommandOutput output = run(launched.engine(), paths);
       context.out().print(output.in(options.format()));
       return output.failed() ? 1 : 0;
     }
@@ -33,7 +35,8 @@ abstract class EngineCommand implements Callable<Integer> {
    * Runs the operation.
    *
    * @param engine the engine of the project
+   * @param paths resolves the command's own path options
    * @return the output
    */
-  abstract CommandOutput run(TestotterEngine engine);
+  abstract CommandOutput run(TestotterEngine engine, CliPaths paths);
 }

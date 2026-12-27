@@ -13,7 +13,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
  * A copy of the {@code refunds} fixture project of the core pipeline tests (plan T4.4), the same
@@ -31,26 +30,35 @@ final class CliFixture {
 
   CliFixture(final Path tempDir) {
     this.dir = tempDir.resolve("refunds");
-    copy(Path.of(System.getProperty("testotter.pipelineFixtures"), "projects/refunds"), dir);
+    TestFiles.copy(
+        Path.of(System.getProperty("testotter.pipelineFixtures"), "projects/refunds"), dir);
   }
 
   /** The result of one CLI run. */
   record Run(int code, String out, String err) {}
 
-  /** Runs a command on the project: {@code --project-dir} follows the arguments. */
+  /**
+   * Runs a command on the project from inside it: {@code --project-dir} (absolute) follows the
+   * arguments.
+   */
   Run run(final String... args) {
     final List<String> all = new ArrayList<>(Arrays.asList(args));
     all.add("--project-dir");
     all.add(dir.toString());
-    return runRaw(all.toArray(String[]::new));
+    return runFrom(dir, all.toArray(String[]::new));
   }
 
-  /** Runs the CLI with exactly these arguments. */
+  /** Runs the CLI with exactly these arguments in the working directory of the test JVM. */
   static Run runRaw(final String... args) {
+    return runFrom(Path.of(""), args);
+  }
+
+  /** Runs the CLI with exactly these arguments in a working directory. */
+  static Run runFrom(final Path workingDir, final String... args) {
     final StringWriter out = new StringWriter();
     final StringWriter err = new StringWriter();
     final int code =
-        new TestotterCli(Clock.fixed(NOW, ZoneOffset.UTC))
+        new TestotterCli(Clock.fixed(NOW, ZoneOffset.UTC), workingDir)
             .execute(args, new PrintWriter(out), new PrintWriter(err));
     return new Run(code, out.toString(), err.toString());
   }
@@ -60,28 +68,8 @@ final class CliFixture {
     return Path.of(System.getProperty("testotter.engineTestResources"), name);
   }
 
-  static String readFile(final Path file) {
-    try {
-      return Files.readString(file, StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  /** A test resource of this module as text. */
-  static String resource(final String name) {
-    try (var in = CliFixture.class.getResourceAsStream("/" + name)) {
-      if (in == null) {
-        throw new IllegalArgumentException("missing resource " + name);
-      }
-      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
   String read(final String file) {
-    return readFile(dir.resolve(file));
+    return TestFiles.readFile(dir.resolve(file));
   }
 
   void write(final String file, final String text) {
@@ -105,20 +93,5 @@ final class CliFixture {
   /** Edits the managed test of {@code REFUND-001}, so verify reports {@code TEST_EDITED}. */
   void editManagedTest() {
     replace(TEST, "Orders.amount(\"10.00\"), 10)", "Orders.amount(\"10.00\"), 9)");
-  }
-
-  private static void copy(final Path from, final Path to) {
-    try (Stream<Path> files = Files.walk(from)) {
-      for (final Path file : files.toList()) {
-        final Path target = to.resolve(from.relativize(file).toString());
-        if (Files.isDirectory(file)) {
-          Files.createDirectories(target);
-        } else {
-          Files.copy(file, target);
-        }
-      }
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 }

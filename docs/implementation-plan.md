@@ -311,25 +311,25 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** an extension on the class path but not enabled never runs; enabled but missing → configuration error; incompatible `spiRange` → error naming extension and versions; built-in `default` context policy and built-in guardrails cannot be disabled.
 
 #### T6.3 Credentials, policy and audit
-- **Status:** in review — PR #47
+- **Status:** done — PR #47
 - **Depends on:** T6.2 · **LLD refs:** §23.7, §28
 - **Deliverables:** credential provider chain and the built-in `env` `CredentialProvider` (the `aws` provider is T8.5); `PolicyEnforcer` chain with `checkConfig` and `checkAgentCall` hooks; `AuditRecord` and built-in `audit-file` audit sink (`build/testotter/audit/audit.jsonl`); `required` sink handling; `PolicyEnforcerContract`, `AuditSinkContract`, `CredentialProviderContract` completed in `testotter-tck`.
 - **Acceptance:** a test enforcer denying a model stops the operation with `TOE-401`; audit records contain no credentials and no prompt bodies; a failing `required` audit sink stops the operation; built-ins pass their contracts.
 
 #### T6.4 `TestotterEngine` deterministic operations
-- **Status:** in review — PR #48
+- **Status:** done — PR #48
 - **Depends on:** T6.2, T4.3, T5.5, T1.5 · **LLD refs:** §25
 - **Deliverables:** `TestotterEngine.create`, `lint`, `verify`, `coverage`, `baseline`, `lock` (manual lock, `provenance.agent = "manual"`, empty `templateId`), `impact` (Phase 1: list `INPUTS_CHANGED` by cause), `effectiveConfig`; results routed through `ReportSink`s; `checkConfig` applied before every operation.
 - **Acceptance:** engine API tests on fixture projects reproduce the verifier/coverage golden outputs; `lock` refuses clauses without a test; no class in `testotter-engine` references generation (ArchUnit).
 
 #### T6.5 CLI
-- **Status:** in review — PR #49
+- **Status:** done — PR #49
 - **Depends on:** T6.4 · **Modules:** `testotter-cli` · **LLD refs:** §27
 - **Deliverables:** picocli commands `lint [--fix]`, `verify`, `coverage`, `baseline`, `lock`, `impact`, `config` with common options; text and JSON output; exit codes per LLD; distribution zip/tar (`bin/`, `lib/`, empty `lib/generate/`).
 - **Acceptance:** CLI tests on the same fixtures as T6.4 produce identical JSON and the documented exit codes; `testotter config` prints the source of each value.
 
 #### T6.6 Engine/CLI hardening
-- **Status:** todo
+- **Status:** in review — PR #51
 - **Depends on:** T6.5
 - **Deliverables:** error codes `TOE-xxx` with hints documented in `docs/errors.md`; `--project-dir`, `--classpath`, `--extensions-dir` handling; Windows path tests.
 - **Acceptance:** every `TestotterException` code in the codebase is documented; CLI passes on Windows in CI (add `windows-latest` to the matrix).

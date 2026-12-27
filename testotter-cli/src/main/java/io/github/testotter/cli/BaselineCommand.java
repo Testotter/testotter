@@ -10,7 +10,7 @@ import picocli.CommandLine.Command;
 final class BaselineCommand extends EngineCommand {
 
   @Override
-  CommandOutput run(final TestotterEngine engine) {
+  CommandOutput run(final TestotterEngine engine, final CliPaths paths) {
     final BaselineResult result = engine.baseline(new BaselineOptions());
     final String text =
         "Testotter baseline: %s has %d test(s), %d added, %d removed\n"
