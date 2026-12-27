@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.38 |
+| Version | 2.39 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -1005,7 +1005,7 @@ Merge with `testotter.yaml` (§26.2): the DSL values become `ConfigOverrides` of
 | `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | test reports | `check` depends on it |
 | `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | test reports | not wired to `check` |
 | `testotterPendingTest` | `Test` | managed tests tagged `testotter-pending` | test reports (`ignoreFailures = true`) | runs before `testotterCoverage` when pending is enabled; never a gate |
-| `testotterCoverage` | `TestotterCoverageTask` | same as verify, test reports (the engine verifies again, so clause states are never stale) | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
+| `testotterCoverage` | `TestotterCoverageTask` (not cacheable) | same as verify, test reports (the engine verifies again, so clause states are never stale) | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
 | `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
 | `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI); migrates clause renames (§12.5) |
 | `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
@@ -1023,6 +1023,12 @@ Lint and verify (T7.3):
 - **Inputs.** `configuration` (`@Input`): the effective configuration as `testotterConfig` prints it. `sources` (`@InputFiles`, path sensitivity relative to the project): the files under the project directory matching the spec roots, steering directories, `testotter/locks/`, the baseline and the source directories of the layout; paths outside the project, or the project directory itself as a root, are not tracked. `steeringPacks` and `extensionJars` (`@Classpath`); `compileClasspath` (`@Classpath`, lint only).
 - **Evaluation date.** `-Ptestotter.evaluationDate=YYYY-MM-DD` sets the date the engine clock shows (the time of day stays current); otherwise it is today in UTC, from a Gradle value source, so the configuration cache follows the date. An invalid date fails the task. `evaluationDate` is the `@Input` of `testotterVerify` only when `verify.pending.enabled` (see above).
 - **Outcome.** An error finding (lint) or a failing verdict or unparseable spec (verify) fails the task with `TestotterVerificationException`, whose message is the console report: the lint lines and summary of `testotter lint`, or `ConsoleReport(FixCommands.GRADLE)` (§12.4) plus `  invalid specification <spec>; ./gradlew testotterLint shows the errors`. Otherwise the report is logged as a warning if it has warnings, else at info level. Engine errors (`TestotterException`) fail with `<message> [<code>]` and `hint: <hint>`. Both tasks are cacheable, in group `verification`, and `check` depends on them. `verify.json` is identical to the one of `testotter verify` on the same project and day.
+
+Coverage, baseline and impact (T7.4):
+- **`testotterCoverage`.** Configured like `testotterVerify` (same inputs and `evaluationDate`), plus the report directories of the test tasks (`build/testotter/test-results/<task>`) as inputs. It reads `testotterTest`'s directory always (missing: the warning of §25.2) and those of `testotterIntegrationTest` and `testotterPendingTest` when they exist, since those tasks are not part of every build. It does not depend on the test tasks, so `check` runs only `testotterTest`; it `mustRunAfter` all three, and depends on `testotterPendingTest` when `verify.pending.enabled`. Output: `build/testotter/coverage/` (`coverage.json`, `cobertura.xml`, `html/` from the report sinks). Not cacheable (`@DisableCachingByDefault`): the test reports change with every test run. A breached threshold fails with `TestotterVerificationException`; the message, and the lifecycle log otherwise, is the text of `testotter coverage`.
+- **`testotterBaseline`.** Untracked; writes the baseline file and logs `Testotter baseline: <file> has <n> test(s), <a> added, <r> removed`.
+- **`testotterImpact`.** Untracked; logs `<spec> <clause>: <causes>` per clause and `Testotter impact: <n> clause(s)`, like `testotter impact`.
+- All three are in group `verification`.
 
 ### 16.5 Isolation
 AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
@@ -1723,3 +1729,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.36 | 2026-12-27 | T7.1: plugin wiring of source sets, configurations and JUnit dependencies (§16.2); managed test tasks; `testotterCoverage` date input (§16.4); functional test setup (§20) |
 | 2.37 | 2026-12-27 | T7.2: DSL types, string `inputsChanged`, `extension(id)` blocks, no `layout` block; merge rules for lists, maps and files; `testotterConfig` (§16.3) |
 | 2.38 | 2026-12-27 | T7.3: `testotterLint` and `testotterVerify`: engine setup, layout from source sets, inputs, `-Ptestotter.evaluationDate`, failure messages (§16.4); steering pack coordinates fill `testotterSteering` (§16.2) |
+| 2.39 | 2026-12-27 | T7.4: `testotterCoverage` report directories, ordering and pending dependency; `testotterBaseline` and `testotterImpact` output (§16.4) |

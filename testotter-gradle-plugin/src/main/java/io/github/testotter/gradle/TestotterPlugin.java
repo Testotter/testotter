@@ -31,6 +31,6 @@ public final class TestotterPlugin implements Plugin<Project> {
     final TestotterExtension extension =
         project.getExtensions().create(TestotterExtension.NAME, TestotterExtension.class);
     TestotterConfigTasks.register(project, extension);
-    TestotterCheckTasks.register(project, extension, sourceSets);
+    TestotterCheckTasks.register(project, new EngineTaskSetup(project, extension, sourceSets));
   }
 }

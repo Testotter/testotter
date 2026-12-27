@@ -68,6 +68,9 @@ tasks.register<Test>("functionalTest") {
     inputs.dir(functionalRepo).withPropertyName("functionalRepo").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("testotter.functionalRepo", functionalRepo.get().asFile.absolutePath)
     systemProperty("testotter.version", project.version.toString())
+    // Versions for the build scripts of the fixture projects.
+    systemProperty("testotter.junit", libs.versions.junit.asProvider().get())
+    systemProperty("testotter.assertj", libs.versions.assertj.get())
     shouldRunAfter(tasks.test)
 }
 

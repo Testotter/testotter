@@ -1,151 +1,95 @@
 package io.github.testotter.gradle;
 
-import io.github.testotter.engine.config.TestotterConfig;
-import io.github.testotter.gradle.dsl.TestotterExtension;
-import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import org.gradle.api.Project;
-import org.gradle.api.artifacts.Configuration;
-import org.gradle.api.artifacts.Dependency;
-import org.gradle.api.artifacts.dsl.DependencyHandler;
-import org.gradle.api.file.ConfigurableFileTree;
-import org.gradle.api.file.FileCollection;
-import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.Task;
+import org.gradle.api.file.Directory;
 import org.gradle.api.plugins.JavaBasePlugin;
 import org.gradle.api.provider.Provider;
-import org.gradle.api.provider.ProviderFactory;
-import org.gradle.api.tasks.SourceSet;
-import org.gradle.api.tasks.SourceSetContainer;
+import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
 
 /**
- * Registers {@code testotterLint} and {@code testotterVerify} and wires them into {@code check}
- * (LLD §16.4). Steering pack coordinates from the configuration become dependencies of {@code
- * testotterSteering}.
+ * Registers the engine tasks (LLD §16.4): {@code testotterLint}, {@code testotterVerify} and {@code
+ * testotterCoverage}, which {@code check} depends on, and the manual {@code testotterBaseline} and
+ * {@code testotterImpact}.
  */
 final class TestotterCheckTasks {
 
   static final String LINT_TASK = "testotterLint";
   static final String VERIFY_TASK = "testotterVerify";
+  static final String COVERAGE_TASK = "testotterCoverage";
+  static final String BASELINE_TASK = "testotterBaseline";
+  static final String IMPACT_TASK = "testotterImpact";
 
   private TestotterCheckTasks() {}
 
-  static void register(
-      final Project project,
-      final TestotterExtension extension,
-      final TestotterSourceSets sourceSets) {
-    final Provider<TestotterConfig> config = ProjectConfig.of(project, extension);
-    steeringPacks(project, config);
+  static void register(final Project project, final EngineTaskSetup setup) {
+    final TaskContainer tasks = project.getTasks();
     final TaskProvider<TestotterLintTask> lint =
-        project
-            .getTasks()
-            .register(
-                LINT_TASK,
-                TestotterLintTask.class,
-                task -> {
-                  configure(task, project, extension, sourceSets, config);
-                  task.setDescription("Checks the specifications against the lint rules.");
-                  task.getCompileClasspath().from(sourceSets.main().getCompileClasspath());
-                  task.getReport().set(task.getOutputDir().file("lint/lint.json"));
-                });
-    final ProviderFactory providers = project.getProviders();
-    final Provider<String> day =
-        providers
-            .gradleProperty(TestotterVerifyTask.EVALUATION_DATE_PROPERTY)
-            .orElse(providers.of(UtcDate.class, spec -> {}));
+        tasks.register(
+            LINT_TASK,
+            TestotterLintTask.class,
+            task -> {
+              setup.engine(task, "Checks the specifications against the lint rules.");
+              task.getCompileClasspath().from(setup.sourceSets().main().getCompileClasspath());
+              task.getReport().set(task.getOutputDir().file("lint/lint.json"));
+            });
     final TaskProvider<TestotterVerifyTask> verify =
-        project
-            .getTasks()
-            .register(
-                VERIFY_TASK,
-                TestotterVerifyTask.class,
-                task -> {
-                  configure(task, project, extension, sourceSets, config);
-                  task.setDescription("Checks that the managed tests match the specifications.");
-                  task.getEvaluationDay().set(day);
-                  task.getEvaluationDate()
-                      .set(
-                          config.flatMap(c ->
-                              c.verify().pendingEnabled() ? day : providers.provider(() -> null)));
-                  task.getReport().set(task.getOutputDir().file("verify/verify.json"));
-                });
-    project
-        .getTasks()
+        tasks.register(
+            VERIFY_TASK,
+            TestotterVerifyTask.class,
+            task -> {
+              setup.dated(task, "Checks that the managed tests match the specifications.");
+              task.getReport().set(task.getOutputDir().file("verify/verify.json"));
+            });
+    final TaskProvider<TestotterCoverageTask> coverage =
+        tasks.register(
+            COVERAGE_TASK, TestotterCoverageTask.class, task -> coverage(project, setup, task));
+    tasks
         .named(JavaBasePlugin.CHECK_TASK_NAME)
-        .configure(check -> check.dependsOn(lint, verify));
-  }
-
-  private static void configure(
-      final TestotterEngineTask task,
-      final Project project,
-      final TestotterExtension extension,
-      final TestotterSourceSets sourceSets,
-      final Provider<TestotterConfig> config) {
-    task.setGroup(JavaBasePlugin.VERIFICATION_GROUP);
-    task.getProjectDir().set(project.getLayout().getProjectDirectory());
-    task.getConfigFile().set(extension.getConfigFile());
-    task.getOverrides()
-        .set(project.provider(() -> DslOverrides.of(extension, project.getProjectDir().toPath())));
-    task.getConfiguration().set(config.map(c -> c.effective().render()));
-    task.getMainSources().from(sources(sourceSets.main()));
-    task.getSupportSources().from(sources(sourceSets.support()));
-    task.getManagedTestSources()
-        .from(sources(sourceSets.unit()), sources(sourceSets.integration()));
-    task.getHandWrittenTestSources().from(sources(handWritten(project)));
-    task.getSources().from(inputs(project, task, config));
-    task.getSteeringPacks().from(configuration(project, TestotterConfigurations.STEERING));
-    task.getExtensionJars().from(configuration(project, TestotterConfigurations.EXTENSIONS));
-    task.getOutputDir().set(project.getLayout().getBuildDirectory().dir("testotter"));
-  }
-
-  /** The files under the project directory that the engine reads, by include pattern. */
-  private static Provider<ConfigurableFileTree> inputs(
-      final Project project,
-      final TestotterEngineTask task,
-      final Provider<TestotterConfig> config) {
-    final ObjectFactory objects = project.getObjects();
-    final File dir = project.getProjectDir();
-    return config.map(c -> {
-      final List<File> sourceDirs = new ArrayList<>();
-      sourceDirs.addAll(task.getMainSources().getFiles());
-      sourceDirs.addAll(task.getSupportSources().getFiles());
-      sourceDirs.addAll(task.getManagedTestSources().getFiles());
-      sourceDirs.addAll(task.getHandWrittenTestSources().getFiles());
-      final ConfigurableFileTree tree = objects.fileTree().from(dir);
-      tree.include(ProjectConfig.inputPatterns(c, dir.toPath(), sourceDirs));
-      return tree;
-    });
+        .configure(check -> check.dependsOn(lint, verify, coverage));
+    tasks.register(
+        BASELINE_TASK,
+        TestotterBaselineTask.class,
+        task -> setup.engine(task, "Records the hand-written tests that have no clause."));
+    tasks.register(
+        IMPACT_TASK,
+        TestotterImpactTask.class,
+        task -> setup.engine(task, "Lists the clauses whose generation inputs changed."));
   }
 
   /**
-   * Each steering pack coordinate of the configuration is a {@code testotterSteering} dependency.
+   * Coverage reads the reports of the test tasks without depending on them, so {@code check} runs
+   * only {@code testotterTest}; with pending enabled it depends on {@code testotterPendingTest}.
    */
-  private static void steeringPacks(final Project project, final Provider<TestotterConfig> config) {
-    final DependencyHandler dependencies = project.getDependencies();
-    configuration(project, TestotterConfigurations.STEERING)
-        .getDependencies()
-        .addAllLater(
-            project
-                .getObjects()
-                .listProperty(Dependency.class)
-                .value(
-                    config.map(
-                        c -> c.steering().packs().stream().map(dependencies::create).toList())));
+  private static void coverage(
+      final Project project, final EngineTaskSetup setup, final TestotterCoverageTask task) {
+    setup.dated(task, "Reports how well the tests cover the clauses.");
+    final TaskContainer tasks = project.getTasks();
+    final List<String> tests =
+        List.of(
+            TestotterSourceSets.UNIT,
+            TestotterSourceSets.INTEGRATION,
+            TestotterTestTasks.PENDING_TASK);
+    task.mustRunAfter(tests.stream().map(tasks::named).toList());
+    final Provider<List<Task>> pending =
+        setup
+            .config()
+            .map(c ->
+                c.verify().pendingEnabled()
+                    ? List.of(tasks.getByName(TestotterTestTasks.PENDING_TASK))
+                    : List.of());
+    task.dependsOn(pending);
+    task.getUnitResults().set(results(project, TestotterSourceSets.UNIT));
+    task.getOtherResults()
+        .from(
+            results(project, TestotterSourceSets.INTEGRATION),
+            results(project, TestotterTestTasks.PENDING_TASK));
+    task.getReportDir().set(task.getOutputDir().dir("coverage"));
   }
 
-  private static FileCollection sources(final SourceSet sourceSet) {
-    return sourceSet.getJava().getSourceDirectories();
-  }
-
-  private static SourceSet handWritten(final Project project) {
-    return project
-        .getExtensions()
-        .getByType(SourceSetContainer.class)
-        .getByName(SourceSet.TEST_SOURCE_SET_NAME);
-  }
-
-  private static Configuration configuration(final Project project, final String name) {
-    return project.getConfigurations().getByName(name);
+  private static Provider<Directory> results(final Project project, final String testTask) {
+    return project.getLayout().getBuildDirectory().dir(OpenTestReporting.RESULTS + testTask);
   }
 }

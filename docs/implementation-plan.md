@@ -359,7 +359,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** TestKit scenarios: in-sync project passes; edited managed test fails with the `TEST_EDITED` hint; UP-TO-DATE on re-run; FROM-CACHE after `clean` with build cache; with pending enabled, moving the evaluation date past `until` re-executes `testotterVerify` (neither UP-TO-DATE nor FROM-CACHE) and fails; with pending disabled the task has no date input; output identical to `testotter verify` on the same project.
 
 #### T7.4 `testotterCoverage`, `testotterBaseline`, `testotterImpact`
-- **Status:** todo
+- **Status:** in review — PR #61
 - **Depends on:** T7.3 · **LLD refs:** §16.4
 - **Deliverables:** tasks calling the engine; `testotterCoverage` wired into `check` after `testotterTest`.
 - **Acceptance:** TestKit project produces `coverage.json`, `cobertura.xml`, HTML; `testotterBaseline` writes the file and a following `check` passes.

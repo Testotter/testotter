@@ -42,8 +42,8 @@ class VerifyTaskTest {
 
   @Test
   void theEvaluationDayIsAnIsoDate() {
-    assertThat(TestotterVerifyTask.day("2027-01-31")).isEqualTo(LocalDate.of(2027, 1, 31));
-    assertThatThrownBy(() -> TestotterVerifyTask.day("31.01.2027"))
+    assertThat(TestotterDatedTask.day("2027-01-31")).isEqualTo(LocalDate.of(2027, 1, 31));
+    assertThatThrownBy(() -> TestotterDatedTask.day("31.01.2027"))
         .isInstanceOf(InvalidUserDataException.class)
         .hasMessage(
             "testotter.evaluationDate must be an ISO date such as 2027-01-31, not 31.01.2027");
@@ -53,7 +53,7 @@ class VerifyTaskTest {
   void theClockShowsTheEvaluationDayAtTheCurrentTime() {
     final Clock system = Clock.fixed(Instant.parse("2026-12-27T15:30:00Z"), ZoneOffset.UTC);
 
-    final Clock clock = TestotterVerifyTask.on(LocalDate.of(2027, 2, 1), system);
+    final Clock clock = TestotterDatedTask.on(LocalDate.of(2027, 2, 1), system);
 
     assertThat(clock.instant()).isEqualTo(Instant.parse("2027-02-01T15:30:00Z"));
   }
