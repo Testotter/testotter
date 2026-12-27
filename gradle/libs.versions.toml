@@ -22,6 +22,7 @@ spotless = "8.12.0"
 
 [libraries]
 aws-auth = { module = "software.amazon.awssdk:auth", version.ref = "awssdk" }
+aws-bedrockruntime = { module = "software.amazon.awssdk:bedrockruntime", version.ref = "awssdk" }
 aws-sso = { module = "software.amazon.awssdk:sso", version.ref = "awssdk" }
 aws-ssooidc = { module = "software.amazon.awssdk:ssooidc", version.ref = "awssdk" }
 aws-sts = { module = "software.amazon.awssdk:sts", version.ref = "awssdk" }
