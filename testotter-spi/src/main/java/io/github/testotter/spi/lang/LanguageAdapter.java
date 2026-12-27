@@ -1,5 +1,6 @@
 package io.github.testotter.spi.lang;
 
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Level;
 import io.github.testotter.model.Spec;
 import io.github.testotter.spi.TestotterExtension;
@@ -56,6 +57,17 @@ public interface LanguageAdapter extends TestotterExtension {
    * @return the {@code testHash}, formatted {@code sha256:<hex>}
    */
   String testHash(DiscoveredTest test);
+
+  /**
+   * Rewrites the clause ID of a managed test for a clause rename (LLD §12.5): the clause
+   * annotation's value and, where the language has one, the ID prefix of the display name. Nothing
+   * else in the file changes, so formatting and comments survive.
+   *
+   * @param test the test, as discovered, claiming the old ID
+   * @param newId the new clause ID
+   * @return the new text of the test's file
+   */
+  String renameClause(DiscoveredTest test, ClauseId newId);
 
   /**
    * Hashes the shared fixture code of a managed test class: everything except its clause methods

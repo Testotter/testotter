@@ -25,7 +25,7 @@ class ToyLanguageAdapterTest extends LanguageAdapterContract {
     final Path tests = Files.createDirectories(dir.resolve("tests"));
     Files.writeString(
         tests.resolve("tests.toy"),
-        "setup ledger 0 # shared\ntest refund   expect 1\ntest partial expect 2\n",
+        "setup ledger 0 # shared\ntest refund   expect 1 @TOY-001\ntest partial expect 2\n",
         StandardCharsets.UTF_8);
     final Path hand = Files.createDirectories(dir.resolve("hand"));
     Files.writeString(hand.resolve("tests.toy"), "test legacy expect 0\n", StandardCharsets.UTF_8);

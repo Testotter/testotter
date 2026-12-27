@@ -2,11 +2,14 @@ package io.github.testotter.tck;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.spi.lang.DiscoveredTest;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.TestDiscovery;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +23,16 @@ import org.junit.jupiter.api.io.TempDir;
  * ExtensionContract}, discovery on the adapter's fixture project, and {@code testHash} and {@code
  * fixtureHash} stability: formatting-only edits keep both, a token edit of a test method changes
  * only that test's hash, and a token edit of shared fixture code changes only the {@code
- * fixtureHash}. The guardrail check follows with the first built-in guardrail rules (T9.4).
+ * fixtureHash}; renaming a clause (LLD §12.5) changes only the renamed test's hash. The guardrail
+ * check follows with the first built-in guardrail rules (T9.4).
  */
 // The checks are public: they are API that extension projects inherit from another package. The
 // method count is the contract: one hook per fixture input and one method per check (LLD §29).
 @SuppressWarnings({"PMD.JUnitJupiterTestShouldBePackagePrivate", "PMD.TooManyMethods"})
 public abstract class LanguageAdapterContract extends ExtensionContract<LanguageAdapter> {
+
+  /** The clause ID {@link #renamingAClauseChangesOnlyItsTest} renames to. */
+  private static final ClauseId RENAMED = new ClauseId("RENAMED-001");
 
   /** Creates the contract. */
   protected LanguageAdapterContract() {
@@ -130,6 +137,36 @@ public abstract class LanguageAdapterContract extends ExtensionContract<Language
         fixtureEdits(),
         edit -> Optional.of(FixtureHashes.FIXTURE + edit.file()),
         "fixtureHash");
+  }
+
+  /**
+   * Renaming the clause of the first managed fixture test that claims one (LLD §12.5) makes the
+   * test claim the new ID, changes its {@code testHash} and no other hash.
+   *
+   * @param dir a temporary directory
+   * @throws IOException if the fixture cannot be copied or the file cannot be written
+   */
+  @Test
+  public void renamingAClauseChangesOnlyItsTest(@TempDir final Path dir) throws IOException {
+    final LanguageAdapter adapter = extension();
+    final ProjectLayout layout = fixtureProject(dir);
+    final DiscoveredTest test =
+        adapter.discoverTests(layout).tests().stream()
+            .filter(candidate -> candidate.managed() && candidate.clause().isPresent())
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("no managed fixture test claims a clause"));
+    final Map<String, String> before = FixtureHashes.of(adapter, layout);
+
+    Files.writeString(test.file(), adapter.renameClause(test, RENAMED), StandardCharsets.UTF_8);
+
+    assertThat(adapter.discoverTests(layout).tests())
+        .filteredOn(candidate -> candidate.id().equals(test.id()))
+        .extracting(DiscoveredTest::clause)
+        .containsExactly(Optional.of(RENAMED));
+    final Map<String, String> after = FixtureHashes.of(adapter, layout);
+    final String key = "test:" + test.id();
+    assertThat(after.remove(key)).as("testHash after the rename").isNotEqualTo(before.remove(key));
+    assertThat(after).as("other hashes after the rename").isEqualTo(before);
   }
 
   /**

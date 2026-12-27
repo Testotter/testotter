@@ -1,5 +1,6 @@
 package io.github.testotter.lang.java;
 
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Level;
 import io.github.testotter.model.Spec;
 import io.github.testotter.spi.guardrail.GuardrailRule;
@@ -165,6 +166,18 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
   @Override
   public String testHash(final DiscoveredTest test) {
     return new TestHasher().testHash(test);
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if the source cannot be
+   *     read or parsed, the method is no longer at the discovered line, or it has no
+   *     {@code @TestotterClause} string literal
+   */
+  @Override
+  public String renameClause(final DiscoveredTest test, final ClauseId newId) {
+    return ClauseRenamer.rename(test, newId);
   }
 
   /**

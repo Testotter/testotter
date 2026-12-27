@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.39 |
+| Version | 2.40 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -391,6 +391,7 @@ public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     SupportIndex indexSupport(ProjectLayout layout);
     TestDiscovery discoverTests(ProjectLayout layout);       // managed + unmanaged, with TOL020 problems
     String testHash(DiscoveredTest test);
+    String renameClause(DiscoveredTest test, ClauseId newId); // clause rename (§12.5): the file's new text
     String fixtureHash(Path testClassFile);                  // per managed test class (§9.3)
     GeneratedFilePlan planFile(Spec spec);                   // target path + class name
     PromptTemplate promptTemplate(Level level);              // current template; verify reads only id(), generate renders text()
@@ -815,8 +816,8 @@ Console (T4.2, `ConsoleReport(FixCommands).format(report)`): a header `Testotter
 
 ### 12.5 Clause renames
 1. The author changes the heading ID and adds `<!-- testotter:renamed-from OLD-ID -->` inside the clause.
-2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`; until T7.5 `lock` refuses renamed clauses, §25.2). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
-3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4).
+2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
+3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4). The rewrite is `LanguageAdapter.renameClause(test, newId)` (§9.1), which returns the file's new text; the Java adapter replaces only the two string literals in the original text, so line endings, formatting and comments are kept, and the display name changes only if it starts with the old ID. The migrated entry keeps its provenance, hashes and `assertedThenSteps`; only `testHash` and `previousIds` change (T7.5).
 4. After migration the marker is redundant: TOL012 (warn, auto-fixable) suggests removing it, and TOL007 stays quiet because `OLD-ID` is in `previousIds`.
 5. If the clause text changed in the same edit, the migrated entry is then `SPEC_CHANGED` and regenerates normally.
 
@@ -1029,6 +1030,8 @@ Coverage, baseline and impact (T7.4):
 - **`testotterBaseline`.** Untracked; writes the baseline file and logs `Testotter baseline: <file> has <n> test(s), <a> added, <r> removed`.
 - **`testotterImpact`.** Untracked; logs `<spec> <clause>: <causes>` per clause and `Testotter impact: <n> clause(s)`, like `testotter impact`.
 - All three are in group `verification`.
+
+Lock (T7.5): `testotterLock --spec=<path> [--clause=<id>]` is untracked and in group `verification`. `--spec` is resolved against the project directory and must stay inside it; `--clause` must be a valid clause ID; otherwise the build fails with `InvalidUserDataException`. It calls `engine.lock` (§25.2), logs the text of `testotter lock` (`locked <clause>`, `refused <clause>: <reason>`, `Testotter lock: <spec>, <n> locked, <m> refused`) and fails with `TestotterVerificationException` when a clause is refused.
 
 ### 16.5 Isolation
 AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
@@ -1452,7 +1455,7 @@ Behaviour (T6.4):
 - **verify.** `Verifier.verify` on the snapshot with the baseline of `verify.orphans.baseline`, `verify.orphans.exclude` and `verify.pending.enabled`, then `VerifyReport.judge` with the policy of §12.3 (`inputsChanged: fail`, `orphans.failOnNew: false`) and the environment's clock.
 - **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` is empty until the guardrails G006 and G009 exist (T9.4), so no clause reaches L3 yet.
 - **baseline.** `BaselineService(clock).create(discovered tests)` is written to `verify.orphans.baseline`; `added` and `removed` compare with the previous file.
-- **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and `RENAME_PENDING` clauses (`the clause was renamed from <old>; lock cannot migrate renames yet`; migration follows with T7.5, §12.5). Locking is all or nothing: if any target is refused, nothing is written. Otherwise each target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
+- **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and, for a `RENAME_PENDING` clause, the test of the old ID's lock entry must still exist (`the test of the renamed clause <old> is gone`). Renamed clauses are migrated (§12.5): after the refusal check the adapter rewrites their tests, the project is read again, and the old entry moves to the new ID. Locking is all or nothing: if any target is refused, nothing is written. Otherwise each other target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
 - **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
 
 ### 25.3 Generation isolation
@@ -1672,7 +1675,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | Contract | Checks |
 |----------|--------|
 | `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials |
-| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
+| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); renaming the clause of the first managed fixture test that claims one (`renameClause`, §12.5) makes it claim the new ID and changes only its `testHash`; guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
@@ -1730,3 +1733,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.37 | 2026-12-27 | T7.2: DSL types, string `inputsChanged`, `extension(id)` blocks, no `layout` block; merge rules for lists, maps and files; `testotterConfig` (§16.3) |
 | 2.38 | 2026-12-27 | T7.3: `testotterLint` and `testotterVerify`: engine setup, layout from source sets, inputs, `-Ptestotter.evaluationDate`, failure messages (§16.4); steering pack coordinates fill `testotterSteering` (§16.2) |
 | 2.39 | 2026-12-27 | T7.4: `testotterCoverage` report directories, ordering and pending dependency; `testotterBaseline` and `testotterImpact` output (§16.4) |
+| 2.40 | 2026-12-27 | T7.5: `LanguageAdapter.renameClause` (§9.1); `lock` migrates clause renames (§12.5, §25.2); `testotterLock` options and output (§16.4); TCK rename check (§29) |

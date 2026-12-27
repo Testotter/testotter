@@ -77,8 +77,8 @@ public final class TestotterEngine implements AutoCloseable {
   }
 
   /**
-   * Locks hand-written managed tests (LLD §11.1, §16.4). Every target clause needs exactly one
-   * managed test; otherwise nothing is written.
+   * Locks hand-written managed tests (LLD §11.1, §16.4) and migrates renamed clauses (§12.5). Every
+   * target clause needs exactly one managed test; otherwise nothing is written.
    *
    * @param options the spec and optional clause
    * @return the locked or refused clauses
@@ -92,7 +92,9 @@ public final class TestotterEngine implements AutoCloseable {
             snapshot,
             context.verify(snapshot).clauses(),
             context.env().clock().instant(),
-            TestotterVersion.current())
+            TestotterVersion.current(),
+            context.adapter(),
+            context::snapshot)
         .lock(context.projectDir(), options);
   }
 

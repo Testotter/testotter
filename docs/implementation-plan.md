@@ -365,7 +365,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** TestKit project produces `coverage.json`, `cobertura.xml`, HTML; `testotterBaseline` writes the file and a following `check` passes.
 
 #### T7.5 `testotterLock`
-- **Status:** todo
+- **Status:** in review — PR #62
 - **Depends on:** T7.3 · **LLD refs:** §11.1, §12.2, §16.4
 - **Deliverables:** `testotterLock --spec <path> [--clause <id>]` calling `engine.lock`, including rename migration (LLD §12.5).
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.

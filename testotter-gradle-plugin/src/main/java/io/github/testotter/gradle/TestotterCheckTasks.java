@@ -21,6 +21,7 @@ final class TestotterCheckTasks {
   static final String COVERAGE_TASK = "testotterCoverage";
   static final String BASELINE_TASK = "testotterBaseline";
   static final String IMPACT_TASK = "testotterImpact";
+  static final String LOCK_TASK = "testotterLock";
 
   private TestotterCheckTasks() {}
 
@@ -57,6 +58,10 @@ final class TestotterCheckTasks {
         IMPACT_TASK,
         TestotterImpactTask.class,
         task -> setup.engine(task, "Lists the clauses whose generation inputs changed."));
+    tasks.register(
+        LOCK_TASK,
+        TestotterLockTask.class,
+        task -> setup.engine(task, "Locks hand-edited managed tests and migrates clause renames."));
   }
 
   /**

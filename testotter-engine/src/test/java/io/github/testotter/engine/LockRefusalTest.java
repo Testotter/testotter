@@ -42,12 +42,13 @@ class LockRefusalTest {
   }
 
   @Test
-  void aRenamedClauseIsRefused() {
+  void aRenamedClauseWhoseTestIsGoneIsRefused() {
     final EngineFixture fixture = new EngineFixture(tempDir);
     fixture.replace(
         SPEC,
         "## REFUND-001 Full refund inside the window\n",
         "## REFUND-010 Full refund inside the window\n<!-- testotter:renamed-from REFUND-001 -->\n");
+    fixture.replace(TEST, "void fullRefundInsideTheWindow()", "void fullRefundRenamedByHand()");
     assertThat(LockOperationTest.states(fixture)).contains(VerifyState.RENAME_PENDING);
 
     final LockResult result = refuse(fixture, Optional.empty());
@@ -55,8 +56,7 @@ class LockRefusalTest {
     assertThat(result.refused())
         .containsExactly(
             new LockRefusal(
-                new ClauseId("REFUND-010"),
-                "the clause was renamed from REFUND-001; lock cannot migrate renames yet"));
+                new ClauseId("REFUND-010"), "the test of the renamed clause REFUND-001 is gone"));
   }
 
   @Test

@@ -6,6 +6,7 @@ import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.MemberValuePair;
 import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -27,6 +28,11 @@ final class Annotations {
    * expressions, such as constants, read as absent.
    */
   static Optional<String> text(final AnnotationExpr annotation, final String name) {
+    return literal(annotation, name).map(StringLiteralExpr::asString);
+  }
+
+  /** The string literal of an attribute; {@code value} may also be the single member. */
+  static Optional<StringLiteralExpr> literal(final AnnotationExpr annotation, final String name) {
     final Optional<Expression> value;
     if (annotation instanceof SingleMemberAnnotationExpr single) {
       value = "value".equals(name) ? Optional.of(single.getMemberValue()) : Optional.empty();
@@ -39,9 +45,7 @@ final class Annotations {
     } else {
       value = Optional.empty();
     }
-    return value
-        .filter(Expression::isStringLiteralExpr)
-        .map(e -> e.asStringLiteralExpr().asString());
+    return value.filter(Expression::isStringLiteralExpr).map(Expression::asStringLiteralExpr);
   }
 
   /** Returns the first line of a parsed node. */

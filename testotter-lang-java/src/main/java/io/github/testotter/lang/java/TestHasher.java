@@ -28,22 +28,7 @@ final class TestHasher {
   /** Hashes a test method and the imports it uses. */
   String testHash(final DiscoveredTest test) {
     final CompilationUnit unit = JavaSources.parse(test.file(), JavaSources.read(test.file()));
-    final String name = test.id().substring(test.id().indexOf('#') + 1);
-    final MethodDeclaration method =
-        unit
-            .findAll(
-                MethodDeclaration.class,
-                m ->
-                    m.getNameAsString().equals(name)
-                        && Annotations.begin(m) == test.range().startLine())
-            .stream()
-            .findFirst()
-            .orElseThrow(() ->
-                JavaErrors.unparseable(
-                    JavaSources.slashes(test.file()),
-                    "test " + test.id() + " is not at line " + test.range().startLine(),
-                    null))
-            .clone();
+    final MethodDeclaration method = method(unit, test).clone();
     removeDisplayNames(method);
     final Set<String> used = new HashSet<>();
     method.findAll(SimpleName.class).forEach(n -> used.add(n.getIdentifier()));
@@ -51,6 +36,29 @@ final class TestHasher {
     final List<String> imports =
         imports(unit, i -> i.isAsterisk() || used.contains(i.getName().getIdentifier()));
     return JavaLanguageAdapter.sha256(String.join("", imports) + printer.print(method));
+  }
+
+  /**
+   * Finds a discovered test method by its name and start line.
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-302} if the file changed and
+   *     the method is no longer there
+   */
+  static MethodDeclaration method(final CompilationUnit unit, final DiscoveredTest test) {
+    final String name = test.id().substring(test.id().indexOf('#') + 1);
+    return unit
+        .findAll(
+            MethodDeclaration.class,
+            m ->
+                m.getNameAsString().equals(name)
+                    && Annotations.begin(m) == test.range().startLine())
+        .stream()
+        .findFirst()
+        .orElseThrow(() ->
+            JavaErrors.unparseable(
+                JavaSources.slashes(test.file()),
+                "test " + test.id() + " is not at line " + test.range().startLine(),
+                null));
   }
 
   /** Hashes a managed test class without its clause methods, with all its imports. */

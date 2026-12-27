@@ -1,5 +1,6 @@
 package io.github.testotter.tck.trivial;
 
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Level;
 import io.github.testotter.model.SourceRange;
 import io.github.testotter.model.Spec;
@@ -22,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -29,8 +31,8 @@ import java.util.stream.Collectors;
 /**
  * A language adapter for a toy language, to exercise {@code LanguageAdapterContract}: every line
  * {@code test NAME BODY} of a {@code .toy} file is a test, {@code #} starts a comment and
- * whitespace is insignificant. {@code testHash} covers the body, {@code fixtureHash} the other
- * lines.
+ * whitespace is insignificant. A body token {@code @ID} names the test's clause. {@code testHash}
+ * covers the body, {@code fixtureHash} the other lines.
  */
 // The method count is fixed by the LanguageAdapter SPI (LLD §9.1).
 @SuppressWarnings("PMD.TooManyMethods")
@@ -83,7 +85,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
                 file,
                 new SourceRange(i + 1, i + 1),
                 managed,
-                Optional.empty(),
+                clause(line),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty()));
@@ -95,6 +97,23 @@ class ToyLanguageAdapter implements LanguageAdapter {
   public String testHash(final DiscoveredTest test) {
     return Integer.toHexString(
         normalized(lines(test.file()).get(test.range().startLine() - 1)).hashCode());
+  }
+
+  private static Optional<ClauseId> clause(final String line) {
+    return Arrays.stream(line.split(" ", -1))
+        .filter(token -> token.startsWith("@"))
+        .map(token -> new ClauseId(token.substring(1)))
+        .findFirst();
+  }
+
+  @Override
+  public String renameClause(final DiscoveredTest test, final ClauseId newId) {
+    final List<String> lines = new ArrayList<>(lines(test.file()));
+    final int index = test.range().startLine() - 1;
+    lines.set(
+        index,
+        lines.get(index).replace("@" + test.clause().orElseThrow().value(), "@" + newId.value()));
+    return String.join("\n", lines) + "\n";
   }
 
   @Override
