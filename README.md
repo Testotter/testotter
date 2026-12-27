@@ -1,5 +1,7 @@
 # Testotter
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Testotter_testotter)
+
 **Spec-driven test generation.** Describe behaviour as markdown specs, describe how tests should be written as steering, and let an LLM agent generate JUnit tests. A deterministic build-time gate then keeps specs and tests in sync and reports spec coverage per clause and per line (Cobertura-compatible).
 
 > Status: design phase. No release yet.

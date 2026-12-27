@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.10 |
+| Version | 2.11 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
-| Last Updated | 2026-12-26 |
+| Last Updated | 2026-12-27 |
 
 ---
 
@@ -48,6 +48,8 @@ Every card starts with a **Status** line, kept up to date by whoever works on th
 | `in review — PR #n` | implemented, PR open | in the task's own PR, once the PR number is known |
 | `done — PR #n` | PR merged into `main` | after the merge, in the next task's PR (or a status-only PR if no task follows) |
 
+PR numbers up to T7.5 (`#1`–`#64`) refer to the original repository, now the private archive `Testotter/testotter-archive`; the public repository started again at `#1` on 2026-12-27.
+
 The same change updates the milestone's **Status** in §3 and the Phase 1 total.
 
 ### 2.3 Agent instructions file
@@ -69,7 +71,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 5/7 done |
-| M8 Agent adapters | T8.1–T8.5 | 1 week | — | todo |
+| M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
 | **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 36/65 done |
@@ -378,7 +380,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Prerequisites (repository owner):** repository public (see T7.7); a Maven Central (Sonatype Central Portal) account with the `io.github.testotter` namespace verified, a user token and a GPG signing key; a Gradle Plugin Portal account with API key and secret; repository secrets for all of them, used only by `release.yml`. The implementer stops and asks if any are missing, and never publishes or tags a release without the owner's go-ahead.
 
 #### T7.7 SonarQube Cloud
-- **Status:** todo
+- **Status:** in review — PR #5
 - **Goal:** continuous static analysis, dashboard and a quality gate on every PR, once the repository is public.
 - **Depends on:** T0.6, T0.8, repository made public (needed for release 0.1 anyway; SonarQube Cloud is free only for public projects) · **Modules:** root build, `.github/workflows`, `config/pmd` · **LLD refs:** §20, §21
 - **Prerequisites (repository owner):** repository public; a SonarQube Cloud organization bound to the GitHub organization `Testotter`, project key `Testotter_testotter`, automatic analysis off, and a repository secret `SONAR_TOKEN`. The implementer stops and asks if any are missing.
@@ -389,31 +391,31 @@ M0 ───────────┴→ M8 ───────────�
 ### M8 — Agent Adapters
 
 #### T8.1 Agent contract and retry helper
-- **Status:** in review — PR #1
+- **Status:** done — PR #1
 - **Depends on:** T0.5 · **Modules:** `testotter-spi`, `testotter-tck` · **LLD refs:** §14, §14.2
 - **Deliverables:** complete `AgentAdapterContract` (usage, timeout, resource closing, no credentials in logs); transport retry helper (429/5xx, backoff 1s/4s/16s).
 - **Acceptance:** contract runs against a trivial in-test adapter.
 
 #### T8.2 Scripted adapter
-- **Status:** in review — PR #2
+- **Status:** done — PR #2
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-scripted`
 - **Deliverables:** adapter replaying canned responses keyed by `metadata["clauseIds"]` + attempt number.
 - **Acceptance:** passes the contract; missing script → clear error naming the expected file.
 
 #### T8.3 Anthropic adapter
-- **Status:** in review — PR #4
+- **Status:** done — PR #4
 - **Depends on:** T8.1, T6.3 · **Modules:** `testotter-agent-anthropic` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** Messages API client over `java.net.http`, credentials via `CredentialProvider`, usage + cost (price table resource), JSON extraction.
 - **Acceptance:** tests against a local stub HTTP server; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.4 Amazon Bedrock adapter
-- **Status:** in review — PR #6
+- **Status:** done — PR #6
 - **Depends on:** T8.1, T8.5 · **Modules:** `testotter-agent-bedrock` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** `BedrockRuntimeClient.converse` wrapper, region setting, credentials via `CredentialProvider`, usage + cost.
 - **Acceptance:** unit tests with a mocked client; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.5 AWS credential provider
-- **Status:** in review — PR #3
+- **Status:** done — PR #3
 - **Depends on:** T6.3 · **Modules:** `testotter-credentials-aws` · **LLD refs:** §3.1, §23.7, §25.3
 - **Deliverables:** built-in `aws` `CredentialProvider` over the AWS SDK v2 default credential chain (`aws.default`, plus named profiles via `aws.profile.<name>`); registered via `ServiceLoader`, enabled by default, shipped on the generation class path only (`testotterGenerator`, CLI `lib/generate/`).
 - **Acceptance:** passes `CredentialProviderContract`; unknown names return empty; credential values never appear in `toString()` or logs; ArchUnit (T0.3) still passes, and `testotter verify` never loads `software.amazon.awssdk` classes (class-loading listener).
@@ -687,3 +689,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.8 | 2026-12-26 | T4.4 acceptance follows LLD §12.2: deleting a lock entry gives `TEST_EDITED`; deleting a managed test gives `MISSING_TEST` |
 | 2.9 | 2026-12-26 | T5.1 reads Open Test Reporting XML instead of JUnit XML (LLD 2.25 §13); T7.1 enables it on the test tasks |
 | 2.10 | 2026-12-26 | T5.5 names the module (`testotter-core`, `.report`) and `ReportPublisher` (LLD 2.29 §23.6) |
+| 2.11 | 2026-12-27 | §2.2: PR numbers up to T7.5 refer to the archived original repository |
