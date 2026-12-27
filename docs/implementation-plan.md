@@ -48,6 +48,8 @@ Every card starts with a **Status** line, kept up to date by whoever works on th
 | `in review — PR #n` | implemented, PR open | in the task's own PR, once the PR number is known |
 | `done — PR #n` | PR merged into `main` | after the merge, in the next task's PR (or a status-only PR if no task follows) |
 
+The same change updates the milestone's **Status** in §3 and the Phase 1 total.
+
 ### 2.3 Agent instructions file
 Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the repository root with the content of Appendix A, so coding agents pick up these rules automatically.
 
@@ -55,20 +57,22 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 
 ## 3. Milestones and Timeline
 
-| Milestone | Tasks | Estimate (1 dev) | Release |
-|-----------|-------|------------------|---------|
-| M0 Foundations | T0.1–T0.8 | 2 weeks | — |
-| M1 Specs and lint | T1.1–T1.5 | 1.5 weeks | — |
-| M2 Steering, hashing, lock | T2.1–T2.4 | 1 week | — |
-| M3 Java adapter (deterministic) | T3.1–T3.4 | 1.5 weeks | — |
-| M4 Verifier and baseline | T4.1–T4.4 | 1 week | — |
-| M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — |
-| M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** |
-| M8 Agent adapters | T8.1–T8.5 | 1 week | — |
-| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | |
+**Status** is updated with the task Status lines when a task PR is merged: `todo`, then `<n>/<m> done`, then `done <date>` with the merge date of the milestone's last task.
+
+| Milestone | Tasks | Estimate (1 dev) | Release | Status |
+|-----------|-------|------------------|---------|--------|
+| M0 Foundations | T0.1–T0.8 | 2 weeks | — | done 2026-12-25 |
+| M1 Specs and lint | T1.1–T1.5 | 1.5 weeks | — | done 2026-12-26 |
+| M2 Steering, hashing, lock | T2.1–T2.4 | 1 week | — | done 2026-12-26 |
+| M3 Java adapter (deterministic) | T3.1–T3.4 | 1.5 weeks | — | done 2026-12-26 |
+| M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
+| M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
+| M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | todo |
+| M8 Agent adapters | T8.1–T8.5 | 1 week | — | todo |
+| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 36/65 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -329,7 +333,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** CLI tests on the same fixtures as T6.4 produce identical JSON and the documented exit codes; `testotter config` prints the source of each value.
 
 #### T6.6 Engine/CLI hardening
-- **Status:** in review — PR #51
+- **Status:** done — PR #51
 - **Depends on:** T6.5
 - **Deliverables:** error codes `TOE-xxx` with hints documented in `docs/errors.md`; `--project-dir`, `--classpath`, `--extensions-dir` handling; Windows path tests.
 - **Acceptance:** every `TestotterException` code in the codebase is documented; CLI passes on Windows in CI (add `windows-latest` to the matrix).
