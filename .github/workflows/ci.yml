@@ -79,8 +79,8 @@ jobs:
 
       - name: Build
         if: steps.detect.outputs.present == 'true'
-        # Add functionalTest here once the Gradle plugin module has it (T7.1).
-        run: ./gradlew build --stacktrace
+        # functionalTest: Gradle TestKit tests of the plugin (LLD §20), not part of `check`.
+        run: ./gradlew build functionalTest --stacktrace
 
       - name: Upload reports
         if: failure() && steps.detect.outputs.present == 'true'
@@ -149,7 +149,7 @@ jobs:
       - name: Build
         if: steps.detect.outputs.present == 'true'
         shell: bash
-        run: ./gradlew build --stacktrace
+        run: ./gradlew build functionalTest --stacktrace
 
       - name: Upload reports
         if: failure() && steps.detect.outputs.present == 'true'

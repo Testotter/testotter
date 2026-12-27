@@ -68,7 +68,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | todo |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 0/7 done |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | todo |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
@@ -341,7 +341,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M7 — Gradle Plugin and Release 0.1
 
 #### T7.1 Plugin skeleton, source sets, configurations
-- **Status:** todo
+- **Status:** in review — PR #57
 - **Depends on:** T3.2, T6.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.1, §16.2
 - **Deliverables:** `TestotterPlugin` registering `testotterSupport`, `testotterTest`, `testotterIntegrationTest`, configurations (`testotterSteering`, `testotterGenerator`, `testotterExtensions`), `testotter-junit` dependency, `testotterTest`/`testotterIntegrationTest` test tasks excluding tag `testotter-pending`, `testotterPendingTest` (`ignoreFailures`); Open Test Reporting on all three test tasks (LLD §16.4); `functionalTest` source set with Gradle TestKit.
 - **Acceptance:** TestKit project applies the plugin, compiles a support class and a managed test, runs `testotterTest`; configuration cache reused on second run.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.35 |
+| Version | 2.36 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -946,7 +946,12 @@ Configurations:
 - `testotterGenerator` — resolvable, contains `testotter-generate`, the selected agent adapters and `testotter-credentials-aws`; populated by the plugin from the configuration; **only resolved by AI tasks**.
 - `testotterExtensions` — resolvable, organization extension JARs (policy, audit, credentials, context policies, guardrails, steering sources, report sinks). Extensions that only affect generation (agent adapters, context policies) are also added to `testotterGenerator`; deterministic extensions (report sinks, steering sources, policy) are loaded by the engine directly.
 
-The plugin adds `io.github.testotter:testotter-junit` to the three implementation configurations and JUnit Jupiter BOM if absent.
+The plugin adds `io.github.testotter:testotter-junit` (the plugin's version) to the three implementation configurations and JUnit Jupiter BOM if absent.
+
+Wiring details (T7.1):
+- The plugin applies the `java` plugin. `testotterSupport` has `main`'s output on its compile and runtime class paths; `testotterTest` and `testotterIntegrationTest` have `testotterSupport`'s and `main`'s. Each `…Implementation` and `…RuntimeOnly` configuration extends the one of the source set it sees (`testotterSupport` extends `implementation`/`runtimeOnly`, the managed test source sets extend `testotterSupport`'s), like `test` extends `main`.
+- On `testotterTest` and `testotterIntegrationTest` only, each of these is added when the configuration is resolved, unless the configuration or one it extends already declares it: `platform("org.junit:junit-bom:<version the plugin was built with>")`, `org.junit.jupiter:junit-jupiter` (any `org.junit.jupiter` dependency counts) and `org.junit.platform:junit-platform-launcher` (runtime only). `org.junit.platform:junit-platform-reporting` is always added to their runtime-only configurations (§16.4). JUnit dependencies other than the BOM have no version, so the project's BOM, or the plugin's, decides it.
+- `testotterSteering`, `testotterGenerator` and `testotterExtensions` are resolvable, not consumable, and empty until later tasks fill them.
 
 ### 16.3 Extension DSL
 
@@ -997,9 +1002,11 @@ All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection
 | `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
 | `testotterImpact` | `TestotterImpactTask` | same as verify | report | manual (Phase 2 full; Phase 1 lists INPUTS_CHANGED by cause) |
 
+Test tasks: `testotterTest` and `testotterIntegrationTest` run the classes of their source set with JUnit Platform, excluding tag `testotter-pending`; `testotterPendingTest` runs the classes of both with only that tag. All three are in group `verification`.
+
 Test reports: the three test tasks add `org.junit.platform:junit-platform-reporting` to their runtime classpath. Its version is the JUnit Platform version already on that classpath. The tasks set the system properties `junit.platform.reporting.open.xml.enabled=true` and `junit.platform.reporting.output.dir=build/testotter/test-results/<task>/{uniqueNumber}`, so parallel forks never overwrite each other. That directory is a task output and is deleted before each run, so it only holds the reports of the current run (§13). Gradle's own JUnit XML and HTML reports stay unchanged.
 
-Pending expiry and caching: the verify result depends on the current date when pending is enabled (§5.5). `TestotterVerifyTask` therefore declares `@Input evaluationDate` (ISO UTC date from the engine clock) when `verify.pending.enabled = true`, and no date input otherwise, so projects without pending keep full UP-TO-DATE and build-cache reuse. Projects with pending get at most one cache miss per day. `testotterCoverage` needs no date input: it reads clause states from `verify.json`.
+Pending expiry and caching: the verify result depends on the current date when pending is enabled (§5.5). `TestotterVerifyTask` therefore declares `@Input evaluationDate` (ISO UTC date from the engine clock) when `verify.pending.enabled = true`, and no date input otherwise, so projects without pending keep full UP-TO-DATE and build-cache reuse. Projects with pending get at most one cache miss per day. `testotterCoverage` verifies again (§25.2), so it declares the same `evaluationDate` input as `testotterVerify` when pending is enabled.
 
 ### 16.5 Isolation
 AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
@@ -1076,7 +1083,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
-| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*`; configuration cache enabled in tests |
+| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve `testotter-junit` from a repository under the root `build/` directory and pinned third-party artifacts (JUnit) from Maven Central, the only network use in tests; ProjectBuilder unit tests cover the plugin code for the coverage gate |
 | Architecture | ArchUnit rules (§3.1) |
 | SPIs | Every built-in extension (agent adapters, Java adapter, default context policy, built-in guardrails, default audit/report sinks, env/AWS credential providers) runs its TCK (§29) |
 | Engine and CLI | Engine API tests with fixture projects; CLI tests comparing output and exit codes with the Gradle tasks on the same fixtures |
@@ -1697,3 +1704,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.33 | 2026-12-27 | T6.4: engine types and behaviour of the deterministic operations (§25.1, §25.2); coverage verifies again instead of reading `verify.json` (§16.4); `lock` all or nothing, refuses renamed clauses until T7.5 (§12.5); `TOE-701` to `TOE-703` (§17) |
 | 2.34 | 2026-12-27 | T6.5: CLI exit codes `3` (any `TOE-401`) and `4` (internal error), error output, option parsing, text output and the JSON of `baseline`, `lock`, `impact` and `config` (§27) |
 | 2.35 | 2026-12-27 | T6.6: CLI path options relative to the working directory, directory and inside-the-project checks (§27.1); error codes documented in `docs/errors.md` (§17) |
+| 2.36 | 2026-12-27 | T7.1: plugin wiring of source sets, configurations and JUnit dependencies (§16.2); managed test tasks; `testotterCoverage` date input (§16.4); functional test setup (§20) |
