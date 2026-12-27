@@ -65,7 +65,10 @@ If `CLAUDE.local.md` describes how to run `gh` or `git` on this machine (for exa
    - Body: short bullets of what changed, plus any design changes.
    - Check that the author is the repository-local git identity (`git log -1 --format='%an <%ae>'`).
 3. Push the branch with `git push -u origin <branch>`.
-4. Open the PR with `gh pr create --base main`. Title: `T<id> <task title>`. Then set the task's Status line to `in review — PR #<n>`, amend the commit (`git commit --amend --no-edit`) and run `git push --force-with-lease`. The body contains:
+4. Open the PR with `gh pr create --base main`. Title: `T<id> <task title>`. Set its milestone and labels in the same call:
+   - `--milestone` is the task's plan milestone, titled exactly like its heading in the plan (T6.5 → `M6 — Engine, Configuration, CLI, Governance`).
+   - `--label` is `enhancement` (`documentation` or `bug` when that fits better), plus `java` if Java code changes, plus one `module: <name>` per `testotter-<name>` module the PR changes (e.g. `module: cli`). Don't create new labels or milestones without asking.
+   Then set the task's Status line to `in review — PR #<n>`, amend the commit (`git commit --amend --no-edit`) and run `git push --force-with-lease`. The body contains:
    - **Task** and **LLD sections implemented**;
    - a table **Acceptance criterion → test name or evidence**;
    - **Design changes**, if any: which issue was decided, how, and which doc sections changed;
@@ -102,7 +105,7 @@ The user may approve implementing several dependent tasks at once (plan rule 2.1
 3. Delete the feature branch:
    - PRs may be rebase- or squash-merged, so the branch commits get new hashes on main. Before deleting, check that `git diff main <branch>` is empty. If it isn't, stop and show the difference.
    - Then run `git branch -D <branch>`, and `git push origin --delete <branch>` if the remote branch still exists.
-4. Set the merged task's Status line to `done — PR #<n>`:
+4. Set the merged task's Status line to `done — PR #<n>`, and update the milestone's Status in plan §3 (`<n>/<m> done`, or `done <date>` with the merge date once its last task is merged) and the Phase 1 total:
    - Normally commit this as part of the next task: it goes on the next feature branch, in that task's single commit (see step 1.4).
    - If no task follows, or the user said to stop, open a status-only PR instead. Use branch `status-t<id>` and subject `Mark T<id> done`.
    - Never commit to main directly.
