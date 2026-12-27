@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.42 |
+| Version | 2.43 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -81,7 +81,7 @@ testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher (
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
 testotter-generate      → testotter-core, testotter-spi
 testotter-agent-*       → testotter-spi + own SDK (agent-scripted and agent-anthropic: + jackson, for their JSON)
-testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth`
+testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth` (runtime: `sts`, `sso`, `ssooidc` for web identity and IAM Identity Center)
 testotter-cli           → testotter-engine, picocli
 testotter-gradle-plugin → testotter-engine
 testotter-tck           → testotter-spi, testotter-core (for `SteeringSourceContract`), junit-jupiter-api 5.10.x (oldest supported API), assertj
@@ -1300,6 +1300,12 @@ Engine classes (T6.3, `io.github.testotter.engine.credentials`):
 - **`CredentialChain(providers)`** is itself a `CredentialProvider` (ID `credential-chain`): it asks the providers in list order (`ExtensionRegistry.extensions` order) and returns the first non-empty answer. It is the `credentials` of `GenerationEnvironment`.
 - **`EnvCredentialProvider`** (ID `env`, `order()` 0) is registered in `META-INF/services`, so it is discovered through the built-in source. A name maps to a variable by splitting camel case and replacing `.` and `-` with `_`, in upper case: `anthropic.apiKey` → `ANTHROPIC_API_KEY`, `aws.default` → `AWS_DEFAULT`, `my-org.serviceToken` → `MY_ORG_SERVICE_TOKEN`. `extensions.env.settings` maps a name to another variable (`anthropic.apiKey: MY_KEY`); a variable name that is not `[A-Za-z_][A-Za-z0-9_]*` fails `init` (`TOE-614`). An unset or blank variable resolves to empty. Tests inject the environment through the constructor.
 
+`aws` provider (T8.5, `io.github.testotter.credentials.aws.AwsCredentialProvider`, ID `aws`, `order()` 100 so an `env` variable wins, registered in `META-INF/services`):
+- `aws.default` resolves through the AWS SDK v2 default credential chain, `aws.profile.<name>` through `ProfileCredentialsProvider` for that profile. Every other name, `aws.profile.` without a name, and credentials the SDK cannot find (any `SdkException`, logged at debug level without values) resolve to empty.
+- The secret is a JSON object `{"accessKeyId":"…","secretAccessKey":"…","sessionToken":"…"}`; `sessionToken` is present only for temporary credentials. The `bedrock` adapter (§14.1) parses this format; any provider may supply it, e.g. the `env` provider from `AWS_DEFAULT`.
+- The SDK credentials providers are kept per profile, so the SDK caches and refreshes temporary credentials; adapters resolve the credential again for every call.
+- No AWS SDK class is loaded until the first `resolve` of an `aws.` name, so discovering the provider (§24.1) loads none; a test runs `verify` with the provider on the class path and checks that no `software.amazon.awssdk` class is defined.
+
 ### 23.8 `PolicyEnforcer` and `AuditSink` — §28
 
 ### 23.9 `GenerationService` (internal boundary, not for third parties)
@@ -1767,3 +1773,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.40 | 2026-12-27 | T7.5: `LanguageAdapter.renameClause` (§9.1); `lock` migrates clause renames (§12.5, §25.2); `testotterLock` options and output (§16.4); TCK rename check (§29) |
 | 2.41 | 2026-12-27 | T8.1: `AgentRequest.timeout` is the deadline of the whole call; `TransportRetry` and `RetryableStatusException`; adapters log through `System.Logger`, idempotent `close()` (§14.1, §19, §23.10); `AgentAdapterContract` hooks and checks (§14.2, §29) |
 | 2.42 | 2026-12-27 | T8.2: `metadata` keys `clauseIds` and `attempt` (§14); `scripted` adapter file names, envelope and errors (§14.1); `agent-scripted` and `agent-anthropic` may use Jackson (§3.1) |
+| 2.43 | 2026-12-27 | T8.5: `aws` credential provider: names, `order()` 100, JSON secret format, caching and lazy SDK loading (§23.7); runtime SDK modules `sts`, `sso`, `ssooidc` (§3.1) |
