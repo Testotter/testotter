@@ -395,7 +395,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** contract runs against a trivial in-test adapter.
 
 #### T8.2 Scripted adapter
-- **Status:** todo
+- **Status:** in review — PR #2
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-scripted`
 - **Deliverables:** adapter replaying canned responses keyed by `metadata["clauseIds"]` + attempt number.
 - **Acceptance:** passes the contract; missing script → clear error naming the expected file.

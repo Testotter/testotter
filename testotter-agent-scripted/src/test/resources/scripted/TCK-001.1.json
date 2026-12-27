@@ -1,0 +1,5 @@
+{
+  "modelId": "scripted-tck",
+  "usage": { "inputTokens": 12, "outputTokens": 3, "costUsd": "0.0001" },
+  "response": { "status": "ok" }
+}

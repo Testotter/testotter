@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.41 |
+| Version | 2.42 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -80,7 +80,7 @@ testotter-core          → testotter-model, testotter-spi, commonmark-java, sna
 testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher (compileOnly), pitest (Phase 2)
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
 testotter-generate      → testotter-core, testotter-spi
-testotter-agent-*       → testotter-spi + own SDK
+testotter-agent-*       → testotter-spi + own SDK (agent-scripted and agent-anthropic: + jackson, for their JSON)
 testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth`
 testotter-cli           → testotter-engine, picocli
 testotter-gradle-plugin → testotter-engine
@@ -890,6 +890,8 @@ public interface AgentAdapterFactory extends TestotterExtension {   // ServiceLo
 }
 ```
 
+`metadata` keys set by the orchestrator (§10.5): `clauseIds`, the unit's clause IDs separated by commas, and `attempt`, the validation attempt starting at 1. Adapters may ignore them; `scripted` uses them to find its response.
+
 Adapters never read environment variables or credential files directly; they ask the `CredentialProvider` chain (§23.7). Every `generate` call is wrapped by the engine: `PolicyEnforcer.checkAgentCall` before, `AuditSink.record` after (§28).
 
 ### 14.1 Adapters (Phase 1)
@@ -899,7 +901,9 @@ Adapters never read environment variables or credential files directly; they ask
 | `anthropic` | `java.net.http` → Messages API | `model`, `credential` (default `anthropic.apiKey`), `baseUrl`, `maxTokens` | temperature 0; JSON extracted from the first fenced/raw JSON object |
 | `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model`, `region`, `credential` (default `aws.default`) | AWS credentials obtained through the provider chain; temperature 0 |
 | `claude-code` | process: Claude Code CLI in non-interactive print mode | `command` (default `claude`), `extraArgs`, `allowedTools` | runs in a temp copy of the module (`workDir`); prompt instructs it to write the class to `expectedOutputFile`; Testotter reads only that file. Exact CLI flags are pinned in the adapter and covered by a contract test |
-| `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples |
+| `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples. See below |
+
+**`scripted`** (T8.2, `ScriptedAgentAdapterFactory`, ID `scripted`, kind `MODEL`, registered in `META-INF/services`): `dir` defaults to `src/test/resources/scripted`; a relative `dir` is resolved against `request.workDir()`. The response of a request is the file `<clauseIds>.<attempt>.json`: the clause IDs of `metadata["clauseIds"]`, trimmed, sorted and joined with `+`, and `metadata["attempt"]`, e.g. `REFUND-003+REFUND-004.2.json`. The file is a UTF-8 JSON envelope `{"response": …, "usage": {"inputTokens": n, "outputTokens": n, "costUsd": d}, "modelId": "…"}`: a string `response` becomes `rawText` verbatim (so malformed answers can be scripted), an object or other JSON value is written as compact JSON; `usage` and its fields default to zero (`costUsd` may be a number or a string), `modelId` to `scripted`; `outputFile` is empty. Errors are `AgentException`s: a missing file `no scripted response: expected the file <absolute path, / separators>`, missing metadata `the scripted adapter needs metadata "<key>" to find the response`, an unreadable file `cannot read the scripted response <file>`, a malformed envelope `malformed scripted response <file>: <problem>`. Credentials are not used.
 
 Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts. `AgentRequest.timeout` is the deadline of the whole `generate` call, retries and backoff included: no attempt starts after it, a backoff that would end after it is not started, and the call then fails with `AgentException`. Adapters use the helper in `testotter-spi` (T8.1); `Retry-After` headers are ignored (the schedule is fixed):
 
@@ -1762,3 +1766,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.39 | 2026-12-27 | T7.4: `testotterCoverage` report directories, ordering and pending dependency; `testotterBaseline` and `testotterImpact` output (§16.4) |
 | 2.40 | 2026-12-27 | T7.5: `LanguageAdapter.renameClause` (§9.1); `lock` migrates clause renames (§12.5, §25.2); `testotterLock` options and output (§16.4); TCK rename check (§29) |
 | 2.41 | 2026-12-27 | T8.1: `AgentRequest.timeout` is the deadline of the whole call; `TransportRetry` and `RetryableStatusException`; adapters log through `System.Logger`, idempotent `close()` (§14.1, §19, §23.10); `AgentAdapterContract` hooks and checks (§14.2, §29) |
+| 2.42 | 2026-12-27 | T8.2: `metadata` keys `clauseIds` and `attempt` (§14); `scripted` adapter file names, envelope and errors (§14.1); `agent-scripted` and `agent-anthropic` may use Jackson (§3.1) |
