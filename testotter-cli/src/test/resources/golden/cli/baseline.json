@@ -1,0 +1,7 @@
+{
+  "format" : 1,
+  "file" : "testotter/baseline.json",
+  "tests" : [ "com.acme.LegacyRefundTest#zeroAmountRefundsNothing" ],
+  "added" : [ ],
+  "removed" : [ ]
+}

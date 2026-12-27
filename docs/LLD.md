@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.33 |
+| Version | 2.34 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -1522,6 +1522,46 @@ public record TestotterConfig(List<String> specs, String language, Layout layout
 
 Common options: `--project-dir`, `--config`, `--extensions-dir`, `--classpath` (compile class path for subject/support resolution), `--format text|json`.
 
+### 27.1 Options and exit codes
+
+- The common options belong to every command and follow its name (`testotter verify --project-dir app`). `--project-dir` defaults to the working directory; `--config` is relative to the project (default `testotter.yaml`, optional); `--classpath` is split at the platform path separator and each entry is resolved in the project; every `--extensions-dir` is an external extension source over the `*.jar` files of the directory, in file-name order (a path that is not a directory is a usage error). `--format` accepts `text` and `json` in any case. `--help` and `--version` work on `testotter` and on every command.
+- The CLI's own class path (`lib/`) is the built-in extension source. The engine runs with the system clock, the `user.name` property as the audit user and `build/testotter` in the project as output directory; engine warnings go to standard error as `warning: <message>`.
+- Exit codes, for every command, in addition to the table above:
+
+| Code | Meaning |
+|------|---------|
+| `0` | the result did not fail |
+| `1` | the result failed (`failed()` of §25.1) |
+| `2` | usage error (picocli prints the message and the usage) or any `TestotterException` but `TOE-401` |
+| `3` | blocked by policy: any `TOE-401`, on every command (generation-only in the table above) |
+| `4` | internal error: any other exception |
+
+- A `TestotterException` prints `error: <message> [<code>]` and `hint: <hint>` to standard error; an internal error prints `internal error: ` and the stack trace with its causes.
+- All output, including picocli's help and usage text, uses `\n` line breaks and UTF-8 on every OS.
+
+### 27.2 Output
+
+Text output (default) ends every line with `\n`:
+
+| Command | Text |
+|---------|------|
+| `lint` | `<path>:<line>: <error\|warn> <ruleId> <message>` per finding, `fixed <path>` per fixed spec, then `Testotter lint: no findings` or `Testotter lint: <e> error(s), <w> warning(s)` |
+| `verify` | the console report of §12.5 with the fix commands `testotter generate`, `testotter lock`, `testotter adopt`, `testotter baseline`, then `  invalid specification <path>; testotter lint shows the errors` per spec that cannot be parsed |
+| `coverage` | `Testotter coverage: <n> clause(s), L0 <n>, L1 <n>, L2 <n>, L3 <n>`, `  passing <r>, strong <r>` and `  below threshold <key>: <ratio> < <minimum>` per breach; ratios with two decimals |
+| `baseline` | `Testotter baseline: <file> has <n> test(s), <a> added, <r> removed` |
+| `lock` | `locked <clause>` and `refused <clause>: <reason>` per clause, then `Testotter lock: <spec>, <n> locked, <m> refused` |
+| `impact` | `<spec> <clause>: <cause>, …` per clause (causes in lower case), then `Testotter impact: <n> clause(s)` |
+| `config` | `EffectiveConfig.render()` (§26.3) |
+
+With `--format json`, `lint`, `verify` and `coverage` print the result's JSON, which is the document the engine writes (`lint.json`, `verify.json`, `coverage.json`). The other commands print a document of their own, pretty-printed like the reports (two-space indent, `\n`, trailing line break), with `"format": 1` first:
+
+| Command | JSON |
+|---------|------|
+| `baseline` | `{"format", "file", "tests": [..], "added": [..], "removed": [..]}` |
+| `lock` | `{"format", "spec", "failed", "locked": [clause IDs], "refused": [{"clause", "reason"}]}` |
+| `impact` | `{"format", "clauses": [{"spec", "clause", "causes": ["steering", "subject", "support", "template", "pending"]}]}` |
+| `config` | `{"format", "values": [{"key", "value", "source"}]}` in key order; `value` is the text of `render()` |
+
 Distribution layout:
 
 ```
@@ -1654,3 +1694,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.31 | 2026-12-26 | T6.2: `ExtensionRegistry`, built-in and external sources, mandatory IDs, selection, checks and initialisation order (§24.1); `TOE-611` to `TOE-614` (§17) |
 | 2.32 | 2026-12-27 | T6.3: `CredentialChain` and the `env` provider's name mapping and settings (§23.7); built-in audit sink ID `audit-file`, `checkConfig` denials audited with the engine operation (§28.2); `AuditLog`, `PolicyChain`, `FileAuditSink` line format (§28.3); `TestotterConfig.Extensions.required()` (§26.3); credential, policy and audit contract checks (§29); `TOE-402` (§17) |
 | 2.33 | 2026-12-27 | T6.4: engine types and behaviour of the deterministic operations (§25.1, §25.2); coverage verifies again instead of reading `verify.json` (§16.4); `lock` all or nothing, refuses renamed clauses until T7.5 (§12.5); `TOE-701` to `TOE-703` (§17) |
+| 2.34 | 2026-12-27 | T6.5: CLI exit codes `3` (any `TOE-401`) and `4` (internal error), error output, option parsing, text output and the JSON of `baseline`, `lock`, `impact` and `config` (§27) |

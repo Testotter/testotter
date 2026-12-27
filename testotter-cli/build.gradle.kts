@@ -1,9 +1,36 @@
 plugins {
     id("testotter.java-library")
+    application
 }
 
 description = "Testotter command-line front end."
 
 dependencies {
     implementation(project(":testotter-engine"))
+    implementation(libs.picocli)
+    // JSON of the baseline, lock, impact and config results (LLD §27).
+    implementation(libs.jackson.databind)
+    // The distribution ships the Java adapter in lib/, so `language: java` works out of the box.
+    runtimeOnly(project(":testotter-lang-java"))
+
+    testImplementation(project(":testotter-spi"))
+}
+
+application {
+    mainClass = "io.github.testotter.cli.TestotterCli"
+    applicationName = "testotter"
+}
+
+// CLI tests run on the fixture projects of the core pipeline tests (plan T4.4), like the engine's.
+tasks.test {
+    val fixtures = layout.projectDirectory.dir("../testotter-core/src/integrationTest/resources")
+    inputs.dir(fixtures).withPropertyName("pipelineFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.pipelineFixtures", fixtures.asFile.absolutePath)
+}
+
+// ... and compare their JSON with the engine's goldens (plan T6.5: identical JSON).
+tasks.test {
+    val engineResources = layout.projectDirectory.dir("../testotter-engine/src/test/resources")
+    inputs.dir(engineResources).withPropertyName("engineTestResources").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.engineTestResources", engineResources.asFile.absolutePath)
 }

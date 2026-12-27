@@ -1,0 +1,10 @@
+{
+  "format" : 1,
+  "spec" : "specs/refund.md",
+  "failed" : true,
+  "locked" : [ ],
+  "refused" : [ {
+    "clause" : "REFUND-003",
+    "reason" : "no managed test claims the clause"
+  } ]
+}

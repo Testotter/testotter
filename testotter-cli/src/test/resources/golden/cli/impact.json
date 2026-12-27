@@ -1,0 +1,12 @@
+{
+  "format" : 1,
+  "clauses" : [ {
+    "spec" : "specs/refund.md",
+    "clause" : "REFUND-001",
+    "causes" : [ "steering" ]
+  }, {
+    "spec" : "specs/refund.md",
+    "clause" : "REFUND-002",
+    "causes" : [ "steering" ]
+  } ]
+}

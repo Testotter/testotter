@@ -6,7 +6,8 @@ description = "Testotter engine API, configuration loading and extension discove
 
 dependencies {
     api(project(":testotter-spi"))
-    implementation(project(":testotter-core"))
+    // The engine results expose core types (lint findings, verify and coverage reports).
+    api(project(":testotter-core"))
     implementation(libs.snakeyaml.engine)
     // The built-in audit-file sink writes JSON lines (LLD §28.2).
     implementation(libs.jackson.databind)

@@ -323,7 +323,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** engine API tests on fixture projects reproduce the verifier/coverage golden outputs; `lock` refuses clauses without a test; no class in `testotter-engine` references generation (ArchUnit).
 
 #### T6.5 CLI
-- **Status:** todo
+- **Status:** in review — PR #49
 - **Depends on:** T6.4 · **Modules:** `testotter-cli` · **LLD refs:** §27
 - **Deliverables:** picocli commands `lint [--fix]`, `verify`, `coverage`, `baseline`, `lock`, `impact`, `config` with common options; text and JSON output; exit codes per LLD; distribution zip/tar (`bin/`, `lib/`, empty `lib/generate/`).
 - **Acceptance:** CLI tests on the same fixtures as T6.4 produce identical JSON and the documented exit codes; `testotter config` prints the source of each value.

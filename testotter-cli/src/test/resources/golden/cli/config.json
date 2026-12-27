@@ -1,0 +1,128 @@
+{
+  "format" : 1,
+  "values" : [ {
+    "key" : "agent.budget.maxClauses",
+    "value" : "200",
+    "source" : "default"
+  }, {
+    "key" : "agent.budget.maxCostUsd",
+    "value" : "5",
+    "source" : "default"
+  }, {
+    "key" : "agent.budget.maxTokens",
+    "value" : "2000000",
+    "source" : "default"
+  }, {
+    "key" : "agent.generate.settings",
+    "value" : "{}",
+    "source" : "default"
+  }, {
+    "key" : "agent.maxAttempts",
+    "value" : "3",
+    "source" : "default"
+  }, {
+    "key" : "agent.review.settings",
+    "value" : "{}",
+    "source" : "default"
+  }, {
+    "key" : "coverage.cobertura",
+    "value" : "true",
+    "source" : "default"
+  }, {
+    "key" : "coverage.html",
+    "value" : "true",
+    "source" : "default"
+  }, {
+    "key" : "coverage.minPassing",
+    "value" : "0.5",
+    "source" : "testotter.yaml:2"
+  }, {
+    "key" : "coverage.minStrong",
+    "value" : "0.0",
+    "source" : "default"
+  }, {
+    "key" : "extensions.disabled",
+    "value" : "[]",
+    "source" : "default"
+  }, {
+    "key" : "extensions.enabled",
+    "value" : "[]",
+    "source" : "default"
+  }, {
+    "key" : "generate.contextAllowlist",
+    "value" : "[src/main/java/**]",
+    "source" : "default"
+  }, {
+    "key" : "generate.maxTimeoutSeconds",
+    "value" : "30",
+    "source" : "default"
+  }, {
+    "key" : "generate.redact",
+    "value" : "[]",
+    "source" : "default"
+  }, {
+    "key" : "generate.runIntegration",
+    "value" : "false",
+    "source" : "default"
+  }, {
+    "key" : "language",
+    "value" : "java",
+    "source" : "default"
+  }, {
+    "key" : "layout.handWrittenTests",
+    "value" : "[src/test/java]",
+    "source" : "default"
+  }, {
+    "key" : "layout.mainSources",
+    "value" : "[src/main/java]",
+    "source" : "default"
+  }, {
+    "key" : "layout.managedTests.integration",
+    "value" : "src/testotterIntegrationTest/java",
+    "source" : "default"
+  }, {
+    "key" : "layout.managedTests.unit",
+    "value" : "src/testotterTest/java",
+    "source" : "default"
+  }, {
+    "key" : "layout.supportSources",
+    "value" : "[src/testotterSupport/java]",
+    "source" : "default"
+  }, {
+    "key" : "specs",
+    "value" : "[specs]",
+    "source" : "default"
+  }, {
+    "key" : "steering.dirs",
+    "value" : "[testotter/steering]",
+    "source" : "default"
+  }, {
+    "key" : "steering.packs",
+    "value" : "[]",
+    "source" : "default"
+  }, {
+    "key" : "testotter",
+    "value" : "1",
+    "source" : "testotter.yaml:1"
+  }, {
+    "key" : "verify.inputsChanged",
+    "value" : "warn",
+    "source" : "default"
+  }, {
+    "key" : "verify.orphans.baseline",
+    "value" : "testotter/baseline.json",
+    "source" : "default"
+  }, {
+    "key" : "verify.orphans.exclude",
+    "value" : "[]",
+    "source" : "default"
+  }, {
+    "key" : "verify.orphans.failOnNew",
+    "value" : "true",
+    "source" : "default"
+  }, {
+    "key" : "verify.pending.enabled",
+    "value" : "false",
+    "source" : "default"
+  } ]
+}
