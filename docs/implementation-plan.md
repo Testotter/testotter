@@ -68,7 +68,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 0/7 done |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 5/7 done |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | todo |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
@@ -341,31 +341,31 @@ M0 ───────────┴→ M8 ───────────�
 ### M7 — Gradle Plugin and Release 0.1
 
 #### T7.1 Plugin skeleton, source sets, configurations
-- **Status:** in review — PR #57
+- **Status:** done — PR #57
 - **Depends on:** T3.2, T6.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.1, §16.2
 - **Deliverables:** `TestotterPlugin` registering `testotterSupport`, `testotterTest`, `testotterIntegrationTest`, configurations (`testotterSteering`, `testotterGenerator`, `testotterExtensions`), `testotter-junit` dependency, `testotterTest`/`testotterIntegrationTest` test tasks excluding tag `testotter-pending`, `testotterPendingTest` (`ignoreFailures`); Open Test Reporting on all three test tasks (LLD §16.4); `functionalTest` source set with Gradle TestKit.
 - **Acceptance:** TestKit project applies the plugin, compiles a support class and a managed test, runs `testotterTest`; configuration cache reused on second run.
 
 #### T7.2 DSL and configuration merge
-- **Status:** in review — PR #58
+- **Status:** done — PR #58
 - **Depends on:** T7.1, T6.1 · **LLD refs:** §16.3, §26.2
 - **Deliverables:** `TestotterExtension` DSL mirroring `testotter.yaml` one to one; `configFile` property; mapping of DSL values onto `TestotterConfig` overrides; `testotterConfig` task.
 - **Acceptance:** a project with only `testotter.yaml`, one with only DSL, and one with both produce the expected `EffectiveConfig` (DSL wins per property).
 
 #### T7.3 `testotterLint` and `testotterVerify`
-- **Status:** in review — PR #60
+- **Status:** done — PR #60
 - **Depends on:** T7.2 · **LLD refs:** §16.4
 - **Deliverables:** cacheable tasks calling the engine, wired into `check`.
 - **Acceptance:** TestKit scenarios: in-sync project passes; edited managed test fails with the `TEST_EDITED` hint; UP-TO-DATE on re-run; FROM-CACHE after `clean` with build cache; with pending enabled, moving the evaluation date past `until` re-executes `testotterVerify` (neither UP-TO-DATE nor FROM-CACHE) and fails; with pending disabled the task has no date input; output identical to `testotter verify` on the same project.
 
 #### T7.4 `testotterCoverage`, `testotterBaseline`, `testotterImpact`
-- **Status:** in review — PR #61
+- **Status:** done — PR #61
 - **Depends on:** T7.3 · **LLD refs:** §16.4
 - **Deliverables:** tasks calling the engine; `testotterCoverage` wired into `check` after `testotterTest`.
 - **Acceptance:** TestKit project produces `coverage.json`, `cobertura.xml`, HTML; `testotterBaseline` writes the file and a following `check` passes.
 
 #### T7.5 `testotterLock`
-- **Status:** in review — PR #62
+- **Status:** done — PR #62
 - **Depends on:** T7.3 · **LLD refs:** §11.1, §12.2, §16.4
 - **Deliverables:** `testotterLock --spec <path> [--clause <id>]` calling `engine.lock`, including rename migration (LLD §12.5).
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
