@@ -347,7 +347,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** TestKit project applies the plugin, compiles a support class and a managed test, runs `testotterTest`; configuration cache reused on second run.
 
 #### T7.2 DSL and configuration merge
-- **Status:** todo
+- **Status:** in review — PR #58
 - **Depends on:** T7.1, T6.1 · **LLD refs:** §16.3, §26.2
 - **Deliverables:** `TestotterExtension` DSL mirroring `testotter.yaml` one to one; `configFile` property; mapping of DSL values onto `TestotterConfig` overrides; `testotterConfig` task.
 - **Acceptance:** a project with only `testotter.yaml`, one with only DSL, and one with both produce the expected `EffectiveConfig` (DSL wins per property).

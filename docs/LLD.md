@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.36 |
+| Version | 2.37 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -966,26 +966,35 @@ testotter {
     agent {
         generate { adapter = "anthropic"; settings.put("model", "…") }
         review   { adapter = "claude-code" }           // Phase 2
-        budget   { maxCostUsd = 5.0; maxClauses = 200 }
+        budget   { maxCostUsd = 5.0; maxTokens = 2_000_000; maxClauses = 200 }
         maxAttempts = 3
     }
     generate {
         contextAllowlist.add("src/main/java/**")
         redact.add("(?i)internal-token-[a-z0-9]+")
         runIntegration = false
+        maxTimeoutSeconds = 30
     }
     verify {
-        inputsChanged = Policy.WARN
+        inputsChanged = "warn"                          // "warn" | "fail"
         orphans { baseline = file("testotter/baseline.json"); failOnNew = true; exclude.add("**/arch/**") }
         pending { enabled = false }
     }
     coverage { minPassing = 0.0; minStrong = 0.0; cobertura = true; html = true }
-    extensions { enabled.addAll("my-org-policy", "my-org-audit") }
+    extensions {
+        enabled.addAll("my-org-policy", "my-org-audit")
+        disabled.add("report-html")
+        extension("my-org-policy") { settings.put("required", "true") }
+    }
     configFile = file("testotter.yaml")             // default; DSL values override file values
 }
 ```
 
-All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection`). The DSL mirrors the `testotter.yaml` schema (§26) one to one.
+All properties are lazy (`Property`, `ListProperty`, `MapProperty`, `ConfigurableFileCollection`). The DSL mirrors the `testotter.yaml` schema (§26.1) key by key, with two exceptions: there is no `testotter` format key, and no `layout` block, because the plugin derives the layout from the source sets (§16.2). Types: whole numbers are `Int`, decimals and ratios `Double`, `verify.inputsChanged` is the YAML word (`"warn"` or `"fail"`, checked by the engine), settings are `String` to `String`. In Java the `extensions` block is `getExtensionsBlock()`, because `getExtensions()` belongs to Gradle's `ExtensionAware`.
+
+Merge with `testotter.yaml` (§26.2): the DSL values become `ConfigOverrides` of the front end `gradle`. A scalar overrides its key when it is set; a list, a settings map or a file collection overrides when it is not empty. An empty list therefore leaves the file's value; to clear a list that `testotter.yaml` sets, change the file. File values (`specs`, `steering.dirs`, `verify.orphans.baseline`) become project-relative paths with `/`, sorted for collections; a file outside the project, or the project directory itself, fails the build. `configFile` unset reads `testotter.yaml` if it exists (§26.3).
+
+`testotterConfig` (group `help`, never up to date) prints `EffectiveConfig.render()` (§26.3). A `TestotterException` from loading fails the task with `<message> [<code>]` and `hint: <hint>`.
 
 ### 16.4 Tasks
 
@@ -1705,3 +1714,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.34 | 2026-12-27 | T6.5: CLI exit codes `3` (any `TOE-401`) and `4` (internal error), error output, option parsing, text output and the JSON of `baseline`, `lock`, `impact` and `config` (§27) |
 | 2.35 | 2026-12-27 | T6.6: CLI path options relative to the working directory, directory and inside-the-project checks (§27.1); error codes documented in `docs/errors.md` (§17) |
 | 2.36 | 2026-12-27 | T7.1: plugin wiring of source sets, configurations and JUnit dependencies (§16.2); managed test tasks; `testotterCoverage` date input (§16.4); functional test setup (§20) |
+| 2.37 | 2026-12-27 | T7.2: DSL types, string `inputsChanged`, `extension(id)` blocks, no `layout` block; merge rules for lists, maps and files; `testotterConfig` (§16.3) |

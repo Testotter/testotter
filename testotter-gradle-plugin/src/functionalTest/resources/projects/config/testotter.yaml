@@ -1,0 +1,3 @@
+testotter: 1
+language: java
+coverage: { minPassing: 0.5, html: false }

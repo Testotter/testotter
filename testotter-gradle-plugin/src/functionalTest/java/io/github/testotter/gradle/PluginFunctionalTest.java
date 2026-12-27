@@ -3,16 +3,11 @@ package io.github.testotter.gradle;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.gradle.testkit.runner.BuildResult;
-import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,51 +21,11 @@ class PluginFunctionalTest {
   @TempDir Path dir;
 
   private Path project() {
-    try {
-      final Path from =
-          Path.of(PluginFunctionalTest.class.getResource("/projects/managed").toURI());
-      try (Stream<Path> files = Files.walk(from)) {
-        for (final Path file : files.toList()) {
-          final Path target = dir.resolve(from.relativize(file).toString());
-          if (Files.isDirectory(file)) {
-            Files.createDirectories(target);
-          } else {
-            Files.copy(file, target);
-          }
-        }
-      }
-      // testotter-junit comes from the repository of this build, JUnit from Maven Central.
-      Files.writeString(
-          dir.resolve("settings.gradle.kts"),
-          """
-          rootProject.name = "managed"
-          dependencyResolutionManagement {
-              repositories {
-                  maven { url = uri("%s") }
-                  mavenCentral()
-              }
-          }
-          """
-              .formatted(
-                  Path.of(System.getProperty("testotter.functionalRepo")).toUri().toString()),
-          StandardCharsets.UTF_8);
-      return dir;
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    } catch (URISyntaxException e) {
-      throw new IllegalStateException(e);
-    }
+    return FunctionalProjects.copy("managed", dir);
   }
 
   private static BuildResult build(final Path project, final String... tasks) {
-    final List<String> args = new ArrayList<>(List.of(tasks));
-    args.addAll(List.of("--configuration-cache", "--warning-mode=fail", "--stacktrace"));
-    return GradleRunner.create()
-        .withProjectDir(project.toFile())
-        .withPluginClasspath()
-        .withArguments(args)
-        .forwardOutput()
-        .build();
+    return FunctionalProjects.runner(project, tasks).build();
   }
 
   @Test
