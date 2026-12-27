@@ -12,7 +12,7 @@ import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions;
 import org.gradle.process.CommandLineArgumentProvider;
-import org.gradle.testfixtures.ProjectBuilder;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The managed test tasks of {@link TestotterPlugin} (LLD §16.4). */
@@ -20,8 +20,13 @@ class TestotterTestTasksTest {
 
   @TempDir Path dir;
 
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
+
   private Project project() {
-    final Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
+    final Project project = PluginFixtures.builder(dir).build();
     project.getPluginManager().apply(TestotterPlugin.ID);
     return project;
   }

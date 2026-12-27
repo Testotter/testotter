@@ -19,6 +19,7 @@ import java.time.ZoneOffset;
 import org.gradle.api.GradleException;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,6 +27,11 @@ import org.junit.jupiter.api.io.TempDir;
 class VerifyTaskTest {
 
   @TempDir Path dir;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   @Test
   void theEvaluationDateIsAnInputOnlyWithPending() {

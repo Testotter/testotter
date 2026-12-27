@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,6 +22,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ReportTasksTest {
 
   @TempDir Path dir;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   private static <T extends Task> T task(
       final Project project, final String name, final Class<T> type) {

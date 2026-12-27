@@ -15,7 +15,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
-import org.gradle.testfixtures.ProjectBuilder;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,8 +35,13 @@ class ConfigMergeTest {
 
   @TempDir Path dir;
 
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
+
   private Project project() {
-    final Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
+    final Project project = PluginFixtures.builder(dir).build();
     project.getPluginManager().apply(TestotterPlugin.ID);
     return project;
   }

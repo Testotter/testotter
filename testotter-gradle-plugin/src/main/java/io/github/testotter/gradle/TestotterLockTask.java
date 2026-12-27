@@ -61,8 +61,8 @@ public abstract class TestotterLockTask extends TestotterEngineTask {
       throw new InvalidUserDataException(
           "testotterLock needs --spec=<path>, for example --spec=specs/refund.md");
     }
-    final Path dir = getProjectDir().get().getAsFile().toPath().toAbsolutePath().normalize();
-    final Path spec = dir.resolve(getSpec().get()).normalize();
+    final Path dir = ProjectPaths.canonical(getProjectDir().get().getAsFile().toPath());
+    final Path spec = ProjectPaths.canonical(dir.resolve(getSpec().get()));
     if (!spec.startsWith(dir)) {
       throw new InvalidUserDataException(
           "--spec " + getSpec().get() + " is outside the project directory");

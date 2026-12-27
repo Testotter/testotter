@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarOutputStream;
 import org.gradle.api.Project;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,6 +25,11 @@ import org.junit.jupiter.api.io.TempDir;
 class EngineTasksTest {
 
   @TempDir Path dir;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   private Path emptyJar(final String name) throws IOException {
     final Path jar = dir.resolve(name);

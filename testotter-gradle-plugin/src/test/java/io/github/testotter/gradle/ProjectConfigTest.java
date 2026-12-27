@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import org.gradle.api.Project;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,6 +18,11 @@ class ProjectConfigTest {
 
   @TempDir Path dir;
   @TempDir Path outside;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   @Test
   void pathsOutsideTheProjectAreNoSources() {
@@ -29,7 +35,7 @@ class ProjectConfigTest {
 
   @Test
   void aConfigurationFileOutsideTheProjectIsNamedByItsPath() {
-    final Path file = outside.resolve("testotter.yaml");
+    final Path file = PluginFixtures.real(outside).resolve("testotter.yaml");
     write(file, "testotter: 1\nlanguage: java\n");
     final Project project = project(dir);
     dsl(project).getConfigFile().set(file.toFile());

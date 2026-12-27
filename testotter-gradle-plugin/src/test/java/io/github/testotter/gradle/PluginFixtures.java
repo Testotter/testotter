@@ -15,9 +15,31 @@ final class PluginFixtures {
 
   private PluginFixtures() {}
 
+  /**
+   * A builder for a project in {@code dir}. The Gradle user home is shared and outside the
+   * temporary directory: on Windows, Gradle keeps a file in it open after the test.
+   */
+  static ProjectBuilder builder(final Path dir) {
+    return ProjectBuilder.builder()
+        .withProjectDir(dir.toFile())
+        .withGradleUserHomeDir(Path.of("build", "project-builder-home").toAbsolutePath().toFile());
+  }
+
+  /**
+   * The temporary directory without links or short names, as Gradle resolves files (macOS {@code
+   * /var} is {@code /private/var}, Windows {@code RUNNER~1} is {@code runneradmin}).
+   */
+  static Path real(final Path dir) {
+    try {
+      return dir.toRealPath();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   /** An empty project. */
   static Project project(final Path dir) {
-    final Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
+    final Project project = builder(dir).build();
     project.getPluginManager().apply(TestotterPlugin.ID);
     return project;
   }

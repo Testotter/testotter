@@ -13,6 +13,7 @@ import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.Dependency;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -20,6 +21,11 @@ import org.junit.jupiter.api.io.TempDir;
 class TestotterCheckTasksTest {
 
   @TempDir Path dir;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   /** The sources of {@code testotterVerify}, relative to the project with {@code /}. */
   static List<String> sources(final Project project, final Path dir) {

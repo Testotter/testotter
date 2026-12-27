@@ -70,8 +70,8 @@ final class ProjectConfig {
 
   /** The file name in configuration sources, like {@code ConfigLoader} shows it. */
   private static String name(final Path projectDir, final Path file) {
-    final Path dir = projectDir.toAbsolutePath().normalize();
-    final Path normalized = file.toAbsolutePath().normalize();
+    final Path dir = ProjectPaths.canonical(projectDir);
+    final Path normalized = ProjectPaths.canonical(file);
     return (normalized.startsWith(dir) ? dir.relativize(normalized) : normalized)
         .toString()
         .replace('\\', '/');
@@ -89,7 +89,7 @@ final class ProjectConfig {
    */
   static List<String> inputPatterns(
       final TestotterConfig config, final Path projectDir, final Collection<File> sourceDirs) {
-    final Path dir = projectDir.toAbsolutePath().normalize();
+    final Path dir = ProjectPaths.canonical(projectDir);
     final List<String> patterns = new ArrayList<>();
     Stream.of(
             config.specs().stream(),
@@ -106,7 +106,7 @@ final class ProjectConfig {
   }
 
   private static Optional<String> relative(final Path dir, final String path) {
-    final Path resolved = dir.resolve(path).normalize();
+    final Path resolved = ProjectPaths.canonical(dir.resolve(path));
     if (!resolved.startsWith(dir) || resolved.equals(dir)) {
       return Optional.empty();
     }

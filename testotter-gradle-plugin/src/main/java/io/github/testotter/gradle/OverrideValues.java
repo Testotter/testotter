@@ -23,7 +23,7 @@ final class OverrideValues {
   private final Map<String, Object> values = new TreeMap<>();
 
   OverrideValues(final Path projectDir) {
-    this.projectDir = projectDir.toAbsolutePath().normalize();
+    this.projectDir = ProjectPaths.canonical(projectDir);
   }
 
   /** The values, in key order. */
@@ -65,7 +65,7 @@ final class OverrideValues {
   }
 
   private String relative(final File file) {
-    final Path path = file.toPath().toAbsolutePath().normalize();
+    final Path path = ProjectPaths.canonical(file.toPath());
     if (!path.startsWith(projectDir) || path.equals(projectDir)) {
       throw new InvalidUserDataException(
           "testotter: " + path + " is not inside the project directory " + projectDir);

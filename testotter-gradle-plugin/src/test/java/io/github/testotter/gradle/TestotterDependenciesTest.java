@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.Dependency;
-import org.gradle.testfixtures.ProjectBuilder;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,8 +16,13 @@ class TestotterDependenciesTest {
 
   @TempDir Path dir;
 
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
+
   private Project project() {
-    return ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
+    return PluginFixtures.builder(dir).build();
   }
 
   private static Project withPlugin(final Project project) {

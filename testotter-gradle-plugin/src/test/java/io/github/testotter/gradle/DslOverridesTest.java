@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
 import io.github.testotter.gradle.dsl.TestotterExtension;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
-import org.gradle.testfixtures.ProjectBuilder;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,8 +21,13 @@ class DslOverridesTest {
 
   @TempDir Path dir;
 
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
+
   private TestotterExtension dsl() {
-    final Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
+    final Project project = PluginFixtures.builder(dir).build();
     project.getPluginManager().apply(TestotterPlugin.ID);
     return project.getExtensions().getByType(TestotterExtension.class);
   }
@@ -112,6 +119,17 @@ class DslOverridesTest {
             entry("verify.orphans.exclude", List.of("**/arch/**")),
             entry("verify.orphans.failOnNew", false),
             entry("verify.pending.enabled", true));
+  }
+
+  @Test
+  void aProjectReachedThroughALinkKeepsItsFilesInside() throws IOException {
+    final Path real = Files.createDirectories(dir.resolve("real"));
+    final Path link = Files.createSymbolicLink(dir.resolve("link"), real);
+    final Project project = PluginFixtures.project(link);
+    final TestotterExtension dsl = project.getExtensions().getByType(TestotterExtension.class);
+    dsl.getSpecs().from("specs");
+
+    assertThat(DslOverrides.of(dsl, link)).containsExactly(entry("specs", List.of("specs")));
   }
 
   @Test

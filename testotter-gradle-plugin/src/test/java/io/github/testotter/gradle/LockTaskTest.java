@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Path;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,6 +16,11 @@ import org.junit.jupiter.api.io.TempDir;
 class LockTaskTest {
 
   @TempDir Path dir;
+
+  @BeforeEach
+  void realPath() {
+    dir = PluginFixtures.real(dir);
+  }
 
   private static TestotterLockTask lock(final Project project) {
     return (TestotterLockTask) project.getTasks().getByName(TestotterCheckTasks.LOCK_TASK);
