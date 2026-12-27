@@ -353,7 +353,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** a project with only `testotter.yaml`, one with only DSL, and one with both produce the expected `EffectiveConfig` (DSL wins per property).
 
 #### T7.3 `testotterLint` and `testotterVerify`
-- **Status:** todo
+- **Status:** in review — PR #60
 - **Depends on:** T7.2 · **LLD refs:** §16.4
 - **Deliverables:** cacheable tasks calling the engine, wired into `check`.
 - **Acceptance:** TestKit scenarios: in-sync project passes; edited managed test fails with the `TEST_EDITED` hint; UP-TO-DATE on re-run; FROM-CACHE after `clean` with build cache; with pending enabled, moving the evaluation date past `until` re-executes `testotterVerify` (neither UP-TO-DATE nor FROM-CACHE) and fails; with pending disabled the task has no date input; output identical to `testotter verify` on the same project.

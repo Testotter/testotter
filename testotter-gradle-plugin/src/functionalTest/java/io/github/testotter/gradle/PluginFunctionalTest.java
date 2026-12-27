@@ -75,7 +75,8 @@ class PluginFunctionalTest {
 
   @Test
   void checkRunsOnlyTheManagedUnitTests() {
-    final BuildResult result = build(project(), "check");
+    // The managed tests of this project have no specs, so testotterVerify would fail.
+    final BuildResult result = build(project(), "check", "-x", "testotterVerify");
 
     assertThat(result.task(":testotterTest").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
     assertThat(result.task(":testotterIntegrationTest")).isNull();

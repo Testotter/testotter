@@ -1,12 +1,8 @@
 package io.github.testotter.gradle;
 
-import io.github.testotter.engine.config.ConfigLoader;
-import io.github.testotter.engine.config.ConfigOverrides;
 import io.github.testotter.engine.config.TestotterConfig;
 import io.github.testotter.model.TestotterException;
-import java.io.File;
-import java.nio.file.Path;
-import java.util.Optional;
+import java.util.List;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.DirectoryProperty;
@@ -61,17 +57,11 @@ public abstract class TestotterConfigTask extends DefaultTask {
   }
 
   TestotterConfig load() {
-    final Path projectDir = getProjectDir().get().getAsFile().toPath();
-    final Optional<Path> configFile =
-        Optional.ofNullable(getConfigFile().getAsFile().getOrNull()).map(File::toPath);
-    try {
-      return ConfigLoader.load(
-          projectDir,
-          configFile,
-          new ConfigOverrides(DslOverrides.FRONT_END, getOverrides().get()));
-    } catch (TestotterException e) {
-      throw failure(e);
-    }
+    return ProjectConfig.load(
+        getProjectDir().get().getAsFile().toPath(),
+        getConfigFile(),
+        getOverrides().get(),
+        List.of());
   }
 
   /** A Gradle failure with the code and hint of a Testotter error. */

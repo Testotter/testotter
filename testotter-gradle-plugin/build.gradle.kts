@@ -7,6 +7,8 @@ description = "Testotter Gradle plugin."
 
 dependencies {
     implementation(project(":testotter-engine"))
+    // The built-in language adapter, found by the engine on the plugin class path (LLD §16.5).
+    runtimeOnly(project(":testotter-lang-java"))
     // ProjectBuilder unit tests run against the Gradle API (java-gradle-plugin only adds it to
     // the compile class path).
     testImplementation(gradleApi())
@@ -47,6 +49,8 @@ configurations.named(functionalTest.runtimeOnlyConfigurationName) {
 
 dependencies {
     "functionalTestImplementation"(gradleTestKit())
+    // testotter verify on the same project, for the comparison with testotterVerify (plan T7.3).
+    "functionalTestImplementation"(project(":testotter-cli"))
 }
 
 gradlePlugin {
@@ -65,4 +69,12 @@ tasks.register<Test>("functionalTest") {
     systemProperty("testotter.functionalRepo", functionalRepo.get().asFile.absolutePath)
     systemProperty("testotter.version", project.version.toString())
     shouldRunAfter(tasks.test)
+}
+
+// The fixture projects of the deterministic pipeline (plan T4.4), shared with testotter-core.
+val fixtures = rootProject.layout.projectDirectory.dir("testotter-core/src/integrationTest/resources/projects")
+
+tasks.withType<Test>().configureEach {
+    inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.fixtures", fixtures.asFile.absolutePath)
 }

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.37 |
+| Version | 2.38 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -951,7 +951,7 @@ The plugin adds `io.github.testotter:testotter-junit` (the plugin's version) to 
 Wiring details (T7.1):
 - The plugin applies the `java` plugin. `testotterSupport` has `main`'s output on its compile and runtime class paths; `testotterTest` and `testotterIntegrationTest` have `testotterSupport`'s and `main`'s. Each `…Implementation` and `…RuntimeOnly` configuration extends the one of the source set it sees (`testotterSupport` extends `implementation`/`runtimeOnly`, the managed test source sets extend `testotterSupport`'s), like `test` extends `main`.
 - On `testotterTest` and `testotterIntegrationTest` only, each of these is added when the configuration is resolved, unless the configuration or one it extends already declares it: `platform("org.junit:junit-bom:<version the plugin was built with>")`, `org.junit.jupiter:junit-jupiter` (any `org.junit.jupiter` dependency counts) and `org.junit.platform:junit-platform-launcher` (runtime only). `org.junit.platform:junit-platform-reporting` is always added to their runtime-only configurations (§16.4). JUnit dependencies other than the BOM have no version, so the project's BOM, or the plugin's, decides it.
-- `testotterSteering`, `testotterGenerator` and `testotterExtensions` are resolvable, not consumable, and empty until later tasks fill them.
+- `testotterSteering`, `testotterGenerator` and `testotterExtensions` are resolvable, not consumable, and empty unless filled. Each `steering.packs` coordinate of the configuration (file or DSL) is a `testotterSteering` dependency; users add extension JARs to `testotterExtensions` themselves (§16.4).
 
 ### 16.3 Extension DSL
 
@@ -1000,7 +1000,7 @@ Merge with `testotter.yaml` (§26.2): the DSL values become `ConfigOverrides` of
 
 | Task | Type | Inputs | Outputs | Wiring |
 |------|------|--------|---------|--------|
-| `testotterLint` | `TestotterLintTask` (cacheable) | specs, steering | `build/testotter/lint/lint.json` | `check` depends on it |
+| `testotterLint` | `TestotterLintTask` (cacheable) | same files as verify (see below), `main` compile class path | `build/testotter/lint/lint.json` | `check` depends on it |
 | `testotterVerify` | `TestotterVerifyTask` (cacheable) | specs, locks, baseline, steering, managed + hand-written test sources, support + main sources; `evaluationDate` (only when `verify.pending.enabled`, see below) | `build/testotter/verify/verify.json` | `check` depends on it |
 | `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | test reports | `check` depends on it |
 | `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | test reports | not wired to `check` |
@@ -1016,6 +1016,13 @@ Test tasks: `testotterTest` and `testotterIntegrationTest` run the classes of th
 Test reports: the three test tasks add `org.junit.platform:junit-platform-reporting` to their runtime classpath. Its version is the JUnit Platform version already on that classpath. The tasks set the system properties `junit.platform.reporting.open.xml.enabled=true` and `junit.platform.reporting.output.dir=build/testotter/test-results/<task>/{uniqueNumber}`, so parallel forks never overwrite each other. That directory is a task output and is deleted before each run, so it only holds the reports of the current run (§13). Gradle's own JUnit XML and HTML reports stay unchanged.
 
 Pending expiry and caching: the verify result depends on the current date when pending is enabled (§5.5). `TestotterVerifyTask` therefore declares `@Input evaluationDate` (ISO UTC date from the engine clock) when `verify.pending.enabled = true`, and no date input otherwise, so projects without pending keep full UP-TO-DATE and build-cache reuse. Projects with pending get at most one cache miss per day. `testotterCoverage` verifies again (§25.2), so it declares the same `evaluationDate` input as `testotterVerify` when pending is enabled.
+
+Lint and verify (T7.3):
+- **Engine.** Each task creates the engine when it runs and closes it afterwards (§25.1). The plugin class path (with `testotter-lang-java`) is the built-in extension source, a class loader over `testotterExtensions` an external one (§28.1); it is closed with the engine. The layout comes from the source sets: `main`, `testotterSupport`, `testotterTest` + `testotterIntegrationTest` and `test` (hand-written), so `layout` in `testotter.yaml` is ignored in Gradle. `testotterLint` passes the compile class path of `main` for subjects that are not main sources (TOL005). Steering packs are the resolved `testotterSteering` JARs, passed to the engine as `steering.packs` paths. Reports go to `build/testotter` through the report sinks (§23.6).
+- **Configuration at configuration time.** The plugin reads `testotter.yaml` (or `configFile`) through Gradle's `providers.fileContents`, so the configuration cache notices a change, and merges the DSL overrides (§16.3). It uses the result only to declare inputs; the task loads the configuration again when it runs. An invalid file fails the build when a task that needs it is scheduled, with code and hint.
+- **Inputs.** `configuration` (`@Input`): the effective configuration as `testotterConfig` prints it. `sources` (`@InputFiles`, path sensitivity relative to the project): the files under the project directory matching the spec roots, steering directories, `testotter/locks/`, the baseline and the source directories of the layout; paths outside the project, or the project directory itself as a root, are not tracked. `steeringPacks` and `extensionJars` (`@Classpath`); `compileClasspath` (`@Classpath`, lint only).
+- **Evaluation date.** `-Ptestotter.evaluationDate=YYYY-MM-DD` sets the date the engine clock shows (the time of day stays current); otherwise it is today in UTC, from a Gradle value source, so the configuration cache follows the date. An invalid date fails the task. `evaluationDate` is the `@Input` of `testotterVerify` only when `verify.pending.enabled` (see above).
+- **Outcome.** An error finding (lint) or a failing verdict or unparseable spec (verify) fails the task with `TestotterVerificationException`, whose message is the console report: the lint lines and summary of `testotter lint`, or `ConsoleReport(FixCommands.GRADLE)` (§12.4) plus `  invalid specification <spec>; ./gradlew testotterLint shows the errors`. Otherwise the report is logged as a warning if it has warnings, else at info level. Engine errors (`TestotterException`) fail with `<message> [<code>]` and `hint: <hint>`. Both tasks are cacheable, in group `verification`, and `check` depends on them. `verify.json` is identical to the one of `testotter verify` on the same project and day.
 
 ### 16.5 Isolation
 AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
@@ -1715,3 +1722,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.35 | 2026-12-27 | T6.6: CLI path options relative to the working directory, directory and inside-the-project checks (§27.1); error codes documented in `docs/errors.md` (§17) |
 | 2.36 | 2026-12-27 | T7.1: plugin wiring of source sets, configurations and JUnit dependencies (§16.2); managed test tasks; `testotterCoverage` date input (§16.4); functional test setup (§20) |
 | 2.37 | 2026-12-27 | T7.2: DSL types, string `inputsChanged`, `extension(id)` blocks, no `layout` block; merge rules for lists, maps and files; `testotterConfig` (§16.3) |
+| 2.38 | 2026-12-27 | T7.3: `testotterLint` and `testotterVerify`: engine setup, layout from source sets, inputs, `-Ptestotter.evaluationDate`, failure messages (§16.4); steering pack coordinates fill `testotterSteering` (§16.2) |

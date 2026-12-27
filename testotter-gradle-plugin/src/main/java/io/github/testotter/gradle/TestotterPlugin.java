@@ -8,7 +8,8 @@ import org.gradle.api.plugins.JavaPlugin;
 /**
  * The {@code io.github.testotter} plugin (LLD §16.1). It applies the {@code java} plugin, adds the
  * managed source sets and configurations (§16.2), the managed test tasks (§16.4), the {@code
- * testotter} extension (§16.3) and {@code testotterConfig} (§26.2).
+ * testotter} extension (§16.3), {@code testotterConfig} (§26.2) and the deterministic tasks {@code
+ * testotterLint} and {@code testotterVerify}.
  */
 public final class TestotterPlugin implements Plugin<Project> {
 
@@ -30,5 +31,6 @@ public final class TestotterPlugin implements Plugin<Project> {
     final TestotterExtension extension =
         project.getExtensions().create(TestotterExtension.NAME, TestotterExtension.class);
     TestotterConfigTasks.register(project, extension);
+    TestotterCheckTasks.register(project, extension, sourceSets);
   }
 }
