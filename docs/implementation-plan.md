@@ -375,6 +375,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
+- **Prerequisites (repository owner):** repository public (see T7.7); a Maven Central (Sonatype Central Portal) account with the `io.github.testotter` namespace verified, a user token and a GPG signing key; a Gradle Plugin Portal account with API key and secret; repository secrets for all of them, used only by `release.yml`. The implementer stops and asks if any are missing, and never publishes or tags a release without the owner's go-ahead.
 
 #### T7.7 SonarQube Cloud
 - **Status:** todo
