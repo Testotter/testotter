@@ -103,7 +103,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Status:** done — PR #4 (workflow added in 0e1675f; green on PR #4 and on `main` for Linux, macOS and Windows)
 - **Goal:** every PR is built and tested.
 - **Depends on:** T0.1
-- **Deliverables:** `.github/workflows/ci.yml` (already in the repository; the build job activates once `gradlew` exists) — Markdown link check; Gradle wrapper validation; JDK 21 (Temurin); `gradle/actions/setup-gradle` cache (written only from `main`); `./gradlew build` (add `functionalTest` with T7.1); test reports uploaded on failure; Linux on every PR, macOS and Windows on `main` and nightly; Dependabot for GitHub Actions.
+- **Deliverables:** `.github/workflows/ci.yml` (already in the repository; the build job activates once `gradlew` exists) — Markdown link check; Gradle wrapper validation; JDK 21 (Temurin); `gradle/actions/setup-gradle` cache (written only from `main`); `./gradlew build` (add `functionalTest` with T7.1); test reports uploaded on failure; Linux on every PR (the build is skipped when only Markdown outside the modules changes) and every push to `main`, macOS and Windows nightly when `main` changed in the last 24 hours and on manual runs (`workflow_dispatch`); Dependabot for GitHub Actions.
 - **Acceptance:** workflow green on the bootstrap PR.
 
 #### T0.3 Architecture rules
