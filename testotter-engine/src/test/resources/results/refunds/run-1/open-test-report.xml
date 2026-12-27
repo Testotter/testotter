@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<e:events xmlns="https://schemas.opentest4j.org/reporting/core/0.2.0" xmlns:e="https://schemas.opentest4j.org/reporting/events/0.2.0" xmlns:java="https://schemas.opentest4j.org/reporting/java/0.2.0" xmlns:junit="https://schemas.junit.org/open-test-reporting">
+<e:started id="1" name="JUnit Jupiter" time="2027-01-10T08:59:00Z"><metadata><junit:uniqueId>[engine:junit-jupiter]</junit:uniqueId><junit:type>CONTAINER</junit:type></metadata></e:started>
+<e:started id="2" name="RefundSpecTest" parentId="1" time="2027-01-10T08:59:01Z"><metadata><junit:uniqueId>[engine:junit-jupiter]/[class:com.acme.RefundSpecTest]</junit:uniqueId><junit:type>CONTAINER</junit:type></metadata><sources><java:classSource className="com.acme.RefundSpecTest"></java:classSource></sources></e:started>
+<e:started id="3" name="fullRefundInsideTheWindow()" parentId="2" time="2027-01-10T08:59:02Z"><metadata><junit:uniqueId>[engine:junit-jupiter]/[class:com.acme.RefundSpecTest]/[method:fullRefundInsideTheWindow()]</junit:uniqueId><junit:type>TEST</junit:type></metadata><sources><java:methodSource className="com.acme.RefundSpecTest" methodName="fullRefundInsideTheWindow" methodParameterTypes=""></java:methodSource></sources></e:started>
+<e:finished id="3" time="2027-01-10T08:59:03Z"><result status="SUCCESSFUL"></result></e:finished>
+<e:started id="4" name="noRefundAfterTheWindow()" parentId="2" time="2027-01-10T08:59:04Z"><metadata><junit:uniqueId>[engine:junit-jupiter]/[class:com.acme.RefundSpecTest]/[method:noRefundAfterTheWindow()]</junit:uniqueId><junit:type>TEST</junit:type></metadata><sources><java:methodSource className="com.acme.RefundSpecTest" methodName="noRefundAfterTheWindow" methodParameterTypes=""></java:methodSource></sources></e:started>
+<e:finished id="4" time="2027-01-10T08:59:05Z"><result status="FAILED"></result></e:finished>
+<e:finished id="2" time="2027-01-10T08:59:06Z"><result status="SUCCESSFUL"></result></e:finished>
+<e:finished id="1" time="2027-01-10T08:59:07Z"><result status="SUCCESSFUL"></result></e:finished>
+</e:events>

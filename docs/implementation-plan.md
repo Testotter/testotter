@@ -317,7 +317,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** a test enforcer denying a model stops the operation with `TOE-401`; audit records contain no credentials and no prompt bodies; a failing `required` audit sink stops the operation; built-ins pass their contracts.
 
 #### T6.4 `TestotterEngine` deterministic operations
-- **Status:** todo
+- **Status:** in review — PR #48
 - **Depends on:** T6.2, T4.3, T5.5, T1.5 · **LLD refs:** §25
 - **Deliverables:** `TestotterEngine.create`, `lint`, `verify`, `coverage`, `baseline`, `lock` (manual lock, `provenance.agent = "manual"`, empty `templateId`), `impact` (Phase 1: list `INPUTS_CHANGED` by cause), `effectiveConfig`; results routed through `ReportSink`s; `checkConfig` applied before every operation.
 - **Acceptance:** engine API tests on fixture projects reproduce the verifier/coverage golden outputs; `lock` refuses clauses without a test; no class in `testotter-engine` references generation (ArchUnit).

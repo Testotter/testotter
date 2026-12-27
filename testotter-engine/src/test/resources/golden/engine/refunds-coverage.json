@@ -1,0 +1,48 @@
+{
+  "testotterCoverage" : 1,
+  "summary" : {
+    "clauses" : 2,
+    "L0" : 0,
+    "L1" : 1,
+    "L2" : 1,
+    "L3" : 0,
+    "strongRatio" : 0.00,
+    "passingRatio" : 0.50
+  },
+  "specs" : [ {
+    "path" : "specs/refund.md",
+    "clauses" : [ {
+      "id" : "REFUND-001",
+      "level" : "L2",
+      "state" : "IN_SYNC",
+      "tests" : [ {
+        "test" : "com.acme.RefundSpecTest#fullRefundInsideTheWindow",
+        "file" : "src/testotterTest/java/com/acme/RefundSpecTest.java"
+      } ],
+      "result" : "PASSED",
+      "assertedThenLines" : [ ],
+      "lines" : {
+        "8" : "HEADING",
+        "9" : "GIVEN",
+        "10" : "WHEN",
+        "11" : "THEN"
+      }
+    }, {
+      "id" : "REFUND-002",
+      "level" : "L1",
+      "state" : "IN_SYNC",
+      "tests" : [ {
+        "test" : "com.acme.RefundSpecTest#noRefundAfterTheWindow",
+        "file" : "src/testotterTest/java/com/acme/RefundSpecTest.java"
+      } ],
+      "result" : "FAILED",
+      "assertedThenLines" : [ ],
+      "lines" : {
+        "13" : "HEADING",
+        "14" : "GIVEN",
+        "15" : "WHEN",
+        "16" : "THEN"
+      }
+    } ]
+  } ]
+}

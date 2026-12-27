@@ -18,6 +18,22 @@ dependencies {
     testImplementation(project(":testotter-tck"))
 }
 
+// The engine reports its own version (TestotterVersion); every module shares the project version.
+tasks.processResources {
+    val version = project.version.toString()
+    inputs.property("version", version)
+    filesMatching("**/version.properties") {
+        expand("version" to version)
+    }
+}
+
+// Engine tests run on the fixture projects and goldens of the core pipeline tests (plan T4.4).
+tasks.test {
+    val fixtures = layout.projectDirectory.dir("../testotter-core/src/integrationTest/resources")
+    inputs.dir(fixtures).withPropertyName("pipelineFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.pipelineFixtures", fixtures.asFile.absolutePath)
+}
+
 testotterCoverageGate {
     minLine = 0.85
 }

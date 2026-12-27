@@ -15,7 +15,7 @@ import java.util.Map;
  * A class loader that loads classes from the test class path but lists only the given service
  * providers, so each test controls what {@link java.util.ServiceLoader} finds.
  */
-final class ServiceFiles extends ClassLoader {
+public final class ServiceFiles extends ClassLoader {
 
   private static final String SERVICES = "META-INF/services/";
 
@@ -26,7 +26,14 @@ final class ServiceFiles extends ClassLoader {
     this.root = root;
   }
 
-  static ClassLoader of(final Path dir, final Map<Class<?>, List<Class<?>>> providers) {
+  /**
+   * Creates a class loader listing only the given providers.
+   *
+   * @param dir a directory for the service files
+   * @param providers the provider classes by SPI
+   * @return the class loader
+   */
+  public static ClassLoader of(final Path dir, final Map<Class<?>, List<Class<?>>> providers) {
     try {
       Files.createDirectories(dir.resolve(SERVICES));
       for (final Map.Entry<Class<?>, List<Class<?>>> entry : providers.entrySet()) {

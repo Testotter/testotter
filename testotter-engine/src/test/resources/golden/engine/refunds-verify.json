@@ -1,0 +1,33 @@
+{
+  "format" : 1,
+  "evaluationDate" : "2027-01-10",
+  "failed" : false,
+  "failing" : { },
+  "warnings" : {
+    "ORPHAN_BASELINE" : 1
+  },
+  "clauses" : [ {
+    "spec" : "specs/refund.md",
+    "clause" : "REFUND-001",
+    "state" : "IN_SYNC",
+    "outcome" : "pass",
+    "tests" : [ "com.acme.RefundSpecTest#fullRefundInsideTheWindow" ],
+    "pending" : null
+  }, {
+    "spec" : "specs/refund.md",
+    "clause" : "REFUND-002",
+    "state" : "IN_SYNC",
+    "outcome" : "pass",
+    "tests" : [ "com.acme.RefundSpecTest#noRefundAfterTheWindow" ],
+    "pending" : null
+  } ],
+  "tests" : [ {
+    "test" : "com.acme.LegacyRefundTest#zeroAmountRefundsNothing",
+    "state" : "ORPHAN_BASELINE",
+    "outcome" : "warn",
+    "managed" : false,
+    "spec" : null,
+    "clause" : null
+  } ],
+  "baselineCanShrink" : [ ]
+}

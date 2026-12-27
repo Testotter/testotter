@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.32 |
+| Version | 2.33 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -815,7 +815,7 @@ Console (T4.2, `ConsoleReport(FixCommands).format(report)`): a header `Testotter
 
 ### 12.5 Clause renames
 1. The author changes the heading ID and adds `<!-- testotter:renamed-from OLD-ID -->` inside the clause.
-2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
+2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`; until T7.5 `lock` refuses renamed clauses, §25.2). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
 3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4).
 4. After migration the marker is redundant: TOL012 (warn, auto-fixable) suggests removing it, and TOL007 stays quiet because `OLD-ID` is in `previousIds`.
 5. If the clause text changed in the same edit, the migrated entry is then `SPEC_CHANGED` and regenerates normally.
@@ -991,7 +991,7 @@ All properties are lazy (`Property`, `ListProperty`, `ConfigurableFileCollection
 | `testotterTest` | `Test` | `testotterTest` source set, excluding tag `testotter-pending` | test reports | `check` depends on it |
 | `testotterIntegrationTest` | `Test` | `testotterIntegrationTest` source set, excluding tag `testotter-pending` | test reports | not wired to `check` |
 | `testotterPendingTest` | `Test` | managed tests tagged `testotter-pending` | test reports (`ignoreFailures = true`) | runs before `testotterCoverage` when pending is enabled; never a gate |
-| `testotterCoverage` | `TestotterCoverageTask` | verify.json, test reports | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
+| `testotterCoverage` | `TestotterCoverageTask` | same as verify, test reports (the engine verifies again, so clause states are never stale) | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
 | `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
 | `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI); migrates clause renames (§12.5) |
 | `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
@@ -1042,6 +1042,9 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-612` | two running extensions of one SPI share an ID (§24.1) |
 | `TOE-613` | an extension does not support this `testotter-spi` version (§24.1) |
 | `TOE-614` | an extension cannot be loaded or initialised (§24.1) |
+| `TOE-701` | no running language adapter has the configured `language` (§25.2) |
+| `TOE-702` | `lock` names a spec or clause that does not exist, or a spec that cannot be parsed (§25.2) |
+| `TOE-703` | project files (specs) cannot be read or written by an engine operation (§25.2) |
 
 ---
 
@@ -1382,11 +1385,46 @@ public final class TestotterEngine implements AutoCloseable {
 
 Results are immutable records with a `boolean failed()` and the same JSON documents that are written to `build/testotter/...`. Front ends decide how to fail (Gradle exception, CLI exit code).
 
+Types (T6.4, package `io.github.testotter.engine`; `generate` follows with T9.8):
+
+```java
+public record EngineEnvironment(Path projectDir, Optional<ProjectLayout> layout, List<Path> compileClasspath,
+        Path outputDir, List<ExtensionSource> extensionSources, Clock clock, Consumer<String> warnings, String user) {
+    static EngineEnvironment of(Path projectDir, List<ExtensionSource> sources);   // layout from config, build/testotter, UTC clock, OS user
+    EngineEnvironment withLayout(ProjectLayout l); withClock(Clock c); withWarnings(Consumer<String> w); }
+public record LintOptions(boolean fix) {}            public record LintResult(List<LintFinding> findings, List<String> fixedSpecs, String json) {}
+public record VerifyOptions() {}                     public record VerifyResult(VerifyReport report, List<String> invalidSpecs, String json) {}
+public record CoverageOptions(List<Path> resultDirectories) {}
+public record CoverageResult(CoverageReport report, List<ThresholdBreach> breaches, String json) {}
+public record BaselineOptions() {}                   public record BaselineResult(Baseline baseline, String file, List<String> added, List<String> removed) {}
+public record LockOptions(String spec, Optional<ClauseId> clause) {}
+public record LockResult(String spec, List<ClauseId> locked, List<LockRefusal> refused) {}
+public record LockRefusal(ClauseId clause, String reason) {}
+public record ImpactOptions() {}                     public record ImpactResult(List<ImpactEntry> clauses) {}
+public record ImpactEntry(String spec, ClauseId clause, List<ImpactCause> causes) {}
+public enum ImpactCause { STEERING, SUBJECT, SUPPORT, TEMPLATE, PENDING }
+public final class TestotterVersion { static String current(); static String spi(); }   // spi(): major.minor of the build version
+```
+
+`failed()`: lint — a finding with severity error; verify — a failing verdict or a spec that cannot be parsed (`invalidSpecs`, reported by lint; §17); coverage — a breached threshold (the engine returns breaches instead of throwing `TOE-502`); lock — a refused clause; baseline and impact — never. The JSON of baseline, lock, impact and config results is defined with the CLI (T6.5).
+
 ### 25.2 Engine responsibilities
 - Load and validate configuration (§26); discover and initialise extensions (§24).
 - Build `ProjectLayout` from the environment (front ends supply source directories and class paths).
 - Run operations from `testotter-core`; route results through `ReportSink`s.
 - Wrap every agent call with policy and audit (§28).
+
+Behaviour (T6.4):
+- **Creation.** `create` loads the registry (§24.1) with `spiVersion = TestotterVersion.spi()`, mandatory IDs `{default}` (the language adapter's guardrail IDs join with T9.4) and the built-ins it constructs: `report-json`, `report-cobertura` (if `coverage.cobertura`), `report-html` (if `coverage.html`), all with `outputDir`, and `audit-file`. The `env` credential provider comes from the built-in source (§23.7). The language adapter is the running `LanguageAdapter` whose ID is `language`; none is `TOE-701`. The layout is `env.layout()`, or else `layout` of the configuration resolved against the project, with `compileClasspath` from the environment.
+- **Policy.** Every operation first calls `PolicyChain.checkConfig(<operation>, effective().view())` with the operation `lint`, `verify`, `coverage`, `baseline`, `lock`, `impact` or `config` (§28.3); the audit context uses the environment's clock and user, `TestotterVersion.current()`, and the project directory name as project ID.
+- **Project snapshot.** Each operation reads the project when it runs: specs under `<root>/**/*.md` for every `specs` root, steering (a `JarSteeringSource` over `steering.packs`, a `REPO` `DirectorySteeringSource` per `steering.dirs` entry in list order, then the `SteeringSource` extensions), discovery and hashes from the language adapter, lock files, and the current `clauseHash` and `inputsHash` components of every clause (§8; manual entries use the empty template ID, `pendingFlag` honours `verify.pending.enabled`). Read errors of the spec tree are `TOE-703`.
+- **Reports.** `lint`, `verify` and `coverage` publish `LINT`, `VERIFY` and `COVERAGE` through `ReportPublisher(reportSinks, extensions.required(), warnings)` (§23.6).
+- **lint.** With `fix`, the auto-fixes are written (`LintFixer.fix`), then the specs are parsed and linted again; the result holds the findings after fixing and the fixed spec paths. A spec that cannot be written is `TOE-703`.
+- **verify.** `Verifier.verify` on the snapshot with the baseline of `verify.orphans.baseline`, `verify.orphans.exclude` and `verify.pending.enabled`, then `VerifyReport.judge` with the policy of §12.3 (`inputsChanged: fail`, `orphans.failOnNew: false`) and the environment's clock.
+- **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` is empty until the guardrails G006 and G009 exist (T9.4), so no clause reaches L3 yet.
+- **baseline.** `BaselineService(clock).create(discovered tests)` is written to `verify.orphans.baseline`; `added` and `removed` compare with the previous file.
+- **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and `RENAME_PENDING` clauses (`the clause was renamed from <old>; lock cannot migrate renames yet`; migration follows with T7.5, §12.5). Locking is all or nothing: if any target is refused, nothing is written. Otherwise each target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
+- **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
 
 ### 25.3 Generation isolation
 - `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI).
@@ -1615,3 +1653,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.30 | 2026-12-26 | T6.1: configuration loading, key types, validation, overrides, sources, `render()` and `view()` (§26.3); `TOE-601` to `TOE-603` (§17) |
 | 2.31 | 2026-12-26 | T6.2: `ExtensionRegistry`, built-in and external sources, mandatory IDs, selection, checks and initialisation order (§24.1); `TOE-611` to `TOE-614` (§17) |
 | 2.32 | 2026-12-27 | T6.3: `CredentialChain` and the `env` provider's name mapping and settings (§23.7); built-in audit sink ID `audit-file`, `checkConfig` denials audited with the engine operation (§28.2); `AuditLog`, `PolicyChain`, `FileAuditSink` line format (§28.3); `TestotterConfig.Extensions.required()` (§26.3); credential, policy and audit contract checks (§29); `TOE-402` (§17) |
+| 2.33 | 2026-12-27 | T6.4: engine types and behaviour of the deterministic operations (§25.1, §25.2); coverage verifies again instead of reading `verify.json` (§16.4); `lock` all or nothing, refuses renamed clauses until T7.5 (§12.5); `TOE-701` to `TOE-703` (§17) |
