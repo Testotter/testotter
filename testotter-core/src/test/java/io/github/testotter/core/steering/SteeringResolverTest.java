@@ -151,6 +151,22 @@ class SteeringResolverTest {
   }
 
   @Test
+  void specSteeringLeavesOutTheClauseNotes() {
+    final LoadedSteering steering = load(source(REPO, 0, "r", doc("r/a.md", "id: a1\n", "a")));
+    final Spec spec = SteeringFixture.spec("unit", "", "Then it works\n\n> impl: use FixedClock\n");
+
+    final EffectiveSteering specLevel = SteeringResolver.resolve(steering, spec);
+    final EffectiveSteering clauseLevel =
+        SteeringResolver.resolve(steering, spec, spec.clauses().get(0));
+
+    assertThat(specLevel.sets()).extracting(RuleSet::id).containsExactly("a1");
+    assertThat(specLevel.renderedMarkdown()).isEqualTo("## a1\n\na\n");
+    assertThat(specLevel.hash()).isNotEqualTo(clauseLevel.hash());
+    assertThat(SteeringResolver.resolve(steering, unit("")).hash())
+        .isEqualTo(SteeringResolver.resolve(steering, unit(""), unit("").clauses().get(0)).hash());
+  }
+
+  @Test
   void rendersEverySetAsASection() {
     final LoadedSteering steering =
         load(

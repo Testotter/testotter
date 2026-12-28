@@ -8,6 +8,7 @@ import io.github.testotter.core.lint.Linter;
 import io.github.testotter.core.lint.SpecSet;
 import io.github.testotter.core.lock.LockFileLookup;
 import io.github.testotter.core.lock.LockStore;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.spi.report.ReportKind;
 import java.io.IOException;
 import java.util.List;

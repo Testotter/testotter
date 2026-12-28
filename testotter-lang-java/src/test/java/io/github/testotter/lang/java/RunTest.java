@@ -13,6 +13,7 @@ import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.TestOutcome;
 import io.github.testotter.spi.lang.TestStatus;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -88,7 +89,7 @@ class RunTest {
           "class ConfigSpecTest {",
           "  static class Check implements BeforeEachCallback {",
           "    @Override public void beforeEach(ExtensionContext context) {",
-          "      assertEquals(\"30 s\",",
+          "      assertEquals(\"7000 ms\",",
           "          context.getConfigurationParameter(\"junit.jupiter.execution.timeout.default\")",
           "              .orElse(null));",
           "      assertEquals(\"SEPARATE_THREAD\", context.getConfigurationParameter(",
@@ -100,6 +101,8 @@ class RunTest {
           "  @Test void configured() {}",
           "}");
 
+  private static final Duration TIMEOUT = Duration.ofSeconds(7);
+
   private final JavaLanguageAdapter adapter = new JavaLanguageAdapter();
 
   @TempDir Path dir;
@@ -108,7 +111,7 @@ class RunTest {
       final List<Path> junit, final List<GeneratedFile> files, final List<String> ids) {
     final ProjectLayout layout = layout(dir, junit);
     assertThat(adapter.compile(files, layout).errors()).isEmpty();
-    final List<TestOutcome> outcomes = adapter.run(ids, layout).outcomes();
+    final List<TestOutcome> outcomes = adapter.run(ids, layout, TIMEOUT).outcomes();
     assertThat(outcomes).extracting(TestOutcome::testId).containsExactlyElementsOf(ids);
     return outcomes.stream()
         .collect(Collectors.toMap(TestOutcome::testId, Function.identity(), (a, b) -> a));
@@ -213,7 +216,7 @@ class RunTest {
   void onlyMissingTestsNeedNoEngineRun() {
     final ProjectLayout layout = layout(dir, currentJunit());
 
-    assertThat(adapter.run(List.of("com.acme.None#none"), layout).outcomes())
+    assertThat(adapter.run(List.of("com.acme.None#none"), layout, TIMEOUT).outcomes())
         .singleElement()
         .satisfies(
             o -> assertThat(o.failureMessage()).contains("test not found: com.acme.None#none"));
@@ -224,7 +227,7 @@ class RunTest {
     final ProjectLayout layout =
         layout(dir, currentJunit(), currentJunit(name -> !name.contains("launcher")));
 
-    assertThatThrownBy(() -> adapter.run(List.of(id("passes")), layout))
+    assertThatThrownBy(() -> adapter.run(List.of(id("passes")), layout, TIMEOUT))
         .isInstanceOfSatisfying(
             TestotterException.class, e -> assertThat(e.code()).isEqualTo("TOE-921"))
         .hasMessageContaining("LauncherFactory cannot be loaded");
@@ -236,7 +239,7 @@ class RunTest {
         layout(dir, currentJunit(), currentJunit(name -> !name.startsWith("junit-jupiter")));
     assertThat(adapter.compile(List.of(TESTS), layout).success()).isTrue();
 
-    assertThatThrownBy(() -> adapter.run(List.of(id("passes")), layout))
+    assertThatThrownBy(() -> adapter.run(List.of(id("passes")), layout, TIMEOUT))
         .isInstanceOfSatisfying(
             TestotterException.class, e -> assertThat(e.code()).isEqualTo("TOE-921"))
         .hasMessageContaining("the JUnit Platform cannot run the generated tests");

@@ -1,4 +1,4 @@
-package io.github.testotter.engine;
+package io.github.testotter.core.project;
 
 import io.github.testotter.core.hash.ClauseNormalizer;
 import io.github.testotter.core.hash.InputsHash;

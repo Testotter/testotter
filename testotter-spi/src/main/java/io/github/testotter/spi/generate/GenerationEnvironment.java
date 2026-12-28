@@ -1,18 +1,18 @@
 package io.github.testotter.spi.generate;
 
 import io.github.testotter.spi.agent.AgentAdapterFactory;
-import io.github.testotter.spi.audit.AuditSink;
 import io.github.testotter.spi.context.ContextPolicy;
 import io.github.testotter.spi.credentials.CredentialProvider;
 import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.policy.EffectiveConfigView;
-import io.github.testotter.spi.policy.PolicyEnforcer;
 import io.github.testotter.spi.steering.SteeringSource;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Everything a generation operation needs from the engine (LLD §23.9, §25.3): the project, the
@@ -23,12 +23,15 @@ import java.util.Objects;
  * @param language the selected language adapter
  * @param agents the enabled agent adapter factories
  * @param credentials the credential provider chain
- * @param contextPolicies the context policies, built-in {@code default} first
+ * @param contextPolicies the extension context policies; the pipeline puts the built-in {@code
+ *     default} policy first (LLD §10.2)
  * @param guardrails the extension guardrail rules (built-in rules come from the language adapter)
  * @param steeringSources the steering sources
- * @param policies the policy enforcers
- * @param auditSinks the audit sinks
+ * @param gate policy and audit around every agent call
  * @param clock the clock for timestamps and pending dates
+ * @param outputDir the output directory of reports, {@code build/testotter} in the project
+ * @param testotterVersion the Testotter version, for lock provenance
+ * @param warnings receives warnings for the user
  */
 public record GenerationEnvironment(
     ProjectLayout layout,
@@ -39,9 +42,11 @@ public record GenerationEnvironment(
     List<ContextPolicy> contextPolicies,
     List<GuardrailRule> guardrails,
     List<SteeringSource> steeringSources,
-    List<PolicyEnforcer> policies,
-    List<AuditSink> auditSinks,
-    Clock clock) {
+    AgentCallGate gate,
+    Clock clock,
+    Path outputDir,
+    String testotterVersion,
+    Consumer<String> warnings) {
 
   /** Rejects missing components and copies the lists. */
   public GenerationEnvironment {
@@ -53,8 +58,10 @@ public record GenerationEnvironment(
     contextPolicies = List.copyOf(contextPolicies);
     guardrails = List.copyOf(guardrails);
     steeringSources = List.copyOf(steeringSources);
-    policies = List.copyOf(policies);
-    auditSinks = List.copyOf(auditSinks);
+    Objects.requireNonNull(gate, "gate");
     Objects.requireNonNull(clock, "clock");
+    Objects.requireNonNull(outputDir, "outputDir");
+    Objects.requireNonNull(testotterVersion, "testotterVersion");
+    Objects.requireNonNull(warnings, "warnings");
   }
 }

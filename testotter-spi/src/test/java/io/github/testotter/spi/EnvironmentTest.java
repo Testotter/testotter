@@ -2,11 +2,15 @@ package io.github.testotter.spi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.testotter.model.Level;
 import io.github.testotter.spi.agent.AgentKind;
 import io.github.testotter.spi.audit.AuditRecord;
 import io.github.testotter.spi.context.ContextPurpose;
 import io.github.testotter.spi.credentials.CredentialProvider;
+import io.github.testotter.spi.generate.AgentCallGate;
+import io.github.testotter.spi.generate.AgentCallOutcome;
 import io.github.testotter.spi.generate.GenerationEnvironment;
 import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.lang.LanguageAdapter;
@@ -57,14 +61,43 @@ class EnvironmentTest {
             List.of(),
             guardrails,
             List.of(),
-            List.of(),
-            List.of(),
-            CLOCK);
+            unused(AgentCallGate.class),
+            CLOCK,
+            Path.of("build/testotter"),
+            "0.2.0",
+            warning -> {});
 
     guardrails.add(unused(GuardrailRule.class));
 
     assertThat(environment.guardrails()).isEmpty();
     assertThat(environment.clock()).isSameAs(CLOCK);
+    assertThat(environment.testotterVersion()).isEqualTo("0.2.0");
+  }
+
+  @Test
+  void layoutNamesTheManagedRootOfEachLevel() {
+    final ProjectLayout layout =
+        new ProjectLayout(
+            Path.of("."),
+            List.of(),
+            List.of(),
+            List.of(Path.of("unit"), Path.of("integration")),
+            List.of(),
+            List.of(),
+            List.of());
+
+    assertThat(layout.managedRoot(Level.UNIT)).isEqualTo(Path.of("unit"));
+    assertThat(layout.managedRoot(Level.INTEGRATION)).isEqualTo(Path.of("integration"));
+    assertThatThrownBy(() -> LAYOUT.managedRoot(Level.UNIT))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("UNIT");
+  }
+
+  @Test
+  void callOutcomesHaveTheirAuditNames() {
+    assertThat(AgentCallOutcome.values())
+        .extracting(AgentCallOutcome::auditName)
+        .containsExactly("accepted", "retry", "ambiguous", "failed");
   }
 
   @Test
@@ -80,9 +113,11 @@ class EnvironmentTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
-                List.of(),
-                null))
+                unused(AgentCallGate.class),
+                null,
+                Path.of("build/testotter"),
+                "0.2.0",
+                warning -> {}))
         .withMessage("clock");
   }
 

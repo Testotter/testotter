@@ -2,6 +2,8 @@ package io.github.testotter.engine;
 
 import io.github.testotter.core.lock.LockEntry;
 import io.github.testotter.core.lock.Provenance;
+import io.github.testotter.core.project.ClauseInputs;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.verify.ClauseVerdict;
 import io.github.testotter.core.verify.VerifyState;
 import java.util.ArrayList;

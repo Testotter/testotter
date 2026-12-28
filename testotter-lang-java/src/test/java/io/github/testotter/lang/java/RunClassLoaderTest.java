@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.jar.JarEntry;
@@ -63,7 +64,10 @@ class RunClassLoaderTest {
     assertThat(adapter.compile(List.of(), runLayout).success()).isTrue();
     final List<URLClassLoader> loaders = new ArrayList<>();
 
-    assertThat(new TestRunner(loaders::add).run(List.of(TEST_ID), runLayout).outcomes())
+    assertThat(
+            new TestRunner(loaders::add)
+                .run(List.of(TEST_ID), runLayout, Duration.ofSeconds(30))
+                .outcomes())
         .singleElement()
         .satisfies(o -> assertThat(o.status()).isEqualTo(TestStatus.PASSED));
 

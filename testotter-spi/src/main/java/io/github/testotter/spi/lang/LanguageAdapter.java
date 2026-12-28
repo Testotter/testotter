@@ -6,6 +6,7 @@ import io.github.testotter.model.Spec;
 import io.github.testotter.spi.TestotterExtension;
 import io.github.testotter.spi.guardrail.GuardrailRule;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -107,9 +108,11 @@ public interface LanguageAdapter extends TestotterExtension {
    *
    * @param testIds the test IDs, such as {@code com.acme.FooSpecTest#bar}
    * @param layout the project layout
+   * @param timeout the default timeout of each test ({@code generate.maxTimeoutSeconds}); a test
+   *     that runs longer fails
    * @return one outcome per test
    */
-  TestRunResult run(List<String> testIds, ProjectLayout layout);
+  TestRunResult run(List<String> testIds, ProjectLayout layout, Duration timeout);
 
   /**
    * Returns the current prompt template for a level (LLD §9.1, §10.3, O5).

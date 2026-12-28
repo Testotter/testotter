@@ -4,6 +4,8 @@ import io.github.testotter.core.lock.LockEntry;
 import io.github.testotter.core.lock.LockFile;
 import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.lock.Provenance;
+import io.github.testotter.core.project.ClauseInputs;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.spec.Steps;
 import io.github.testotter.core.verify.ClauseVerdict;
 import io.github.testotter.model.Clause;

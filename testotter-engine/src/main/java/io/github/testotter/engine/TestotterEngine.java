@@ -1,5 +1,6 @@
 package io.github.testotter.engine;
 
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.engine.config.EffectiveConfig;
 import io.github.testotter.engine.config.TestotterConfig;
 
