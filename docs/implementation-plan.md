@@ -448,7 +448,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** redaction tests for each built-in pattern; files outside the allowlist never appear in the context; a `BLOCK` from a test policy stops the unit with `blocked_by_policy`; method bodies absent unless `contextBodies: true`; built-in policy passes the contract.
 
 #### T9.3 Prompt templates and response parsing
-- **Status:** todo
+- **Status:** in review — PR #20
 - **Depends on:** T9.2 · **Modules:** `testotter-generate`, `testotter-lang-java` (template resource) · **LLD refs:** §9.1, §10.3, O5
 - **Deliverables:** `prompts/junit-unit@1.md` in `testotter-lang-java` resources; template checksum manifest test (text of a released ID is immutable); `PromptRenderer` reading templates through `LanguageAdapter.promptTemplate`; `ResponseParser` with JSON schema validation.
 - **Acceptance:** golden rendered prompt for the refund fixture; editing the text of a template without bumping its `@n` fails the build; bumping the ID makes locked generated clauses `INPUTS_CHANGED` and leaves manual entries `IN_SYNC`; malformed responses produce feedback text usable for a retry.

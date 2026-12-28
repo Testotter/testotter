@@ -2,6 +2,7 @@
 testotter: 1
 level: unit
 subject: com.acme.RefundService
+testClass: com.acme.RefundSpecTest
 ---
 # Refunds
 

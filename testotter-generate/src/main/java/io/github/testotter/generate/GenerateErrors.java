@@ -49,4 +49,19 @@ public final class GenerateErrors {
         "check that the file exists and can be read",
         cause);
   }
+
+  /**
+   * A prompt template the renderer cannot use: no {@code <!-- testotter:user -->} marker, or an
+   * unknown placeholder.
+   *
+   * @param templateId the template ID
+   * @param problem what is wrong
+   * @return the exception, {@code TOE-903}
+   */
+  public static TestotterException invalidTemplate(final String templateId, final String problem) {
+    return new TestotterException(
+        "TOE-903",
+        "prompt template " + templateId + " cannot be rendered: " + problem,
+        "the language adapter ships a broken template; report it to its maintainers (LLD §10.3)");
+  }
 }
