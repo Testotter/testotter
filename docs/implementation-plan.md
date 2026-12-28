@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.16 |
+| Version | 2.17 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -70,7 +70,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 (Plugin Portal approval pending) |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 5/9 done |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.9 | 3 weeks | **0.3** | 2/9 done |
@@ -98,7 +98,8 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 **Progress 2026-12-28.** Wave 1 is merged: #13 (SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath`/`managedRoot`, `ClauseView.allowedTypes`, `ProjectLayout.outputDir`), T9.1 #15, T9.2 #18, T9.3 #20, T9.4 #19, T9.5 #16, T10.3 #17, T10.4 #14. Wave 2 is next: T9.6 → T9.7 → T9.8, T10.6 and T10.1, with at most two agents at a time and one PR merged at a time (each changelog row of the LLD conflicts with the next).
 
 **Pending items** (owner = repository owner, else the task that takes it):
-- Owner: Plugin Portal approval of `io.github.testotter`, then the `v0.1.0` smoke re-run and the deletion of the verification repositories (T7.6).
+- Owner: delete the verification repositories `gradle-portal-verification-2K6GR5S6` and `tsigfqt4bk` (T7.6).
+- Owner: resolve S8569 in SonarQube Cloud so the quality gate of `main` passes (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; decide in T9.8 whether to report it as a configuration error.
 - T9.6: per-test timeout from `generate.guardrails.maxTimeoutSeconds` (T9.5 runs with a fixed 30 s); leave integration tests out of `run` unless `runIntegration`; steering resolved per clause (the prompt uses the first clause's resolution); a planned `testClass` against an existing managed class with another name; the redacted, allowlisted `workDir` for CLI agents.
@@ -397,11 +398,8 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
 
 #### T7.6 Release 0.1
-- **Status:** done — PR #10; `v0.1.0` released 2026-12-28 (Maven Central and the GitHub Release are live)
-- **Pending (owner):**
-  - The Gradle Plugin Portal is reviewing the first version of `io.github.testotter`. Its ownership check for `github.com/Testotter` is answered with the public repository `Testotter/gradle-portal-verification-2K6GR5S6`.
-  - After the approval, re-run the `Smoke test` job of the `v0.1.0` Release run, the acceptance test against the published plugin, libraries and CLI.
-  - Then delete the verification repositories `gradle-portal-verification-2K6GR5S6` and `tsigfqt4bk` (Maven Central namespace).
+- **Status:** done — PR #10; `v0.1.0` released 2026-12-28 on Maven Central, the Gradle Plugin Portal (approved 2026-12-28) and GitHub Releases. The `Smoke test` job of the Release run (the acceptance test against the published plugin, libraries and CLI) passed on its re-run after the approval.
+- **Pending (owner):** delete the verification repositories `gradle-portal-verification-2K6GR5S6` (Plugin Portal ownership check) and `tsigfqt4bk` (Maven Central namespace).
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
@@ -550,7 +548,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
 #### T10.9 Quality gate green and README badges
-- **Status:** in review — PR #24
+- **Status:** in review — PR #24 (merged: badges and card); open until the quality gate of `main` passes
 24
 - **Depends on:** T7.7 · **LLD refs:** §20
 - **Deliverables:**
@@ -736,3 +734,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.14 | 2026-12-28 | Release 0.1 done, Plugin Portal approval pending (T7.6); 48/65 tasks; M9/M10 parallel streams and error-code ranges (§3) |
 | 2.15 | 2026-12-28 | M9/M10 wave 1 done (T9.1–T9.5, T10.3, T10.4); 55/65 tasks; progress and pending items (§3) |
 | 2.16 | 2026-12-28 | T10.9: green quality gate and README badges; 66 tasks |
+| 2.17 | 2026-12-28 | T7.6: Plugin Portal approved, release smoke test passed; owner items updated (§3) |
