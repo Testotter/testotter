@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.49 |
+| Version | 2.50 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -357,6 +357,23 @@ Algorithm (`LoadedSteering.load(sources, context)`, then `SteeringResolver.resol
 `EffectiveSteering(List<RuleSet> sets, String renderedMarkdown, String hash)`, with `lints() → List<SteeringLint>` (rules with a lint check, in set and rule order) and `view() → EffectiveSteeringView` (§23.10).
 - `renderedMarkdown`: per set `## <title>`, then a blank line and the body if it is not empty, each followed by `\n`; sets are separated by a blank line. Origins are not rendered, so moving a steering file does not change the hash.
 - `hash` (`steeringHash`, §8) = `sha256(renderedMarkdown + "\n" + lintsJson)`, where `lintsJson` is the compact JSON array of `{"ruleId","check","argument"}` objects in `lints()` order.
+
+### 7.3 Built-in packs (`testotter-steering/*`)
+
+Each pack is a resources-only JAR with one rule set, `testotter-steering/<id>.md`; the rule-set ID is the module name. No pack is `optional`: adding it to `testotterSteering` (or `steering.packs`) opts in. Rules are declared only for lint checks (an `overrides` entry removes a rule, never body text), named `<pack ID>.<rule>`. Packs do not repeat the built-in guardrails (G002 `@Disabled`, G004 `Thread.sleep`, G005 timeout bounds), so a violation is reported once.
+
+Lint patterns (shared with G012, §10.4) match the resolved fully qualified name: the imported type or member (static imports included), the annotation type, or `Type.method` for calls. `*` matches any characters, dots included; every other character matches exactly.
+
+| Pack | `appliesTo` | Guidance | Lint rules |
+|------|-------------|----------|------------|
+| `junit-core` | unit, integration | `@DisplayName("<clause ID> <clause title>")`; arrange, act, assert; one behaviour per test; no logic in tests; independent tests | `junit-core.no-junit4-test` forbidImport `org.junit.Test`; `.no-junit4-assert` forbidImport `org.junit.Assert*`; `.no-junit4-runner` forbidImport `org.junit.runner.*`; `.no-junit3` forbidImport `junit.framework.*`; `.no-test-order` forbidAnnotation `org.junit.jupiter.api.Order`; `.no-method-order` forbidAnnotation `org.junit.jupiter.api.TestMethodOrder` |
+| `assertj` | unit, integration | AssertJ only; exceptions, collections, objects, decimals, soft assertions | `assertj.no-hamcrest` forbidImport `org.hamcrest.*`; `assertj.no-junit-asserts` forbidCall `org.junit.jupiter.api.Assertions.assert*` |
+| `awaitility` | unit, integration | eventual outcomes with `untilAsserted`; bounded waits (`atMost`, bound from the clause, within `generate.maxTimeoutSeconds`); poll intervals; `during` for "stays true" | `awaitility.no-forever` forbidCall `org.awaitility.core.ConditionFactory.forever` |
+| `aws-integration` | integration | act only through the driver, observe only through probes inside bounded waits; idempotent setup with unique identifiers; no shared mutable state | `aws-integration.no-direct-sdk` forbidImport `software.amazon.awssdk.*` (support code may use the SDK; guardrails check only generated files) |
+
+- **Timeouts.** Packs set no `maxTimeoutSeconds`; the configured `generate.maxTimeoutSeconds` (G005) is the only bound.
+- **Versions.** Pack modules build with the project version until they are first published (0.3, plan §8.1); independent pack versions (plan §8.2) start with that release.
+- **Tests.** Each module's test loads its built JAR with `JarSteeringSource`, resolves a unit and an integration spec with `SteeringResolver` and compares the rendered markdown with `src/test/resources/golden/<id>.md` and the lints with the expected list; it also checks each lint pattern against one name it must match and one it must not. A text change of a pack changes `steeringHash` for every user, so it needs the golden update too.
 
 ---
 
@@ -1808,3 +1825,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.47 | 2026-12-28 | `bedrock`: the `TOE-802` hint says where to find the prices (§14.1) |
 | 2.48 | 2026-12-28 | T7.6: publishing conventions (§2), staging repository, release smoke test and release workflow (§20) |
 | 2.49 | 2026-12-28 | SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes` (§23.10); `ProjectLayout.outputDir` with its default (§9.1) |
+| 2.50 | 2026-12-28 | T10.4: built-in steering packs `junit-core`, `assertj`, `awaitility`, `aws-integration`: layout, rules, lint pattern semantics, versions, tests (§7.3) |
