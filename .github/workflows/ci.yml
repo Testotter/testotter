@@ -60,7 +60,7 @@ jobs:
 
       - name: Validate Gradle wrapper
         if: steps.detect.outputs.present == 'true'
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
 
       - name: Set up JDK 21
         if: steps.detect.outputs.present == 'true'
@@ -71,7 +71,7 @@ jobs:
 
       - name: Set up Gradle
         if: steps.detect.outputs.present == 'true'
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
@@ -140,7 +140,7 @@ jobs:
 
       - name: Set up Gradle
         if: steps.detect.outputs.present == 'true'
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
         with:
           cache-read-only: true
 

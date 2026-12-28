@@ -11,10 +11,14 @@ errorprone-plugin = "5.2.0"
 google-java-format = "2.0.0"
 jackson = "3.3.1"
 jacoco = "0.8.16"
+# Maven Central upload and signing (plan T7.6).
+maven-publish-plugin = "0.37.0"
 javaparser = "3.29.0"
 junit = "6.1.3"
 pmd = "7.30.0"
 picocli = "4.7.7"
+# Gradle Plugin Portal upload (plan T7.6).
+plugin-publish = "2.2.1"
 snakeyaml-engine = "3.2"
 sonarqube = "7.6.0.18749"
 # Oldest JUnit API that user-facing modules (testotter-junit, testotter-tck) compile against (LLD O3).
@@ -45,6 +49,8 @@ pmd-java = { module = "net.sourceforge.pmd:pmd-java", version.ref = "pmd" }
 
 # Gradle plugins used by the convention plugins in build-logic
 errorprone-gradle-plugin = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "errorprone-plugin" }
+plugin-publish-gradle-plugin = { module = "com.gradle.publish:plugin-publish-plugin", version.ref = "plugin-publish" }
+maven-publish-gradle-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "maven-publish-plugin" }
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 
 [plugins]
