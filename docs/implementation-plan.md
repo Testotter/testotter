@@ -401,7 +401,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** passes the contract; missing script → clear error naming the expected file.
 
 #### T8.3 Anthropic adapter
-- **Status:** todo
+- **Status:** in review — PR #4
 - **Depends on:** T8.1, T6.3 · **Modules:** `testotter-agent-anthropic` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** Messages API client over `java.net.http`, credentials via `CredentialProvider`, usage + cost (price table resource), JSON extraction.
 - **Acceptance:** tests against a local stub HTTP server; passes the contract; `@Tag("live")` smoke test documented.

@@ -33,8 +33,16 @@ tasks.withType<JavaCompile>().configureEach {
     options.errorprone.disableWarningsInGeneratedCode = true
 }
 
+// Real-provider smoke tests are tagged "live" (LLD §14.2): they need credentials and cost money, so
+// they run only with -Ptestotter.live=true.
+val liveTests = providers.gradleProperty("testotter.live").map { it.toBoolean() }.orElse(false)
+
 tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        if (!liveTests.get()) {
+            excludeTags("live")
+        }
+    }
 }
 
 // Checkstyle (LLD §20): non-formatting rules on main and test sources; any violation fails `check`.

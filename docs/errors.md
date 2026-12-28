@@ -9,7 +9,7 @@ hint: <hint>
 
 and exits with `3` for `TOE-401` and `2` for every other code (LLD §27.1). The Gradle plugin fails the task with the same message and hint.
 
-The first digit is the area: `1` lock and baseline files, `2` steering, `3` language adapter, `4` policy and audit, `5` coverage and reports, `6` configuration and extensions, `7` engine operations.
+The first digit is the area: `1` lock and baseline files, `2` steering, `3` language adapter, `4` policy and audit, `5` coverage and reports, `6` configuration and extensions, `7` engine operations, `8` agent adapters.
 
 Gradle task names appear in some hints; the CLI equivalents are `testotter generate`, `testotter coverage` and `testotter baseline`.
 
@@ -38,6 +38,8 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-701](#toe-701) | no language adapter for `language` |
 | [TOE-702](#toe-702) | `lock` names an unknown spec or clause |
 | [TOE-703](#toe-703) | project files cannot be read or written |
+| [TOE-801](#toe-801) | invalid agent adapter setting |
+| [TOE-802](#toe-802) | no price for the model |
 
 ## TOE-101
 
@@ -178,3 +180,15 @@ No running language adapter has the ID in `language` (LLD §25.2).
 An engine operation cannot read or write a project file, such as a spec (LLD §25.2).
 
 - Hint: check that the project files can be read and written.
+
+## TOE-801
+
+An agent adapter setting in `agent.generate.settings` (or `agent.review.settings`) is missing or invalid, for example no `model` or a `maxTokens` that is not a positive number (LLD §14.1).
+
+- Hint: fix agent.generate.settings in testotter.yaml (LLD §14.1).
+
+## TOE-802
+
+The agent adapter's price table does not list the model, so the cost of a call and the budget could not be computed (LLD §14.1, §10.8).
+
+- Hint: set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in testotter.yaml.
