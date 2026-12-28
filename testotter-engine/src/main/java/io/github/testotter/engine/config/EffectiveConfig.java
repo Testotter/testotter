@@ -45,8 +45,10 @@ public record EffectiveConfig(Map<String, ConfigValue> values) {
   }
 
   /**
-   * Flattens the configuration for policy enforcers (LLD §28): lists are comma-separated and every
-   * setting becomes its own {@code <key>.<name>} entry.
+   * Flattens the configuration for policy enforcers and the generation pipeline (LLD §26.3, §28):
+   * lists are comma-separated, with {@code \} and {@code ,} inside an element escaped by {@code \}
+   * ({@code EffectiveConfigView.list} reads them back), and every setting becomes its own {@code
+   * <key>.<name>} entry.
    *
    * @return the view
    */
@@ -62,8 +64,16 @@ public record EffectiveConfig(Map<String, ConfigValue> values) {
       case Map<?, ?> settings ->
           settings.forEach((name, setting) -> flat.put(key + "." + name, String.valueOf(setting)));
       case List<?> list ->
-          flat.put(key, String.join(",", list.stream().map(String::valueOf).toList()));
+          flat.put(
+              key,
+              String.join(
+                  ",", list.stream().map(String::valueOf).map(EffectiveConfig::escape).toList()));
       default -> flat.put(key, ConfigValues.render(value));
     }
+  }
+
+  /** Escapes {@code \} and {@code ,} in a list element with {@code \}. */
+  private static String escape(final String element) {
+    return element.replace("\\", "\\\\").replace(",", "\\,");
   }
 }

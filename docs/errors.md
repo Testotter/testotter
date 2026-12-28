@@ -41,6 +41,7 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-801](#toe-801) | invalid agent adapter setting |
 | [TOE-802](#toe-802) | no price for the model |
 | [TOE-901](#toe-901) | invalid generation request or setting |
+| [TOE-902](#toe-902) | a file of the generation context cannot be read |
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
 | [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
@@ -210,9 +211,15 @@ agent:
 
 ## TOE-901
 
-A generation request or setting is invalid: `--spec` names a spec that does not exist or does not parse, or `--clause` names a clause that none of the selected specs has (LLD §10.1).
+A generation request or setting is invalid: `--spec` names a spec that does not exist or does not parse, `--clause` names a clause that none of the selected specs has (LLD §10.1), or a `generate.redact` pattern or `generate.contextAllowlist` glob is invalid (LLD §10.2).
 
 - Hint: check --spec (spec paths relative to the project, with /), --clause and the generate settings in testotter.yaml.
+
+## TOE-902
+
+A file the generation context needs cannot be read, such as the spec's managed test class (LLD §10.2).
+
+- Hint: check that the file exists and can be read.
 
 ## TOE-920
 

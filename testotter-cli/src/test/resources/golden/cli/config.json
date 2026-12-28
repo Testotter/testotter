@@ -50,7 +50,7 @@
     "source" : "default"
   }, {
     "key" : "generate.contextAllowlist",
-    "value" : "[src/main/java/**]",
+    "value" : "[src/main/java/**, src/testotterSupport/java/**]",
     "source" : "default"
   }, {
     "key" : "generate.maxTimeoutSeconds",

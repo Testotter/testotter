@@ -60,6 +60,18 @@ class ValueTypesTest {
   }
 
   @Test
+  void configViewReadsEscapedLists() {
+    final EffectiveConfigView config =
+        new EffectiveConfigView(
+            Map.of("a", "x,y\\,z,w\\\\v", "empty", "", "one", "src/main/java/**"));
+
+    assertThat(config.list("a")).containsExactly("x", "y,z", "w\\v");
+    assertThat(config.list("one")).containsExactly("src/main/java/**");
+    assertThat(config.list("empty")).isEmpty();
+    assertThat(config.list("missing")).isEmpty();
+  }
+
+  @Test
   void compileResultSucceedsWithoutErrors() {
     assertThat(new CompileResult(List.of()).success()).isTrue();
     assertThat(
