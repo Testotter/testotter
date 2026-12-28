@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.46 |
+| Version | 2.47 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -913,7 +913,7 @@ Adapters never read environment variables or credential files directly; they ask
 - **Live test.** `AnthropicLiveTest` (`@Tag("live")`) calls the real API with `ANTHROPIC_API_KEY` and `-Dtestotter.live.anthropicModel` (default `claude-opus-5-6`); `live` tests run only with `-Ptestotter.live=true` (§14.2).
 
 **`bedrock`** (T8.4, `BedrockAgentAdapterFactory`, ID `bedrock`, kind `MODEL`, registered in `META-INF/services`):
-- **Settings.** `model` (a Bedrock model or inference-profile ID, e.g. `global.anthropic.claude-opus-5-6`) and `region` are required. `endpoint` (e.g. a VPC endpoint) must be an `http` or `https` URL with a host; `temperature` a number; `inputUsdPerMTok` and `outputUsdPerMTok` non-negative numbers, set together. Bedrock prices depend on the region and the inference profile, so the adapter ships no price table: without the two price settings `create` fails with `TOE-802`; a missing or invalid setting fails with `TOE-801` (`the bedrock adapter <problem>`).
+- **Settings.** `model` (a Bedrock model or inference-profile ID, e.g. `global.anthropic.claude-opus-5-6`) and `region` are required. `endpoint` (e.g. a VPC endpoint) must be an `http` or `https` URL with a host; `temperature` a number; `inputUsdPerMTok` and `outputUsdPerMTok` non-negative numbers, set together. Bedrock prices depend on the region and the inference profile, so the adapter ships no price table: without the two price settings `create` fails with `TOE-802`, whose hint names the model, the region and the [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) page (a settings example is in [errors.md](errors.md#toe-802)); a missing or invalid setting fails with `TOE-801` (`the bedrock adapter <problem>`).
 - **Request.** `Converse` with `modelId` = `model`, one `user` message with `userPrompt`, the `system` block (left out when empty) and `inferenceConfig.maxTokens` = `request.maxOutputTokens`, plus `temperature` only when set. No streaming, no tools. The SDK client is built with the region, the optional endpoint override and `AwsRetryStrategy.doNotRetry()`, so only the retries above apply; each attempt's `apiCallTimeout` and `apiCallAttemptTimeout` are the time left until the deadline.
 - **Credentials.** The `credential` name is resolved for every call, and again whenever the SDK signs a request, so refreshed temporary keys are used; the secret is the JSON form of §23.7. A missing credential (`no credential <name> for the bedrock adapter: …`) or a secret that is not that JSON (`credential <name> is not AWS keys: …`, without the secret or the parser's message) fails `generate` with `AgentException` before anything is sent.
 - **Response.** Stop reason `end_turn` or `stop_sequence` is accepted; `max_tokens` (`the answer was cut off at max_tokens`) and any other reason (`unexpected stop reason "<reason>"`) fail with `AgentException`. `rawText` is the `text` content blocks joined in order (other blocks are skipped); `modelId` is the `model` setting. `Usage`: input tokens are `inputTokens` + `cacheReadInputTokens` + `cacheWriteInputTokens` (missing counts are zero), output tokens `outputTokens`, cost as for `anthropic`. A service error with HTTP 429 or 5xx (e.g. throttling) and an SDK client error (connection, attempt timeout) are retried; other service errors fail with `Amazon Bedrock answered HTTP <status> <error code>: <message>`.
@@ -1793,3 +1793,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.44 | 2026-12-27 | T8.3: `anthropic` adapter settings, request, credentials, response, usage and cost (§14.1); no sampling parameters unless `temperature` is set, for `anthropic` and `bedrock` (§14.1); `live` tests run only with `-Ptestotter.live=true` (§14.2); `TOE-801`, `TOE-802` (§17) |
 | 2.45 | 2026-12-27 | T8.4: `bedrock` adapter settings (prices required, no price table), request, SDK retries off, credentials, response, usage and cost (§14.1); `agent-bedrock` may use Jackson and leaves out `netty-nio-client` (§3.1) |
 | 2.46 | 2026-12-28 | T7.7: SonarQube Cloud analysis in CI, required quality gate, PMD rules kept, dependency verification not used (§20, §21) |
+| 2.47 | 2026-12-28 | `bedrock`: the `TOE-802` hint says where to find the prices (§14.1) |

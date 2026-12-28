@@ -46,7 +46,12 @@ record BedrockSettings(
       throw new TestotterException(
           "TOE-802",
           "the bedrock adapter has no price for model " + model,
-          "set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in testotter.yaml");
+          "set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in testotter.yaml to"
+              + " the on-demand USD prices per million input and output tokens of "
+              + model
+              + " in "
+              + region
+              + " (https://aws.amazon.com/bedrock/pricing/, or your negotiated AWS prices)");
     }
     if (input == null || output == null) {
       throw invalid("settings inputUsdPerMTok and outputUsdPerMTok must be set together", null);

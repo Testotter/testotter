@@ -191,4 +191,15 @@ An agent adapter setting in `agent.generate.settings` (or `agent.review.settings
 
 The agent adapter has no price for the model: its built-in price table does not list it (`anthropic`) or it has no price table (`bedrock`), and the price settings are not set, so the cost of a call and the budget could not be computed (LLD §14.1, §10.8).
 
-- Hint: set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in testotter.yaml.
+- Hint: set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in testotter.yaml. For `bedrock` the hint names the model and region, and the prices come from [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) (on-demand, per million tokens, for your region and inference profile) or from your negotiated AWS prices:
+
+```yaml
+agent:
+  generate:
+    adapter: bedrock
+    settings:
+      model: global.anthropic.claude-opus-5-6
+      region: eu-west-1
+      inputUsdPerMTok: "<USD per million input tokens>"
+      outputUsdPerMTok: "<USD per million output tokens>"
+```
