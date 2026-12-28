@@ -84,4 +84,18 @@ class BedrockSettingsTest {
             TestotterException.class, e -> assertThat(e.code()).isEqualTo("TOE-802"))
         .hasMessage("the bedrock adapter has no price for model m");
   }
+
+  @Test
+  void theToe802HintSaysWhereToFindThePrices() {
+    assertThatThrownBy(() -> BedrockSettings.parse(Map.of("model", "m", "region", "r")))
+        .isInstanceOfSatisfying(
+            TestotterException.class,
+            e ->
+                assertThat(e.hint())
+                    .isEqualTo(
+                        "set agent.generate.settings.inputUsdPerMTok and outputUsdPerMTok in"
+                            + " testotter.yaml to the on-demand USD prices per million input and"
+                            + " output tokens of m in r (https://aws.amazon.com/bedrock/pricing/,"
+                            + " or your negotiated AWS prices)"));
+  }
 }
