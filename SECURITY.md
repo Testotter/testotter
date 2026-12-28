@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Testotter has not been released yet. Until 1.0, only the latest minor release receives security fixes.
+Until 1.0, only the latest minor release receives security fixes.
 
 | Version              | Supported          |
 | -------------------- | ------------------ |
