@@ -19,6 +19,7 @@ import picocli.CommandLine.ScopeType;
       CoverageCommand.class,
       BaselineCommand.class,
       LockCommand.class,
+      GenerateCommand.class,
       ImpactCommand.class,
       ConfigCommand.class
     })

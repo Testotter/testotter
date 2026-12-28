@@ -159,3 +159,5 @@ Generation (`testotter generate`, `testotterGenerate`, from release 0.2) formats
 ```
 
 The `testotter` start scripts and the Gradle plugin's generation worker pass them already. If you embed the engine in an application, or test a language adapter or a guardrail rule whose tests merge classes, add them to the `java` command line or to the `jvmArgs` of the Gradle `Test` task. Without them, generation fails with [`TOE-907`](errors.md#toe-907), which names the missing flags ([LLD §10.6](LLD.md#106-merge-and-write)).
+
+An embedding application also supplies the generation pipeline itself. Load `testotter-generate`, the agent adapters and `testotter-credentials-aws` in a class loader of their own, so the deterministic operations never see them. Find the service with `ServiceLoader.load(GenerationService.class, loader)`, pass it with `EngineEnvironment.withGenerationService`, and add the loader as a built-in `ExtensionSource` so the agent adapters on it are discovered. Close the loader yourself after `generate`. Without a service, `generate` fails with [`TOE-905`](errors.md#toe-905) ([LLD §25.3](LLD.md#253-generation-isolation)).

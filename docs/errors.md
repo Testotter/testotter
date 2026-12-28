@@ -44,6 +44,8 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-902](#toe-902) | a file of the generation context cannot be read |
 | [TOE-903](#toe-903) | a prompt template cannot be rendered |
 | [TOE-904](#toe-904) | no agent adapter can run the generation |
+| [TOE-905](#toe-905) | generation is not available: no generation service or no generation class path |
+| [TOE-906](#toe-906) | two specs generate the same managed test class |
 | [TOE-907](#toe-907) | google-java-format cannot run in this JVM |
 | [TOE-908](#toe-908) | a file of the generation run cannot be written |
 | [TOE-920](#toe-920) | no system Java compiler |
@@ -237,6 +239,18 @@ The language adapter's prompt template cannot be rendered: it has no `<!-- testo
 Generation needs an agent adapter: `agent.generate.adapter` is not set, or names an adapter that is not on the generation class path (`testotterGenerator` in Gradle, `lib/generate/` and `--extensions-dir` in the CLI) or is disabled (LLD §10.5, §24).
 
 - Hint: set agent.generate.adapter (and its settings) in testotter.yaml to an adapter on the generation class path, such as anthropic, bedrock, claude-code or scripted.
+
+## TOE-905
+
+`generate` needs the generation pipeline, which is loaded only for generation, from its own class path (LLD §25.3). The CLI reads it from `lib/generate/` next to its own JARs (or the directory of the system property `testotter.generationClassPath`): the directory does not exist, or it holds no `GenerationService`. An application that embeds the engine passes the service with `EngineEnvironment.withGenerationService`; without one the engine reports this error.
+
+- Hint: use the testotter distribution, whose lib/generate/ holds testotter-generate and the agent adapters, or set -Dtestotter.generationClassPath to such a directory. An embedding application passes a GenerationService with EngineEnvironment.withGenerationService.
+
+## TOE-906
+
+Two specs plan the same managed test class, so their generated tests would overwrite each other: both have the same `subject` and no `testClass`, or the same `testClass`. `generate` checks every spec before it calls an agent (LLD §10.1, §25.2).
+
+- Hint: give one of the specs another testClass in its front matter.
 
 ## TOE-907
 

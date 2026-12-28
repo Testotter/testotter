@@ -11,9 +11,11 @@ import io.github.testotter.engine.audit.FileAuditSink;
 import io.github.testotter.engine.config.TestotterConfig;
 import io.github.testotter.engine.extension.ExtensionRegistry;
 import io.github.testotter.engine.extension.ExtensionSetup;
+import io.github.testotter.engine.policy.AgentGate;
 import io.github.testotter.engine.policy.PolicyChain;
 import io.github.testotter.spi.TestotterExtension;
 import io.github.testotter.spi.audit.AuditSink;
+import io.github.testotter.spi.generate.AgentCallGate;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.policy.PolicyEnforcer;
@@ -33,10 +35,13 @@ final class EngineServices {
 
   private final ExtensionRegistry registry;
   private final PolicyChain policies;
+  private final AgentGate gate;
 
-  private EngineServices(final ExtensionRegistry registry, final PolicyChain policies) {
+  private EngineServices(
+      final ExtensionRegistry registry, final PolicyChain policies, final AgentGate gate) {
     this.registry = registry;
     this.policies = policies;
+    this.gate = gate;
   }
 
   /** Discovers the extensions and builds the policy chain. */
@@ -49,16 +54,15 @@ final class EngineServices {
     final AuditLog audit =
         new AuditLog(
             registry.extensions(AuditSink.class), config.extensions().required(), env.warnings());
+    final AuditContext context =
+        new AuditContext(
+            env.clock(),
+            TestotterVersion.current(),
+            env.user(),
+            String.valueOf(env.projectDir().toAbsolutePath().normalize().getFileName()));
     final PolicyChain policies =
-        new PolicyChain(
-            registry.extensions(PolicyEnforcer.class),
-            audit,
-            new AuditContext(
-                env.clock(),
-                TestotterVersion.current(),
-                env.user(),
-                String.valueOf(env.projectDir().toAbsolutePath().normalize().getFileName())));
-    return new EngineServices(registry, policies);
+        new PolicyChain(registry.extensions(PolicyEnforcer.class), audit, context);
+    return new EngineServices(registry, policies, new AgentGate(policies, audit, context));
   }
 
   /** The report sinks and the audit sink the engine constructs (LLD §23.6, §28.2). */
@@ -87,7 +91,7 @@ final class EngineServices {
         List.of(dir.resolve(layout.unitTests()), dir.resolve(layout.integrationTests())),
         layout.handWrittenTests().stream().map(dir::resolve).toList(),
         env.compileClasspath(),
-        List.of());
+        env.testRuntimeClasspath());
   }
 
   /** The running language adapter with the configured ID. */
@@ -116,6 +120,22 @@ final class EngineServices {
     }
     sources.addAll(registry.extensions(SteeringSource.class));
     return sources;
+  }
+
+  /**
+   * The running extensions of an SPI.
+   *
+   * @param <T> the SPI type
+   * @param spi the extension SPI
+   * @return the extensions, by {@code order()}, then ID
+   */
+  <T extends TestotterExtension> List<T> extensions(final Class<T> spi) {
+    return registry.extensions(spi);
+  }
+
+  /** The policy and audit gate of agent calls (LLD §28.3). */
+  AgentCallGate gate() {
+    return gate;
   }
 
   /** The running report sinks. */

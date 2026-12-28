@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.59 |
+| Version | 2.60 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -1323,6 +1323,8 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-902` | a file of the generation context cannot be read (§10.2) |
 | `TOE-903` | a prompt template cannot be rendered (§10.3) |
 | `TOE-904` | no agent adapter can run the generation (§10.5) |
+| `TOE-905` | `generate` has no generation service: none in the environment, or the CLI's generation class path is missing or holds none (§25.3, §27.1) |
+| `TOE-906` | two specs generate the same managed test class (§25.2) |
 | `TOE-907` | google-java-format cannot run: the JVM lacks the `jdk.compiler` exports (§10.6) |
 | `TOE-908` | a file of the generation run cannot be written (§10.5, §10.6) |
 | `TOE-920` | the running Java has no system compiler (§9.5) |
@@ -1561,7 +1563,7 @@ public interface GenerationService {                   // implemented by testott
 }
 ```
 
-The engine only knows this interface; the implementation is loaded from the isolated generation class path (§25.3).
+The engine only knows this interface; the implementation is loaded from the isolated generation class path (§25.3). `testotter-generate` implements it as `io.github.testotter.generate.DefaultGenerationService` (a `META-INF/services` provider; every request runs a new `Generator`, §10.5–§10.7), so front ends find it with `ServiceLoader.load(GenerationService.class, generationLoader)`.
 
 ### 23.10 SPI value types
 
@@ -1711,13 +1713,17 @@ public final class TestotterEngine implements AutoCloseable {
 
 Results are immutable records with a `boolean failed()` and the same JSON documents that are written to `build/testotter/...`. Front ends decide how to fail (Gradle exception, CLI exit code).
 
-Types (T6.4, package `io.github.testotter.engine`; `generate` follows with T9.8):
+Types (T6.4, package `io.github.testotter.engine`; `generate` with T9.8):
 
 ```java
 public record EngineEnvironment(Path projectDir, Optional<ProjectLayout> layout, List<Path> compileClasspath,
-        Path outputDir, List<ExtensionSource> extensionSources, Clock clock, Consumer<String> warnings, String user) {
+        List<Path> testRuntimeClasspath, Path outputDir, List<ExtensionSource> extensionSources, Clock clock,
+        Consumer<String> warnings, String user, Optional<GenerationService> generationService) {
+    EngineEnvironment(Path projectDir, Optional<ProjectLayout> layout, List<Path> compileClasspath, Path outputDir,
+        List<ExtensionSource> extensionSources, Clock clock, Consumer<String> warnings, String user);   // no runtime class path, no service
     static EngineEnvironment of(Path projectDir, List<ExtensionSource> sources);   // layout from config, build/testotter, UTC clock, OS user
-    EngineEnvironment withLayout(ProjectLayout l); withClock(Clock c); withWarnings(Consumer<String> w); }
+    EngineEnvironment withLayout(ProjectLayout l); withClock(Clock c); withWarnings(Consumer<String> w);
+    EngineEnvironment withTestRuntimeClasspath(List<Path> c); withGenerationService(GenerationService s); }
 public record LintOptions(boolean fix) {}            public record LintResult(List<LintFinding> findings, List<String> fixedSpecs, String json) {}
 public record VerifyOptions() {}                     public record VerifyResult(VerifyReport report, List<String> invalidSpecs, String json) {}
 public record CoverageOptions(List<Path> resultDirectories) {}
@@ -1727,12 +1733,16 @@ public record LockOptions(String spec, Optional<ClauseId> clause) {}
 public record LockResult(String spec, List<ClauseId> locked, List<LockRefusal> refused) {}
 public record LockRefusal(ClauseId clause, String reason) {}
 public record ImpactOptions() {}                     public record ImpactResult(List<ImpactEntry> clauses) {}
+public record GenerateOptions(List<String> specs, List<ClauseId> clauses, boolean force, boolean tdd,
+        boolean strict, boolean dryRun, boolean debugPrompts) {}       // specs project-relative with /
+public record GenerateResult(List<ClauseResult> clauses, Usage usage, boolean strict, String json) {   // json: report.json
+    long count(ClauseStatus status); }
 public record ImpactEntry(String spec, ClauseId clause, List<ImpactCause> causes) {}
 public enum ImpactCause { STEERING, SUBJECT, SUPPORT, TEMPLATE, PENDING }
 public final class TestotterVersion { static String current(); static String spi(); }   // spi(): major.minor of the build version
 ```
 
-`failed()`: lint — a finding with severity error; verify — a failing verdict or a spec that cannot be parsed (`invalidSpecs`, reported by lint; §17); coverage — a breached threshold (the engine returns breaches instead of throwing `TOE-502`); lock — a refused clause; baseline and impact — never. The JSON of baseline, lock, impact and config results is defined with the CLI (T6.5).
+`failed()`: lint — a finding with severity error; verify — a failing verdict or a spec that cannot be parsed (`invalidSpecs`, reported by lint; §17); coverage — a breached threshold (the engine returns breaches instead of throwing `TOE-502`); lock — a refused clause; generate — with `strict`, a clause that is `AMBIGUOUS`, `FAILED` or `BLOCKED_BY_POLICY`, or `SKIPPED` with a detail that starts with `budget` (§10.5); baseline and impact — never. The JSON of baseline, lock, impact and config results is defined with the CLI (T6.5).
 
 ### 25.2 Engine responsibilities
 - Load and validate configuration (§26); discover and initialise extensions (§24).
@@ -1741,8 +1751,8 @@ public final class TestotterVersion { static String current(); static String spi
 - Wrap every agent call with policy and audit (§28).
 
 Behaviour (T6.4):
-- **Creation.** `create` loads the registry (§24.1) with `spiVersion = TestotterVersion.spi()`, mandatory IDs `{default}` (the language adapter's guardrail rules are not registry extensions, §10.4) and the built-ins it constructs: `report-json`, `report-cobertura` (if `coverage.cobertura`), `report-html` (if `coverage.html`), all with `outputDir`, and `audit-file`. The `env` credential provider comes from the built-in source (§23.7). The language adapter is the running `LanguageAdapter` whose ID is `language`; none is `TOE-701`. The layout is `env.layout()`, or else `layout` of the configuration resolved against the project, with `compileClasspath` from the environment.
-- **Policy.** Every operation first calls `PolicyChain.checkConfig(<operation>, effective().view())` with the operation `lint`, `verify`, `coverage`, `baseline`, `lock`, `impact` or `config` (§28.3); the audit context uses the environment's clock and user, `TestotterVersion.current()`, and the project directory name as project ID.
+- **Creation.** `create` loads the registry (§24.1) with `spiVersion = TestotterVersion.spi()`, mandatory IDs `{default}` (the language adapter's guardrail rules are not registry extensions, §10.4) and the built-ins it constructs: `report-json`, `report-cobertura` (if `coverage.cobertura`), `report-html` (if `coverage.html`), all with `outputDir`, and `audit-file`. The `env` credential provider comes from the built-in source (§23.7). The language adapter is the running `LanguageAdapter` whose ID is `language`; none is `TOE-701`. The layout is `env.layout()`, or else `layout` of the configuration resolved against the project, with `compileClasspath` and `testRuntimeClasspath` from the environment and the default `outputDir` (`build/testotter/generate/classes`).
+- **Policy.** Every operation first calls `PolicyChain.checkConfig(<operation>, effective().view())` with the operation `lint`, `verify`, `coverage`, `baseline`, `lock`, `impact`, `generate` or `config` (§28.3); the audit context uses the environment's clock and user, `TestotterVersion.current()`, and the project directory name as project ID.
 - **Project snapshot.** Each operation reads the project when it runs, as a `ProjectSnapshot` (`io.github.testotter.core.project`, shared with generation, §10.5): specs under `<root>/**/*.md` for every `specs` root, steering (a `JarSteeringSource` over `steering.packs`, a `REPO` `DirectorySteeringSource` per `steering.dirs` entry in list order, then the `SteeringSource` extensions), discovery and hashes from the language adapter, lock files, and the current `clauseHash` and `inputsHash` components of every clause (§8; manual entries use the empty template ID, `pendingFlag` honours `verify.pending.enabled`). Read errors of the spec tree are `TOE-703`.
 - **Reports.** `lint`, `verify` and `coverage` publish `LINT`, `VERIFY` and `COVERAGE` through `ReportPublisher(reportSinks, extensions.required(), warnings)` (§23.6).
 - **lint.** With `fix`, the auto-fixes are written (`LintFixer.fix`), then the specs are parsed and linted again; the result holds the findings after fixing and the fixed spec paths. A spec that cannot be written is `TOE-703`.
@@ -1750,10 +1760,11 @@ Behaviour (T6.4):
 - **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` stays empty, so no clause reaches L3 yet: G006 and G009 exist (T9.4), but G009 needs the `assertedThenSteps` of each test, which the engine does not read yet (a follow-up task).
 - **baseline.** `BaselineService(clock).create(discovered tests)` is written to `verify.orphans.baseline`; `added` and `removed` compare with the previous file.
 - **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and, for a `RENAME_PENDING` clause, the test of the old ID's lock entry must still exist (`the test of the renamed clause <old> is gone`). Renamed clauses are migrated (§12.5): after the refusal check the adapter rewrites their tests, the project is read again, and the old entry moves to the new ID. Locking is all or nothing: if any target is refused, nothing is written. Otherwise each other target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
+- **generate** (T9.8). After the policy check, no `env.generationService()` is `TOE-905`. Before any agent call, the project is read and every spec that parses is planned with `LanguageAdapter.planFile`; two specs with the same class are `TOE-906` (`specs <a> and <b> both generate the test class <class>`, in spec order). The service then runs `GenerateRequest(options…)` with `GenerationEnvironment(layout, effective().view(), language adapter, the running AgentAdapterFactory, ContextPolicy and GuardrailRule extensions, CredentialChain over the CredentialProvider extensions, the steering sources, gate, clock, outputDir, TestotterVersion.current(), warnings)`. The gate is `AgentGate` (§28.3), with the audit context of the policy chain. `report.json` of the result is published as `GENERATE` (`build/testotter/generate/report.json` through `report-json`). Errors of the service, such as `TOE-401` for a denied call, pass through; nothing is published then.
 - **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
 
 ### 25.3 Generation isolation
-- `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI).
+- `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI). The generation loader is also a built-in extension source, so the agent adapters and credential providers on it are discovered (§24.1). The front end that creates the loader closes it after the operation; `TestotterEngine.close()` holds no resources.
 - Deterministic operations never touch that class loader. An ArchUnit rule forbids `testotter-engine` from referencing `io.github.testotter.generate..` classes.
 
 ---
@@ -1842,7 +1853,7 @@ public record TestotterConfig(List<String> specs, String language, Layout layout
 | `testotter coverage --results <dir>…` | coverage | 0 ok · 1 below threshold · 2 configuration error |
 | `testotter baseline` | baseline | 0 · 2 |
 | `testotter lock --spec <path> [--clause <id>]` | lock | 0 · 1 · 2 |
-| `testotter generate [--spec] [--clause] [--force] [--tdd] [--strict] [--dry-run]` | generate | 0 ok · 1 strict failures · 2 configuration error · 3 blocked by policy |
+| `testotter generate [--spec <path>]… [--clause <id>]… [--force] [--tdd] [--strict] [--dry-run] [--debug-prompts] [--runtime-classpath <path>]` | generate | 0 ok · 1 strict failures · 2 configuration error · 3 blocked by policy |
 | `testotter impact` | impact | 0 · 2 |
 | `testotter config` | effectiveConfig | 0 · 2 |
 
@@ -1852,7 +1863,7 @@ Common options: `--project-dir`, `--config`, `--extensions-dir`, `--classpath` (
 
 - The common options belong to every command and follow its name (`testotter verify --project-dir app`). `--format` accepts `text` and `json` in any case. `--help` and `--version` work on `testotter` and on every command.
 - Paths: every relative path option (`--project-dir`, `--config`, `--extensions-dir`, `--classpath` entries, `--results`, `lock --spec`) is relative to the working directory, and the platform separator (`\` on Windows) is accepted. `--project-dir` defaults to the working directory and must be a directory. `--config` (default `testotter.yaml` in the project, optional) and `--spec` must lie inside the project; the CLI passes them to the engine project-relative with `/`. Every `--extensions-dir` and `--results` must be a directory; each `--extensions-dir` is an external extension source over its `*.jar` files, in file-name order. `--classpath` is split at the platform path separator (`:`, `;` on Windows); empty entries are skipped and entries that do not exist are kept, like `java -cp`. A violated rule is a usage error (exit `2`, message and usage).
-- The CLI's own class path (`lib/`) is the built-in extension source. The engine runs with the system clock, the `user.name` property as the audit user and `build/testotter` in the project as output directory; engine warnings go to standard error as `warning: <message>`.
+- The CLI's own class path (`lib/`) is the built-in extension source. Only `generate` opens the generation class path (T9.8, §25.3): a `URLClassLoader` over the `*.jar` files of `lib/generate/` in file-name order, whose parent is the CLI's class loader. The directory is `generate` next to the JAR (or class directory) of the CLI classes, unless the system property `testotter.generationClassPath` names another. It is a second built-in extension source, before the `--extensions-dir` sources, and its first `GenerationService` (`ServiceLoader`) is the engine's generation service. A missing directory or no service is `TOE-905`. The loader is closed with the engine. `generate` takes `--spec` (inside the project, like `lock --spec`) and `--clause` (an invalid ID is a usage error) any number of times; `--runtime-classpath` is the runtime class path of the generated tests, split like `--classpath`, which is its default. The engine runs with the system clock, the `user.name` property as the audit user and `build/testotter` in the project as output directory; engine warnings go to standard error as `warning: <message>`.
 - Exit codes, for every command, in addition to the table above:
 
 | Code | Meaning |
@@ -1877,10 +1888,11 @@ Text output (default) ends every line with `\n`:
 | `coverage` | `Testotter coverage: <n> clause(s), L0 <n>, L1 <n>, L2 <n>, L3 <n>`, `  passing <r>, strong <r>` and `  below threshold <key>: <ratio> < <minimum>` per breach; ratios with two decimals |
 | `baseline` | `Testotter baseline: <file> has <n> test(s), <a> added, <r> removed` |
 | `lock` | `locked <clause>` and `refused <clause>: <reason>` per clause, then `Testotter lock: <spec>, <n> locked, <m> refused` |
+| `generate` | `<STATUS> <spec> <clause>` per clause, with `: <detail>` if it has one (status as in `ClauseStatus`, in the order of `report.json`), then `Testotter generate: <a> accepted, <m> ambiguous, <f> failed, <s> skipped, <b> blocked; <tokens> tokens, $<cost>` (input plus output tokens, the cost as a plain decimal) |
 | `impact` | `<spec> <clause>: <cause>, …` per clause (causes in lower case), then `Testotter impact: <n> clause(s)` |
 | `config` | `EffectiveConfig.render()` (§26.3) |
 
-With `--format json`, `lint`, `verify` and `coverage` print the result's JSON, which is the document the engine writes (`lint.json`, `verify.json`, `coverage.json`). The other commands print a document of their own, pretty-printed like the reports (two-space indent, `\n`, trailing line break), with `"format": 1` first:
+With `--format json`, `lint`, `verify`, `coverage` and `generate` print the result's JSON, which is the document the engine writes (`lint.json`, `verify.json`, `coverage.json`, `generate/report.json`, §10.7). The other commands print a document of their own, pretty-printed like the reports (two-space indent, `\n`, trailing line break), with `"format": 1` first:
 
 | Command | JSON |
 |---------|------|
@@ -1897,6 +1909,8 @@ testotter-<version>/
 ├── lib/              # engine + deterministic dependencies
 └── lib/generate/     # testotter-generate + reference agent adapters + testotter-credentials-aws (loaded only by `testotter generate`)
 ```
+
+`lib/generate/` holds the runtime class path of `testotter-generate`, `testotter-agent-scripted`, `-anthropic`, `-bedrock`, `-claude-code` and `testotter-credentials-aws` without the JARs that are already in `lib/`. The start scripts put only `lib/` on the class path.
 
 Integrations with other build systems call the CLI (or embed `testotter-engine`) and pass layout and class paths explicitly.
 
@@ -1952,7 +1966,12 @@ public final class PolicyChain {
     void checkConfig(String operation, EffectiveConfigView config);
     void checkAgentCall(AgentCallView call, List<String> clauseIds, int redactions);
 }
+public final class AgentGate implements AgentCallGate {                // T9.8
+    AgentGate(PolicyChain policies, AuditLog audit, AuditContext context);
+}
 ```
+
+- **`AgentGate`** is the engine's `AgentCallGate` (§23.10): `check` is `PolicyChain.checkAgentCall`; `record` writes an `AuditRecord` with the context's clock, version, user and project, the call's operation, adapter and context files, the given clauses, redactions, model and usage, `outcome.auditName()` and no denial reason.
 
 - **`AuditLog`** passes each record to every sink in list order. A sink that throws a `RuntimeException` is reported to `warnings` as `audit sink <id> failed: <message>` and the next sink runs. If its ID is in `required` (`TestotterConfig.Extensions.required()`, the IDs with `settings.required: true`), `TOE-402` is thrown instead and the later sinks do not run.
 - **`PolicyChain`** asks the enforcers in list order and stops at the first `Deny`. It records a `denied` record with the reason, then throws `TOE-401`: `policy <id> denied the configuration for <operation>: <reason>` or `policy <id> denied the <operation> call to <adapter> model <model>: <reason>`. If recording the denial fails with `TOE-402`, that exception is added as suppressed to the `TOE-401`. A `checkConfig` denial is recorded with the engine operation (such as `verify`), `agent.generate.adapter` and `agent.generate.settings.model` (empty when not set), no clauses, no context files, no redactions and zero usage. A `checkAgentCall` denial uses the call's operation, adapter, model and context files, and the given clauses and redactions. Allowed checks are not recorded; the record after an allowed call is written by the caller, through `AgentCallGate.record` (§23.10, §10.5).
@@ -2046,3 +2065,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.57 | 2026-12-28 | T10.3: `claude-code` adapter settings, working copy, pinned arguments, environment and credentials, timeout and stop, result, usage and output file (§14.1, §18); `claude-code` does not retry (§14.1); `agent-claude-code` may use Jackson (§3.1) |
 | 2.58 | 2026-12-28 | T9.6: orchestrator and validation loop: settings, units, agent creation and requests, empty CLI work directory, policy and audit through `AgentCallGate`, prompt steering per spec and guardrail steering per clause, validation, TDD expectation, outcomes, budget (§10.5, §10.3, §14.1, §18, §28.3); `LanguageAdapter.run` takes the per-test timeout `generate.maxTimeoutSeconds` (§9.1, §9.5); `ProjectLayout.managedRoot` (§9.1); `GenerationEnvironment` with `gate`, `outputDir`, `testotterVersion` and `warnings` instead of `policies` and `auditSinks`, `AgentCallGate`, `AgentCallOutcome` (§23.10); `ProjectSnapshot` in `core.project` (§3.2, §25.2); `SteeringResolver.resolve(steering, spec)` (§7.2); `TOE-904`, `TOE-908` (§17) |
 | 2.59 | 2026-12-28 | T9.7: merge, write, lock update, report: `LanguageAdapter.merge`, `MergeRequest`, `MergeResult` (§9.1, §10.6); the Java merge splices text and formats with google-java-format in process, which needs `jdk.compiler` exports in every JVM that merges (start scripts, test JVMs, `processIsolation` for `testotterGenerate`, embedders; §10.6, §16.5, §3.1, §21); deterministic edits before the agent (removals, pending resolution), validation of the merged class, writing per unit, lock entries with provenance, lock deletion (§10.5, §10.6, §11.1); shared `RenameMigration` (§12.5); `report.json` in `GenerateResult.report`, `report.md`, `debugPrompts` (§10.7, §23.10); `Generator`; `TOE-907` (§17) |
+| 2.60 | 2026-12-28 | T9.8: `GenerationService` and engine integration: `DefaultGenerationService` (§23.9); `TestotterEngine.generate`, `GenerateOptions`, `GenerateResult` with `failed()` for `--strict`, `EngineEnvironment.testRuntimeClasspath` and `generationService` (§25.1, §25.2); the generation loader as a built-in extension source, closed by the front end (§25.3); `AgentGate` (§28.3); `testotter generate` with repeatable `--spec` and `--clause`, `--debug-prompts`, `--runtime-classpath`, `lib/generate/` and `testotter.generationClassPath`, text and JSON output (§27); `TOE-905`, `TOE-906` (§17) |
