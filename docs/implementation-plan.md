@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.15 |
+| Version | 2.16 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -73,8 +73,8 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 (Plugin Portal approval pending) |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 5/9 done |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | 2/8 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 55/65 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.9 | 3 weeks | **0.3** | 2/9 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 55/66 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -549,6 +549,18 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Depends on:** T10.3, T10.5, T10.6, T10.7
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
+#### T10.9 Quality gate green and README badges
+- **Status:** in review — PR #24
+24
+- **Depends on:** T7.7 · **LLD refs:** §20
+- **Deliverables:**
+  - README badges: CI, SonarQube Cloud quality gate, coverage, reliability, security and maintainability ratings, Maven Central version, license, Java 21.
+  - The quality gate of `main` passes. Code issues are fixed. Issues that need a decision are resolved in SonarQube Cloud with the reason from the docs:
+    - S8569, no dependency lock file: accept it. Dependency verification is not used (LLD §20/§21), the same decision as S6474.
+    - The two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE`: accept them, or parse the markers in code. Both patterns are proven equal to the ones they replaced (#23); the remaining cost is quadratic only for a spec line with thousands of unclosed markers.
+- **Acceptance:** the quality gate badge of `main` shows "Passed"; the SonarQube Cloud issue list (Security and Reliability, Medium and higher, Open or Confirmed) is empty; every badge renders and links to its source.
+- **Prerequisites (repository owner):** resolving issues in SonarQube Cloud needs the owner's login.
+
 ---
 
 ## 5. Phase 2 and 3 Epics (outline)
@@ -723,3 +735,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.13 | 2026-12-28 | §8.1: artifacts per release (0.1: seven modules and the plugin; no Maven Central plugin marker) |
 | 2.14 | 2026-12-28 | Release 0.1 done, Plugin Portal approval pending (T7.6); 48/65 tasks; M9/M10 parallel streams and error-code ranges (§3) |
 | 2.15 | 2026-12-28 | M9/M10 wave 1 done (T9.1–T9.5, T10.3, T10.4); 55/65 tasks; progress and pending items (§3) |
+| 2.16 | 2026-12-28 | T10.9: green quality gate and README badges; 66 tasks |
