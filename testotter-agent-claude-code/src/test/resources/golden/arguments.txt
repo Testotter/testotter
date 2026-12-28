@@ -1,0 +1,22 @@
+-p
+Follow the instructions on standard input.
+--output-format
+json
+--permission-mode
+dontAsk
+--tools
+Read,Write,Edit,Glob,Grep
+--allowedTools
+Read,Write,Edit,Glob,Grep
+--strict-mcp-config
+--mcp-config
+<meta>/mcp.json
+--no-session-persistence
+--disable-slash-commands
+--bare
+--append-system-prompt-file
+<meta>/system-prompt.md
+--max-turns
+20
+--model
+claude-opus-5-6

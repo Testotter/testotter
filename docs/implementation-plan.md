@@ -501,7 +501,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** scripted scenario generating an Awaitility-based test using a probe; G005 enforced.
 
 #### T10.3 Claude Code CLI adapter
-- **Status:** todo
+- **Status:** in review — PR #17
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-claude-code` · **LLD refs:** §14.1, §18
 - **Deliverables:** process runner with temp working copy containing only allowlisted files; reads only `expectedOutputFile`; timeout and kill; pinned CLI flags verified against a fake `claude` script on PATH.
 - **Acceptance:** passes the contract with the fake script; documented `@Tag("live")` test.
