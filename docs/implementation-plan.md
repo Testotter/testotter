@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.14 |
+| Version | 2.15 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -72,9 +72,9 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 (Plugin Portal approval pending) |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
-| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 48/65 done |
+| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 5/9 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | 2/8 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 55/65 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -89,11 +89,25 @@ M0 ───────────┴→ M8 ───────────�
 
 | Wave | Stream A (`testotter-generate`) | Stream B (guardrails) | Stream C (Java compile/run, integration) | Stream D (Claude Code CLI) | Stream E (steering packs) |
 |---|---|---|---|---|---|
-| 1 (ready now) | T9.1 → T9.2 → T9.3 | T9.4 | T9.5 | T10.3 | T10.4 |
+| 1 (done 2026-12-28) | T9.1 → T9.2 → T9.3 | T9.4 | T9.5 | T10.3 | T10.4 |
 | 2 | T9.6 → T9.7 → T9.8 (after T9.3, T9.4, T9.5) | T10.6 (after T9.4) | T10.1 (after T9.2), then T10.2 (after T9.6) | — | — |
 | 3 | T9.9 release 0.2 (owner's go-ahead) | T10.5 (after T10.2, T10.4) | T10.7 (after T10.5, T10.6) | — | T10.8 release 0.3 |
 
 New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, B `TOE-930`–`939`, C `TOE-920`–`929`, D `TOE-803`–`809`, E `TOE-203`–`209`.
+
+**Progress 2026-12-28.** Wave 1 is merged: #13 (SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath`/`managedRoot`, `ClauseView.allowedTypes`, `ProjectLayout.outputDir`), T9.1 #15, T9.2 #18, T9.3 #20, T9.4 #19, T9.5 #16, T10.3 #17, T10.4 #14. Wave 2 is next: T9.6 → T9.7 → T9.8, T10.6 and T10.1, with at most two agents at a time and one PR merged at a time (each changelog row of the LLD conflicts with the next).
+
+**Pending items** (owner = repository owner, else the task that takes it):
+- Owner: Plugin Portal approval of `io.github.testotter`, then the `v0.1.0` smoke re-run and the deletion of the verification repositories (T7.6).
+- Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
+- `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; decide in T9.8 whether to report it as a configuration error.
+- T9.6: per-test timeout from `generate.guardrails.maxTimeoutSeconds` (T9.5 runs with a fixed 30 s); leave integration tests out of `run` unless `runIntegration`; steering resolved per clause (the prompt uses the first clause's resolution); a planned `testClass` against an existing managed class with another name; the redacted, allowlisted `workDir` for CLI agents.
+- T9.8/T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations; `--debug-prompts`; detect two specs that resolve to the same test class.
+- T10.2: default class name of an integration spec without `testClass`; release `junit-integration@1` in the template manifest.
+- T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012.
+- T10.6: the sample extension extends `GuardrailRuleContract` with an `X-<ORG>-NNN` rule ID and overrides `samples()`.
+- T10.8: independent pack versions and their publication.
+- Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have.
 
 ---
 
@@ -437,30 +451,30 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 ### M9 — Generation Pipeline and Release 0.2
 
 #### T9.1 Planner
-- **Status:** in review — PR #15
+- **Status:** done — PR #15
 - **Depends on:** T4.1 · **Modules:** `testotter-generate` · **LLD refs:** §10.1
 - **Acceptance:** given verifier fixtures, selects exactly the documented states; `TEST_EDITED` skipped unless `--force`; deterministic order.
 
 #### T9.2 Context builder and context policies
-- **Status:** in review — PR #18
+- **Status:** done — PR #18
 - **Depends on:** T9.1, T2.2, T3.4, T6.2 · **LLD refs:** §10.2, §23.3, §18
 - **Deliverables:** `ContextBuilder` running the `ContextPolicy` chain; built-in `default` policy (secret patterns, `generate.redact`, `generate.contextAllowlist`); `ContextPolicyContract` completed.
 - **Acceptance:** redaction tests for each built-in pattern; files outside the allowlist never appear in the context; a `BLOCK` from a test policy stops the unit with `blocked_by_policy`; method bodies absent unless `contextBodies: true`; built-in policy passes the contract.
 
 #### T9.3 Prompt templates and response parsing
-- **Status:** in review — PR #20
+- **Status:** done — PR #20
 - **Depends on:** T9.2 · **Modules:** `testotter-generate`, `testotter-lang-java` (template resource) · **LLD refs:** §9.1, §10.3, O5
 - **Deliverables:** `prompts/junit-unit@1.md` in `testotter-lang-java` resources; template checksum manifest test (text of a released ID is immutable); `PromptRenderer` reading templates through `LanguageAdapter.promptTemplate`; `ResponseParser` with JSON schema validation.
 - **Acceptance:** golden rendered prompt for the refund fixture; editing the text of a template without bumping its `@n` fails the build; bumping the ID makes locked generated clauses `INPUTS_CHANGED` and leaves manual entries `IN_SYNC`; malformed responses produce feedback text usable for a retry.
 
 #### T9.4 Guardrail rules G001–G012
-- **Status:** in review — PR #19
+- **Status:** done — PR #19
 - **Depends on:** T3.4, T2.1, T0.5 · **Modules:** `testotter-lang-java`, `testotter-tck` · **LLD refs:** §10.4, §23.4
 - **Deliverables:** G001–G012 as built-in `GuardrailRule`s; `GuardrailRuleContract` completed; rule runner merging built-in and extension rules.
 - **Acceptance:** one violating and one clean fixture per rule; steering lint checks from the `assertj` example enforced; an extension rule (`X-TEST-001`) participates; all built-ins pass the contract.
 
 #### T9.5 Compile and run in-process
-- **Status:** in review — PR #16
+- **Status:** done — PR #16
 - **Depends on:** T3.1 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.5
 - **Acceptance:** compile errors mapped to file/line; passing and failing tests reported correctly; class loader closed after run (no file locks on Windows).
 
@@ -501,13 +515,13 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** scripted scenario generating an Awaitility-based test using a probe; G005 enforced.
 
 #### T10.3 Claude Code CLI adapter
-- **Status:** in review — PR #17
+- **Status:** done — PR #17
 - **Depends on:** T8.1 · **Modules:** `testotter-agent-claude-code` · **LLD refs:** §14.1, §18
 - **Deliverables:** process runner with temp working copy containing only allowlisted files; reads only `expectedOutputFile`; timeout and kill; pinned CLI flags verified against a fake `claude` script on PATH.
 - **Acceptance:** passes the contract with the fake script; documented `@Tag("live")` test.
 
 #### T10.4 Steering packs
-- **Status:** in review — PR #14
+- **Status:** done — PR #14
 - **Depends on:** T2.2 · **Modules:** `testotter-steering/*`
 - **Deliverables:** `junit-core` (naming `@DisplayName` with clause ID and title, AAA layout, one behaviour per test, no logic in tests), `assertj`, `awaitility` (eventual outcomes, bounded waits, poll intervals), `aws-integration` (driver/probe usage, idempotent setup, no shared mutable state).
 - **Acceptance:** each pack has lint counterparts where applicable and a test that loads it through the resolver.
@@ -708,3 +722,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.12 | 2026-12-28 | macOS/Windows builds once per milestone during Phase 1; E2.10 runs them on every PR afterwards |
 | 2.13 | 2026-12-28 | §8.1: artifacts per release (0.1: seven modules and the plugin; no Maven Central plugin marker) |
 | 2.14 | 2026-12-28 | Release 0.1 done, Plugin Portal approval pending (T7.6); 48/65 tasks; M9/M10 parallel streams and error-code ranges (§3) |
+| 2.15 | 2026-12-28 | M9/M10 wave 1 done (T9.1–T9.5, T10.3, T10.4); 55/65 tasks; progress and pending items (§3) |
