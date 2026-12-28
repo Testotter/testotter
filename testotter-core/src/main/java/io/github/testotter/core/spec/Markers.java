@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 final class Markers {
 
   private static final Pattern MARKER = SpecSyntax.MARKER;
-  private static final Pattern ATTRIBUTE = Pattern.compile("([A-Za-z]+)=(\"[^\"]*\"|[^\\s\"]*)");
+  private static final Pattern ATTRIBUTE =
+      Pattern.compile("(?<![A-Za-z])([A-Za-z]++)=(\"[^\"]*+\"|[^\\s\"]*+)");
   private static final String RENAMED_FROM = "renamed-from";
   private static final String PENDING = "pending";
 

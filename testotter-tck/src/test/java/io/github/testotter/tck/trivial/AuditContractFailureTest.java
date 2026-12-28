@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** {@link AuditSinkContract} fails broken extensions. */
 // These tests call the contract checks directly to prove that each one fails on a broken extension.
@@ -46,7 +47,7 @@ class AuditContractFailureTest {
   }
 
   @Test
-  void aSinkWritingContextBodiesFails() {
+  void aSinkWritingContextBodiesFails(@TempDir final Path dir) {
     final AuditSinkContract contract =
         audit(
             new TrivialAuditSinkTest.MemoryAuditSink() {
@@ -62,7 +63,8 @@ class AuditContractFailureTest {
               }
             });
 
-    assertThatThrownBy(contract::contextFileBodiesAreNotWritten).isInstanceOf(AssertionError.class);
+    assertThatThrownBy(() -> contract.contextFileBodiesAreNotWritten(dir))
+        .isInstanceOf(AssertionError.class);
   }
 
   private static AuditSinkContract audit(final TrivialAuditSinkTest.MemoryAuditSink sink) {

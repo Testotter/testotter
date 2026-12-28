@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Contract for an {@link AuditSink} (LLD §29): records are written in the order they are given, and
@@ -68,13 +69,13 @@ public abstract class AuditSinkContract extends ExtensionContract<AuditSink> {
 
   /** The content of the context files is not written. */
   @Test
-  public void contextFileBodiesAreNotWritten() throws IOException {
-    assertThat(writtenWithContextFile()).as("audit output").doesNotContain("secretBodyMarker");
+  public void contextFileBodiesAreNotWritten(@TempDir final Path dir) throws IOException {
+    assertThat(writtenWithContextFile(dir)).as("audit output").doesNotContain("secretBodyMarker");
   }
 
   /** Records a call whose context file exists, and returns what the sink wrote. */
-  private String writtenWithContextFile() throws IOException {
-    final Path file = Files.createTempFile("testotter-tck-", ".java");
+  private String writtenWithContextFile(final Path dir) throws IOException {
+    final Path file = dir.resolve("Body.java");
     try {
       Files.writeString(file, BODY, StandardCharsets.UTF_8);
       final AuditSink sink = initialised();

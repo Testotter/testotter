@@ -35,7 +35,7 @@ final class ConfigSchema {
           "coverage",
           "extensions");
 
-  private static final Pattern EXTENSION_ID = Pattern.compile("[a-z][a-z0-9]*(-[a-z0-9]+)*");
+  private static final Pattern EXTENSION_ID = Pattern.compile("[a-z][a-z0-9]*+(?:-[a-z0-9]++)*+");
 
   private static final Map<String, ConfigKey> KEYS = keys();
 

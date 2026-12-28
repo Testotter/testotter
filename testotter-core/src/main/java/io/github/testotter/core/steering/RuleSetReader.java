@@ -22,7 +22,7 @@ import org.snakeyaml.engine.v2.nodes.Tag;
 final class RuleSetReader {
 
   /** Rule-set and rule IDs: lower-case words joined by {@code .} or {@code -}. */
-  static final Pattern ID = Pattern.compile("[a-z0-9]+(?:[.-][a-z0-9]+)*");
+  static final Pattern ID = Pattern.compile("[a-z0-9]++(?:[.-][a-z0-9]++)*+");
 
   /** Prefix of the synthetic rule sets made from clause {@code > impl:} notes (LLD §7.2). */
   static final String CLAUSE_PREFIX = "clause.";
