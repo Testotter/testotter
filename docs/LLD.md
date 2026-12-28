@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.58 |
+| Version | 2.59 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -80,7 +80,7 @@ testotter-junit         → junit-jupiter-api 5.10.x, the oldest supported API (
 testotter-model                     (no deps)
 testotter-spi           → testotter-model
 testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
-testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher 1.10.x (compileOnly, the oldest supported API; §9.5), pitest (Phase 2)
+testotter-lang-java     → testotter-spi, javaparser, google-java-format (formats managed classes in process, §10.6), junit-platform-launcher 1.10.x (compileOnly, the oldest supported API; §9.5), pitest (Phase 2)
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
 testotter-generate      → testotter-core, testotter-spi, jackson (agent answers, §10.3)
 testotter-agent-*       → testotter-spi + own SDK (agent-scripted, agent-anthropic, agent-bedrock and agent-claude-code: + jackson, for their JSON; agent-bedrock: `bedrockruntime` without `netty-nio-client`, as it makes only synchronous calls)
@@ -418,6 +418,7 @@ public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     List<GuardrailRule> guardrailRules();                    // built-in rules of this language (§10.4)
     CompileResult compile(List<GeneratedFile> files, ProjectLayout layout);
     TestRunResult run(List<String> testIds, ProjectLayout layout, Duration timeout);   // timeout per test (§9.5)
+    MergeResult merge(MergeRequest request);                 // generation only: merge + format (§10.6)
 }
 
 public record PromptTemplate(String id,                // "junit-unit@1"
@@ -686,30 +687,34 @@ public final class Orchestrator {
     public ProjectSnapshot snapshot(GenerationSettings settings);                  // core.project, §25.2
     public Plan plan(GenerateRequest request, GenerationSettings settings, ProjectSnapshot snapshot);
     public OrchestrationResult run(GenerateRequest request, GenerationSettings settings,
-                                   ProjectSnapshot snapshot, Plan plan); }
+                                   ProjectSnapshot snapshot, Plan plan,
+                                   Consumer<UnitOutcome> done); }          // done: write the unit (§10.6)
 public record OrchestrationResult(List<UnitOutcome> units, List<ClauseResult> skipped, Usage usage) {
     List<ClauseResult> clauses(); }                                               // by spec path, clause ID
 public record UnitOutcome(GenerationUnit unit, List<ClauseResult> results, Optional<AcceptedUnit> accepted,
-        List<Question> questions, List<String> feedback, int attempts, Usage usage, Timings timings) {}
-public record AcceptedUnit(GeneratedFile file, AgentAnswer answer, String adapterId, String modelId,
+        List<Question> questions, List<String> feedback, int attempts, Usage usage, Timings timings,
+        Optional<MergedFile> write, List<ClauseId> resolved) {}   // write: the class to write (§10.6)
+public record AcceptedUnit(MergedFile file, AgentAnswer answer, String adapterId, String modelId,
         String templateId, List<TestOutcome> outcomes, boolean ran) {}
+public record MergedFile(Path file, Optional<String> source,       // empty: delete the file
+        boolean fixtureChanged, Map<ClauseId, String> tests) {}    // test ID per clause method
 public record Timings(Duration context, Duration agent, Duration compile, Duration run) {}   // §19
 ```
 
 - **Input.** The project is read as a `ProjectSnapshot` (§25.2) with `specs`, the environment's steering sources and `verify.pending.enabled`; the planner (§10.1) gets its verifier input without a baseline (orphans do not affect the plan). A key missing from the configuration view has its default (§26.1).
-- **Units** run in plan order and nothing is written: merging, writing and locking follow (§10.6). A unit without targets needs no agent. With `dryRun` every target is `SKIPPED` (`dry run`) and no agent is created. A unit whose existing managed class (§10.1) has another name than `planFile(spec).className()` is `SKIPPED` (`the managed class <A> does not match the planned test class <B>; rename the class or change testClass in the spec`).
+- **Units** run in plan order; each outcome goes to `done` before the next unit runs, which writes it (§10.6). A unit first gets its deterministic edits (§10.6) and needs no agent if no target is left. With `dryRun` every target is `SKIPPED` (`dry run`), no agent is created and nothing is edited; with `debugPrompts` as well, the first prompt of each unit is rendered for a `MODEL` agent and written (§10.7). A unit whose existing managed class (§10.1) has another name than `planFile(spec).className()` is `SKIPPED` (`the managed class <A> does not match the planned test class <B>; rename the class or change testClass in the spec`).
 - **Agent.** The adapter of `agent.generate.adapter` is created from `agents` with `agent.generate.settings` on the first call and closed after the run; no adapter configured, or one that is not among `agents`, is `TOE-904`. Each request has `metadata` `clauseIds` and `attempt` (§14), `timeout` 10 minutes and `maxOutputTokens` 32 000, lowered to the tokens the budget has left. A `MODEL` agent gets the project directory as `workDir`; a `CLI_AGENT` gets `build/testotter/generate/work`, empty, and writes `answer.json` in it (`expectedOutputFile`; the prompt names `answer.json`). The prompt holds every admitted, redacted text, so no project file is copied (no method bodies, D9); the directory is emptied before and deleted after each call. The answer is the text of `AgentResponse.outputFile` if set, else `rawText`.
 - **Policy and audit.** Before each call the gate checks `AgentCallView("generate", adapter, agent.generate.settings.model or "", agent.generate.settings, context files with /, prompt chars)` with the unit's clause IDs and the redactions of context and prompt; a denial stops the whole run with `TOE-401` (§28.1) and no call is made. After the call it records the outcome: `accepted`; `retry` when validation fails and another attempt follows; `ambiguous`; `failed` for the last failed attempt, `cannot_implement`, a rejected pending test, or an `AgentException` (with zero usage).
 - **Prompt.** The steering section is the spec's steering without clause notes (`SteeringResolver.resolve(steering, spec)`); each clause's `> impl:` notes are shown with the clause (§10.3). Guardrails get each clause's own steering, notes included (§7.2), which is also the clause's `steeringHash`.
-- **Validation** of an `ok` answer, at the planned path (`managedRoot(level)` resolved with `planFile(spec).path()`): guardrails (§10.4) with `ClauseView.allowedTypes` = the spec's `subject` and the type of every subject and support file (its path below a main or support root, without extension, `/` as `.`); then compile; then run the target tests (`<testClass>#<method>` of the answer) with the timeout `generate.maxTimeoutSeconds`. Integration clauses are compiled but not run unless `generate.runIntegration` (accepted with the detail `compiled, not run (generate.runIntegration is false)`). A target test must pass; in TDD mode a `PENDING` target must fail. Feedback entries: the parser's problems; `<rule> (line <n>): <message>` per violation; `compile error <file>:<line>: <message>`; `<test ID> <status>: <failure>` with the stack trace indented. A pending target whose test passes fails the unit at once, without retry: that clause `the pending clause already passes; remove its pending marker`, the others `not written: <ID> failed`.
+- **Validation** of an `ok` answer: guardrails (§10.4) on the agent's class at the planned path (`managedRoot(level)` resolved with `planFile(spec).path()`), with `ClauseView.allowedTypes` = the spec's `subject` and the type of every subject and support file (its path below a main or support root, without extension, `/` as `.`); then the merge into the managed class (§10.6), whose problems are feedback; then compile the merged class at the managed file (the existing one, else the planned path); then run the target tests (the merged class's tests of the targets) with the timeout `generate.maxTimeoutSeconds`, or every clause test of the class when the agent changed fixture code, except the tests of pending clauses while pending is enabled. Integration clauses are compiled but not run unless `generate.runIntegration` (accepted with the detail `compiled, not run (generate.runIntegration is false)`). A target test must pass; in TDD mode a `PENDING` target must fail. Feedback entries: the parser's problems; `<rule> (line <n>): <message>` per violation; `compile error <file>:<line>: <message>`; `<test ID> <status>: <failure>` with the stack trace indented. A pending target whose test passes fails the unit at once, without retry: that clause `the pending clause already passes; remove its pending marker`, the others `not written: <ID> failed`.
 - **Outcomes.** `ambiguous`: every target `AMBIGUOUS`, its detail the clause's questions or `the agent asked about other clauses of the unit`. `cannot_implement`: `FAILED`, `the agent cannot implement it: <notes>`. An `AgentException`: `FAILED`, `agent call failed: <message>`, no further attempt. Attempts exhausted: `FAILED`, `failed after <n> attempt(s): <first line of the first problem>`, and `UnitOutcome.feedback` keeps the last problems.
 - **Budget** (§10.8): before each call the input tokens are estimated as ⌈(system + user prompt chars) / 3.5⌉. The run stops when the spent cost reaches `maxCostUsd` or the spent tokens plus the estimate exceed `maxTokens`: a unit stopped before its first call is `SKIPPED`, one stopped before a retry `FAILED` (`<reason>; <last problem>`), and every later unit `SKIPPED`. Reasons: `budget: agent.budget.maxCostUsd <n> reached`, `budget: agent.budget.maxTokens <n> would be exceeded`. `maxClauses` counts the targets given to units: a unit takes the targets that still fit, in clause order, and the others are `SKIPPED` (`budget: agent.budget.maxClauses <n> reached`).
 - **Errors.** Errors of the language adapter (`TOE-920` to `TOE-922`) and of a required audit sink stop the run. A work directory that cannot be prepared is `TOE-908`.
 
-TDD mode (`--tdd`): only pending clauses (§5.5) may be generated red; a non-pending clause must pass. The accepted method gets `@TestotterPending(ticket, until)` from the spec. A clause whose pending marker was removed is handled without an agent call first (§5.5, Resolution).
+TDD mode (`--tdd`): only pending clauses (§5.5) may be generated red; a non-pending clause must pass. The accepted method gets `@TestotterPending(ticket, until)` from the spec (`MergeRequest.pending`). A clause whose pending marker was removed is handled without an agent call first (§5.5, Resolution; §10.6).
 
 ### 10.6 Merge and write
-- Rename migration (§12.5) runs first, without an agent call.
+- Rename migration (§12.5) runs first, without an agent call; then the project is read and planned again. A migrated clause that is not a target of the new plan is `ACCEPTED` (`renamed from <old ID>`).
 - Parse the existing managed class and the generated class.
 - For each target clause: replace (or add) the method carrying `@TestotterClause(id)`; methods of non-target clauses keep their AST, and therefore their `testHash`, unchanged.
 - Non-clause members (fixture code) are taken from the generated class only if the agent changed them. Such a change updates `fixtureHash`, is listed in the report, and makes the validation loop run every clause of the class, not only the targets.
@@ -718,10 +723,48 @@ TDD mode (`--tdd`): only pending clauses (§5.5) may be generated red; a non-pen
 - `CLAUSE_REMOVED`: delete the method; delete the file if no methods remain.
 - Write lock entries (§11.1) for every accepted clause with fresh `testHash`, the class `fixtureHash` and provenance.
 
+Details (T9.7):
+
+```java
+// io.github.testotter.spi.lang
+public record MergeRequest(Path file, Optional<String> existing, Optional<String> generated,
+        List<ClauseId> targets, List<ClauseId> removals,
+        Map<ClauseId, Pending> pending,        // targets that get @TestotterPending (TDD)
+        List<ClauseId> resolved) {}            // clauses that lose @TestotterPending (§5.5)
+public record MergeResult(Optional<String> source,  // formatted; empty: no clause method left
+        boolean fixtureChanged, Map<ClauseId, String> tests, List<String> problems) {}
+
+// io.github.testotter.generate
+public final class Generator { public Generator(GenerationEnvironment env);
+    public GenerateResult generate(GenerateRequest request); }   // renames, plan, units, writes, report
+```
+
+- **Java merge** (`JavaLanguageAdapter.merge`). The edits splice text, so every kept member keeps its text: the base is the existing class, or the generated class when the agent changed fixture code (compared as normalized syntax trees without clause methods, comments and `@DisplayName`, like `fixtureHash`). Target methods come from the generated class; non-target clause methods from the existing class (a non-target clause method only the agent wrote is dropped); methods of removed clauses are deleted; new methods are appended to the class. A `@TestotterPending(ticket = "…", until = "<date>")` is added before the method's annotations, or replaces the agent's; a resolved clause's is deleted. Then `Formatter.formatSourceAndFixImports` sorts the imports, removes unused ones and formats. Problems for the agent: the generated class does not parse; it has another name than the managed class; a target has no method with its `@TestotterClause`; two clause methods have the same name; the formatter rejects the merged class.
+- **Formatter JVM flags.** google-java-format uses internal `jdk.compiler` packages, so every JVM that merges needs `--add-exports=jdk.compiler/com.sun.tools.javac.<package>=ALL-UNNAMED` for `api`, `code`, `file`, `parser`, `tree` and `util`. The `testotter` start scripts (Linux, macOS, Windows) set them (`applicationDefaultJvmArgs`), the `testotterGenerate` worker gets them through `processIsolation` (§16.5), and the build gives them to the test JVMs of the modules whose tests merge (`testotter.formatter-exports`). An application that embeds the engine and runs `generate` must start its JVM with them. Without them the merge fails with `TOE-907`, naming the flags that are missing.
+- **Deterministic edits**, before the unit's agent call: the methods of the unit's removals are deleted, and a target whose pending marker was removed (`INPUTS_CHANGED`, its managed test still has `@TestotterPending`, the spec has no active marker, and its lock entry's `inputsHash` equals the current inputs with the pending flag set) loses its annotation; the merged class is compiled and those tests run (integration tests only with `generate.runIntegration`). A passing one is `ACCEPTED` (`pending marker removed; the test passes`, or `pending marker removed; compiled, not run (generate.runIntegration is false)`) and relocked: fresh `inputsHash` and `testHash`, provenance and `assertedThenSteps` kept, `review` dropped. A failing one stays a target and keeps its annotation until the agent's method replaces it. The agent's class is merged into the class after these edits; if the agent's class is not accepted, the edits alone are written.
+- **Writing.** Right after each unit (not in a dry run), its `write` is written to the managed file, UTF-8 with `\n`, or the file is deleted; then the project is read again and the lock entries are updated: accepted clauses get `clauseHash`, `inputsHash` (current template), `test`, `testHash`, the answer's `assertedThenSteps`, the old entry's `previousIds` and `Provenance(adapter, modelId, templateId, steeringHash, subjectHash, supportHash, spec contextBodies, the clock's instant in whole seconds, testotterVersion)`; removed clauses lose their entry; `testClass` and `fixtureHash` are those of the written class. With no entry or no file left, the lock file is deleted (`LockStore.delete`). A file that cannot be written is `TOE-908`.
+
 ### 10.7 Outputs of `testotterGenerate`
 - Changed files in the working tree (no git operations in Phase 1; CI-bot mode simply commits what the task produced).
 - `build/testotter/generate/report.md` + `report.json`: per clause → accepted / ambiguous (with questions) / failed (with last feedback) / skipped; tokens and cost.
 - Exit: success even when some clauses are ambiguous or failed; `--strict` makes them fail the task.
+
+Details (T9.7, `io.github.testotter.generate.write`): `GenerateResult.report` is `report.json`, which the engine publishes as `GENERATE` (§23.6); generation writes `report.md` itself, also in a dry run. Rows are sorted by spec path, then clause ID.
+
+```json
+{
+  "format" : 1,
+  "dryRun" : false,
+  "clauses" : [ { "spec" : "specs/refund.md", "clause" : "REFUND-001", "status" : "ACCEPTED", "detail" : null,
+                  "attempts" : 1, "questions" : [ ], "feedback" : [ ], "fixtureChanged" : false } ],
+  "usage" : { "inputTokens" : 100, "outputTokens" : 50, "costUsd" : "0.01" },
+  "timingsMs" : { "context" : 3, "agent" : 1200, "compile" : 400, "run" : 300 }
+}
+```
+
+`questions` holds the agent's questions about the clause, `feedback` the unit's last problems for a `FAILED` clause, `fixtureChanged` whether the agent changed the fixture code of an accepted clause's class. `report.md` starts with `# Testotter generate`, a dry-run note if any, the summary line `<a> accepted, <m> ambiguous, <f> failed, <s> skipped, <b> blocked; <tokens> tokens, $<cost>`, then a `Spec | Clause | Status | Detail` table (`|` escaped, line breaks as spaces) and a section per clause with questions, feedback or a fixture change; with no clause it says `Nothing to generate.`.
+
+With `GenerateRequest.debugPrompts`, every attempt writes `build/testotter/generate/prompts/<spec path>/<attempt>.system.md`, `<attempt>.user.md` (as sent, after the context policies) and `<attempt>.response.txt` (the answer).
 
 ### 10.8 Budget (R19)
 `Budget(maxCostUsd, maxTokens, maxClauses)`; adapters report `Usage(inputTokens, outputTokens, costUsd)` per call using a price table in `testotter-agent-*` resources (overridable). Before each call the orchestrator estimates `inputTokens ≈ chars/3.5`; if the estimate would exceed the remaining budget, it stops and reports.
@@ -770,7 +813,7 @@ One file per spec, keys sorted, 2-space indent, trailing newline.
 
 Store (`io.github.testotter.core.lock`):
 - Records: `LockFile(spec, testClass, fixtureHash, SortedMap<ClauseId, LockEntry> clauses)` (sorted by ID; `LockFile.FORMAT = 1`); `LockEntry(clauseHash, inputsHash, test, testHash, List<Integer> assertedThenSteps, List<ClauseId> previousIds, Provenance provenance, Optional<Review> review)`; `Provenance(agent, model, templateId, steeringHash, subjectHash, supportHash, boolean contextBodies, Instant generatedAt, testotterVersion)`; `Review(Verdict verdict, clauseHash, testHash, reason)`.
-- `LockStore(projectDir).read(specPath) → Optional<LockFile>` (empty when the file does not exist) and `write(LockFile)` (creates directories). `LockStore.lockPath("specs/a/b.md")` is `testotter/locks/specs/a/b.md.lock.json`.
+- `LockStore(projectDir).read(specPath) → Optional<LockFile>` (empty when the file does not exist) and `write(LockFile)` (creates directories), `delete(specPath)` (if it exists; T9.7). `LockStore.lockPath("specs/a/b.md")` is `testotter/locks/specs/a/b.md.lock.json`.
 - Format: all keys sorted alphabetically (so `testotterLock` comes last), `"key": value`, arrays on one line (`[2, 3]`, `[]`), `\n` line breaks on every OS, UTF-8, trailing newline. Equal lock files are written byte-identically.
 - Errors: a missing or different `testotterLock` → `TOE-101` with the hint to run `testotterGenerate --relock` (Phase 2) or delete the lock file (§17); invalid JSON, missing fields, wrong types, invalid clause IDs, instants or verdicts → `TOE-102` naming the field path (e.g. `clauses.REFUND-003.provenance.generatedAt`); I/O errors → `TOE-103`.
 - `LockFileLookup(LockStore)` is the lint `LockLookup` (TOL007, TOL012); it reads each lock file once.
@@ -961,7 +1004,7 @@ Console (T4.2, `ConsoleReport(FixCommands).format(report)`): a header `Testotter
 ### 12.5 Clause renames
 1. The author changes the heading ID and adds `<!-- testotter:renamed-from OLD-ID -->` inside the clause.
 2. `verify` reports `RENAME_PENDING` (fail, hint: run `testotter lock` or `testotter generate`). The test still annotated with `OLD-ID` is not reported as `CLAUSE_REMOVED`.
-3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4). The rewrite is `LanguageAdapter.renameClause(test, newId)` (§9.1), which returns the file's new text; the Java adapter replaces only the two string literals in the original text, so line endings, formatting and comments are kept, and the display name changes only if it starts with the old ID. The migrated entry keeps its provenance, hashes and `assertedThenSteps`; only `testHash` and `previousIds` change (T7.5).
+3. `lock` and `generate` migrate deterministically, without an agent call, as one step per spec: rewrite `@TestotterClause("OLD-ID")` to `NEW-ID` (and the ID prefix of `@DisplayName`) in the managed class, move the lock entry from `OLD-ID` to `NEW-ID`, append `OLD-ID` to `previousIds`, and recompute `testHash` (the annotation value is part of the method AST). `clauseHash` is unchanged because the ID token is not hashed (§5.4). The rewrite is `LanguageAdapter.renameClause(test, newId)` (§9.1), which returns the file's new text; the Java adapter replaces only the two string literals in the original text, so line endings, formatting and comments are kept, and the display name changes only if it starts with the old ID. The migrated entry keeps its provenance, hashes and `assertedThenSteps`; only `testHash` and `previousIds` change (T7.5). Both commands share `io.github.testotter.core.project.RenameMigration` (`rewrite(adapter, test, newId)`, `migrated(entry, oldId, testHash)`; T9.7).
 4. After migration the marker is redundant: TOL012 (warn, auto-fixable) suggests removing it, and TOL007 stays quiet because `OLD-ID` is in `previousIds`.
 5. If the clause text changed in the same edit, the migrated entry is then `SPEC_CHANGED` and regenerates normally.
 
@@ -1231,7 +1274,7 @@ Coverage, baseline and impact (T7.4):
 Lock (T7.5): `testotterLock --spec=<path> [--clause=<id>]` is untracked and in group `verification`. `--spec` is resolved against the project directory and must stay inside it; `--clause` must be a valid clause ID; otherwise the build fails with `InvalidUserDataException`. It calls `engine.lock` (§25.2), logs the text of `testotter lock` (`locked <clause>`, `refused <clause>: <reason>`, `Testotter lock: <spec>, <n> locked, <m> refused`) and fails with `TestotterVerificationException` when a clause is refused.
 
 ### 16.5 Isolation
-AI tasks run their work via the Worker API with `classLoaderIsolation { classpath.from(testotterGenerator) }`, passing the `GenerationService` (§25.3) into the engine. The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
+AI tasks run their work via the Worker API with `processIsolation { classpath.from(testotterGenerator); forkOptions { jvmArgs(<the formatter flags of §10.6>) } }`, passing the `GenerationService` (§25.3) into the engine: the merge formats in process and needs the `jdk.compiler` exports, which a class-loader-isolated worker in the Gradle daemon cannot add (T9.9). The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
 
 ---
 
@@ -1280,7 +1323,8 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-902` | a file of the generation context cannot be read (§10.2) |
 | `TOE-903` | a prompt template cannot be rendered (§10.3) |
 | `TOE-904` | no agent adapter can run the generation (§10.5) |
-| `TOE-908` | a file of the generation run cannot be written (§10.5) |
+| `TOE-907` | google-java-format cannot run: the JVM lacks the `jdk.compiler` exports (§10.6) |
+| `TOE-908` | a file of the generation run cannot be written (§10.5, §10.6) |
 | `TOE-920` | the running Java has no system compiler (§9.5) |
 | `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
 | `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
@@ -1343,7 +1387,7 @@ Static analysis:
 | Markdown | commonmark-java + GFM tables + front-matter (YAML via snakeyaml-engine) |
 | JSON | Jackson (sorted keys for lock files) |
 | Java parsing | JavaParser + symbol solver |
-| Formatting | google-java-format |
+| Formatting | google-java-format, pinned by the version catalog (also Spotless's) and a runtime dependency of `testotter-lang-java`; needs the `jdk.compiler` exports of §10.6 |
 | Test execution | JUnit Platform Launcher |
 | Test results | JUnit Platform Open Test Reporting (`junit-platform-reporting`, added by the plugin to the test runtime classpath; parsed with the JDK StAX parser) |
 | Mutation (Phase 2) | PIT |
@@ -1583,8 +1627,9 @@ public record AgentCallView(String operation, String adapterId, String modelId,
 
 // io.github.testotter.spi.generate
 public record GenerateRequest(List<String> specs, List<ClauseId> clauses,
-                              boolean force, boolean tdd, boolean strict, boolean dryRun) {}
-public record GenerateResult(List<ClauseResult> clauses, Usage usage) {}
+                              boolean force, boolean tdd, boolean strict, boolean dryRun,
+                              boolean debugPrompts) {}                 // §10.7
+public record GenerateResult(List<ClauseResult> clauses, Usage usage, ReportDocument report) {}   // report.json
 public record ClauseResult(String specPath, ClauseId clause, ClauseStatus status, Optional<String> detail) {}
 public enum ClauseStatus { ACCEPTED, AMBIGUOUS, FAILED, SKIPPED, BLOCKED_BY_POLICY }
 public record GenerationEnvironment(ProjectLayout layout, EffectiveConfigView config,
@@ -2000,3 +2045,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.56 | 2026-12-28 | T9.4: guardrail rule details and name resolution, `generate.maxTimeoutSeconds` (§10.4); rule ID format and `GuardrailRunner` in `core.guardrail` (§3.2, §23.4); built-in guardrails come from the language adapter, not the registry (§24, §24.1, §25.2); `strongTests` still empty (§25.2); `GuardrailRuleContract` checks and the `LanguageAdapterContract` guardrail check (§29); `TOE-930` (§17) |
 | 2.57 | 2026-12-28 | T10.3: `claude-code` adapter settings, working copy, pinned arguments, environment and credentials, timeout and stop, result, usage and output file (§14.1, §18); `claude-code` does not retry (§14.1); `agent-claude-code` may use Jackson (§3.1) |
 | 2.58 | 2026-12-28 | T9.6: orchestrator and validation loop: settings, units, agent creation and requests, empty CLI work directory, policy and audit through `AgentCallGate`, prompt steering per spec and guardrail steering per clause, validation, TDD expectation, outcomes, budget (§10.5, §10.3, §14.1, §18, §28.3); `LanguageAdapter.run` takes the per-test timeout `generate.maxTimeoutSeconds` (§9.1, §9.5); `ProjectLayout.managedRoot` (§9.1); `GenerationEnvironment` with `gate`, `outputDir`, `testotterVersion` and `warnings` instead of `policies` and `auditSinks`, `AgentCallGate`, `AgentCallOutcome` (§23.10); `ProjectSnapshot` in `core.project` (§3.2, §25.2); `SteeringResolver.resolve(steering, spec)` (§7.2); `TOE-904`, `TOE-908` (§17) |
+| 2.59 | 2026-12-28 | T9.7: merge, write, lock update, report: `LanguageAdapter.merge`, `MergeRequest`, `MergeResult` (§9.1, §10.6); the Java merge splices text and formats with google-java-format in process, which needs `jdk.compiler` exports in every JVM that merges (start scripts, test JVMs, `processIsolation` for `testotterGenerate`, embedders; §10.6, §16.5, §3.1, §21); deterministic edits before the agent (removals, pending resolution), validation of the merged class, writing per unit, lock entries with provenance, lock deletion (§10.5, §10.6, §11.1); shared `RenameMigration` (§12.5); `report.json` in `GenerateResult.report`, `report.md`, `debugPrompts` (§10.7, §23.10); `Generator`; `TOE-907` (§17) |

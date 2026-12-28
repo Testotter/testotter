@@ -64,15 +64,25 @@ final class TestHasher {
   /** Hashes a managed test class without its clause methods, with all its imports. */
   String fixtureHash(final Path testClassFile) {
     final CompilationUnit unit = JavaSources.parse(testClassFile, JavaSources.read(testClassFile));
+    final StringBuilder text = new StringBuilder();
+    imports(unit, i -> true).forEach(text::append);
+    return JavaLanguageAdapter.sha256(text + fixture(unit));
+  }
+
+  /**
+   * The normalized types of a managed test class without its clause methods and imports: two
+   * classes have the same fixture code if and only if these texts are equal (LLD §10.6).
+   */
+  String fixture(final CompilationUnit parsed) {
+    final CompilationUnit unit = parsed.clone();
     unit.findAll(MethodDeclaration.class, m -> Annotations.find(m, "TestotterClause").isPresent())
         .forEach(Node::remove);
     final StringBuilder text = new StringBuilder();
-    imports(unit, i -> true).forEach(text::append);
     for (final TypeDeclaration<?> type : unit.getTypes()) {
       removeDisplayNames(type);
       text.append(printer.print(type)).append('\n');
     }
-    return JavaLanguageAdapter.sha256(text.toString());
+    return text.toString();
   }
 
   private static void removeDisplayNames(final Node node) {

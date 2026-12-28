@@ -13,11 +13,13 @@ public sealed interface Verdict permits Verdict.Passed, Verdict.Retry, Verdict.R
    *
    * @param outcomes the test outcomes, empty if the tests were not run
    * @param ran whether the tests were run (integration tests only with {@code runIntegration})
+   * @param merged the merged managed class
    */
-  record Passed(List<TestOutcome> outcomes, boolean ran) implements Verdict {
-    /** Copies the outcomes. */
+  record Passed(List<TestOutcome> outcomes, boolean ran, MergedFile merged) implements Verdict {
+    /** Copies the outcomes and rejects a missing class. */
     public Passed {
       outcomes = List.copyOf(outcomes);
+      Objects.requireNonNull(merged, "merged");
     }
   }
 

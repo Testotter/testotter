@@ -1,15 +1,15 @@
 package io.github.testotter.generate.orchestrate;
 
 import io.github.testotter.generate.prompt.AgentAnswer;
-import io.github.testotter.spi.lang.GeneratedFile;
 import io.github.testotter.spi.lang.TestOutcome;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * The validated answer of a unit, not yet merged or written (LLD §10.5, §10.6).
+ * The validated answer of a unit, merged into its managed class but not yet written (LLD §10.5,
+ * §10.6).
  *
- * @param file the generated class at its planned path
+ * @param file the merged class
  * @param answer the agent's answer
  * @param adapterId the agent adapter
  * @param modelId the model that wrote it
@@ -18,7 +18,7 @@ import java.util.Objects;
  * @param ran whether the tests were run
  */
 public record AcceptedUnit(
-    GeneratedFile file,
+    MergedFile file,
     AgentAnswer answer,
     String adapterId,
     String modelId,

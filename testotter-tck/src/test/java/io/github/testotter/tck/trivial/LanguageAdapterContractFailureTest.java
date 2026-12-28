@@ -34,7 +34,7 @@ class LanguageAdapterContractFailureTest {
   private static final class RawHashes extends ToyLanguageAdapter {
     @Override
     public String testHash(final DiscoveredTest test) {
-      return lines(test.file()).get(test.range().startLine() - 1);
+      return ToyFiles.lines(test.file()).get(test.range().startLine() - 1);
     }
   }
 
@@ -55,7 +55,7 @@ class LanguageAdapterContractFailureTest {
   private static final class NoRename extends ToyLanguageAdapter {
     @Override
     public String renameClause(final DiscoveredTest test, final ClauseId newId) {
-      return String.join("\n", lines(test.file())) + "\n";
+      return String.join("\n", ToyFiles.lines(test.file())) + "\n";
     }
   }
 

@@ -17,12 +17,13 @@ import io.github.testotter.spi.lang.LanguageAdapter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
  * Runs the validation loop over every unit of a plan (LLD §10.5, §10.8): reads the project, plans,
- * builds each unit's context and lets the agent generate its class until it validates, within the
- * budget. Nothing is written: merging, writing and locking follow (§10.6).
+ * applies each unit's deterministic edits, builds its context and lets the agent generate its class
+ * until the merged class validates, within the budget. The caller writes each outcome (§10.6).
  */
 public final class Orchestrator {
 
@@ -91,6 +92,8 @@ public final class Orchestrator {
    * @param settings the run's settings
    * @param snapshot the project the plan was made on
    * @param plan the plan
+   * @param done called with each unit's outcome right after the unit, so that it is written before
+   *     the next unit runs
    * @return the outcome per unit
    * @throws io.github.testotter.model.TestotterException {@code TOE-401} if a policy denies a call;
    *     {@code TOE-904} if no agent adapter can run; the language adapter's compile and run errors
@@ -99,7 +102,8 @@ public final class Orchestrator {
       final GenerateRequest request,
       final GenerationSettings settings,
       final ProjectSnapshot snapshot,
-      final Plan plan) {
+      final Plan plan,
+      final Consumer<UnitOutcome> done) {
     final List<ClauseResult> skipped = new ArrayList<>(plan.skipped());
     final List<UnitOutcome> outcomes = new ArrayList<>();
     final BudgetTracker budget = new BudgetTracker(settings.budget());
@@ -108,17 +112,23 @@ public final class Orchestrator {
     final LanguageAdapter language = env.language();
     try (AgentSession session =
         new AgentSession(env, settings, new WorkDir(env.layout().projectDir(), env.outputDir()))) {
+      final Prompts prompts = new Prompts(new PromptRenderer(chain), session, settings);
+      final PromptDump dump = new PromptDump(request.debugPrompts(), env.outputDir());
       final UnitRunner units =
           new UnitRunner(
               request,
               settings,
               snapshot,
-              language,
               budget,
-              new ContextBuilder(language, env.layout(), chain),
-              new UnitFrames(env.layout(), snapshot.steering()),
+              new UnitTools(
+                  language,
+                  new ContextBuilder(language, env.layout(), chain),
+                  new UnitFrames(env.layout(), snapshot.steering(), settings.pendingEnabled()),
+                  new Preparation(language, env.layout(), snapshot, settings),
+                  prompts,
+                  dump),
               new ValidationLoop(
-                  new Prompts(new PromptRenderer(chain), session, settings),
+                  prompts,
                   session,
                   budget,
                   new AttemptValidator(
@@ -130,10 +140,13 @@ public final class Orchestrator {
                           settings.maxTimeoutSeconds()),
                       settings,
                       strength),
-                  settings),
+                  settings,
+                  dump),
               ticker);
       for (final GenerationUnit unit : plan.units()) {
-        outcomes.add(units.run(unit, skipped));
+        final UnitOutcome outcome = units.run(unit, skipped);
+        done.accept(outcome);
+        outcomes.add(outcome);
       }
     }
     return new OrchestrationResult(outcomes, skipped, budget.spent());

@@ -115,6 +115,18 @@ public interface LanguageAdapter extends TestotterExtension {
   TestRunResult run(List<String> testIds, ProjectLayout layout, Duration timeout);
 
   /**
+   * Merges generated test methods into a managed test class and formats it (LLD §10.6; generation
+   * only). Clause methods that are not targets keep their text; the other members are taken from
+   * the generated class only if the agent changed them.
+   *
+   * @param request the existing and the generated class and the edits
+   * @return the merged class, or the problems that the agent must fix
+   * @throws io.github.testotter.model.TestotterException {@code TOE-907} if the formatter cannot
+   *     run; {@code TOE-302} if the existing class does not parse
+   */
+  MergeResult merge(MergeRequest request);
+
+  /**
    * Returns the current prompt template for a level (LLD §9.1, §10.3, O5).
    *
    * @param level the test level

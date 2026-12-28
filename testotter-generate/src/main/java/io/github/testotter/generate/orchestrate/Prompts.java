@@ -29,7 +29,15 @@ final class Prompts {
 
   RenderedPrompt render(
       final UnitFrame frame, final GenerationContext context, final List<String> feedback) {
-    final AgentKind kind = session.kind();
+    return render(frame, context, feedback, session.kind());
+  }
+
+  /** Renders for an agent kind, without creating the agent (a dry run's model prompt). */
+  RenderedPrompt render(
+      final UnitFrame frame,
+      final GenerationContext context,
+      final List<String> feedback,
+      final AgentKind kind) {
     return renderer.render(
         frame.template(),
         context,

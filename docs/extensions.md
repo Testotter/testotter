@@ -144,3 +144,18 @@ Then put the JAR on the extension class path:
 An enabled ID that is not on the class path, or an SPI range that doesn't contain the running release, fails with a configuration error ([`TOE-611`, `TOE-613`](errors.md)).
 
 The contracts of the other SPIs work the same way: extend `…Contract` and implement `extension()`. Some have further hooks, for example `CredentialProviderContract.knownName()` or `AgentAdapterContract.settings()`. Their Javadoc and [LLD §29](LLD.md#29-compatibility-kit-testotter-tck) list them.
+
+## 5. Run generation in your own JVM
+
+Generation (`testotter generate`, `testotterGenerate`, from release 0.2) formats every managed test class with google-java-format in the running JVM. The formatter uses internal packages of the `jdk.compiler` module, so that JVM needs these flags:
+
+```
+--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+```
+
+The `testotter` start scripts and the Gradle plugin's generation worker pass them already. If you embed the engine in an application, or test a language adapter or a guardrail rule whose tests merge classes, add them to the `java` command line or to the `jvmArgs` of the Gradle `Test` task. Without them, generation fails with [`TOE-907`](errors.md#toe-907), which names the missing flags ([LLD §10.6](LLD.md#106-merge-and-write)).

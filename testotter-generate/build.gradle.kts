@@ -1,5 +1,7 @@
 plugins {
     id("testotter.publishing")
+    // The validation loop tests merge with the Java adapter, which formats in process.
+    id("testotter.formatter-exports")
 }
 
 description = "Testotter generation pipeline (AI path, isolated class path)."

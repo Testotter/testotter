@@ -56,7 +56,7 @@ class AgentsAndLevelsTest {
     assertThat(detail(accepted, 0))
         .isEqualTo("compiled, not run (generate.runIntegration is false)");
     assertThat(accepted.units().get(0).accepted().orElseThrow().ran()).isFalse();
-    assertThat(accepted.units().get(0).accepted().orElseThrow().file().path())
+    assertThat(accepted.units().get(0).accepted().orElseThrow().file().file())
         .isEqualTo(Path.of("src/testotterIntegrationTest/java/com/acme/RefundSpecTest.java"));
     assertThat(statuses(failed)).containsOnly("REFUND-001 FAILED", "REFUND-002 FAILED");
   }

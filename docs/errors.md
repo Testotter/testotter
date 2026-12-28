@@ -44,6 +44,7 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-902](#toe-902) | a file of the generation context cannot be read |
 | [TOE-903](#toe-903) | a prompt template cannot be rendered |
 | [TOE-904](#toe-904) | no agent adapter can run the generation |
+| [TOE-907](#toe-907) | google-java-format cannot run in this JVM |
 | [TOE-908](#toe-908) | a file of the generation run cannot be written |
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
@@ -236,6 +237,12 @@ The language adapter's prompt template cannot be rendered: it has no `<!-- testo
 Generation needs an agent adapter: `agent.generate.adapter` is not set, or names an adapter that is not on the generation class path (`testotterGenerator` in Gradle, `lib/generate/` and `--extensions-dir` in the CLI) or is disabled (LLD §10.5, §24).
 
 - Hint: set agent.generate.adapter (and its settings) in testotter.yaml to an adapter on the generation class path, such as anthropic, bedrock, claude-code or scripted.
+
+## TOE-907
+
+Generation formats every managed test class with google-java-format in process, and the formatter needs internal packages of the `jdk.compiler` module that the JVM does not export: it was started without `--add-exports=jdk.compiler/com.sun.tools.javac.<package>=ALL-UNNAMED` for `api`, `code`, `file`, `parser`, `tree` and `util`. The message names the flags that are missing (LLD §10.6).
+
+- Hint: start the JVM with these flags: the testotter start script sets them (add them to JAVA_OPTS if you start the CLI another way), a Gradle worker or test task takes them as jvmArgs, an embedding application on its java command line.
 
 ## TOE-908
 
