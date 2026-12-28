@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 class LangAgentValuesTest {
 
   private static final Path FILE = Path.of("src/testotterTest/java/com/acme/RefundSpecTest.java");
+  private static final Path MAIN_FILE = Path.of("src/main/java/com/acme/RefundService.java");
   private static final ClauseId REFUND_003 = new ClauseId("REFUND-003");
 
   @Test
@@ -34,8 +35,8 @@ class LangAgentValuesTest {
     final List<Object> values =
         List.of(
             new PromptTemplate("junit-unit@1", "# Role"),
-            new SubjectModel("class RefundService;", "sha256:1"),
-            new SupportIndex("class Payments;", "sha256:2"),
+            new SubjectModel("class RefundService;", "sha256:1", List.of(MAIN_FILE)),
+            new SupportIndex("class Payments;", "sha256:2", List.of()),
             new GeneratedFilePlan(FILE, "com.acme.RefundSpecTest"),
             new GeneratedFile(FILE, "class RefundSpecTest {}"),
             new TestRunResult(

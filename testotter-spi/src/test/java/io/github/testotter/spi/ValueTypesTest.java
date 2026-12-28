@@ -2,21 +2,33 @@ package io.github.testotter.spi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.testotter.model.Clause;
+import io.github.testotter.model.ClauseId;
+import io.github.testotter.model.Level;
+import io.github.testotter.model.SourceRange;
 import io.github.testotter.spi.agent.AgentException;
 import io.github.testotter.spi.agent.Usage;
 import io.github.testotter.spi.credentials.Credential;
+import io.github.testotter.spi.guardrail.ClauseView;
+import io.github.testotter.spi.guardrail.GeneratedFileView;
 import io.github.testotter.spi.lang.CompileError;
 import io.github.testotter.spi.lang.CompileResult;
 import io.github.testotter.spi.lang.ProjectLayout;
+import io.github.testotter.spi.lang.SubjectModel;
+import io.github.testotter.spi.lang.SupportIndex;
 import io.github.testotter.spi.policy.EffectiveConfigView;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** SPI value types copy their collections, reject missing parts and never reveal secrets. */
@@ -75,6 +87,76 @@ class ValueTypesTest {
     assertThat(layout.mainSources()).containsExactly(Path.of("src/main/java"));
     assertThatThrownBy(() -> layout.mainSources().add(FILE))
         .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void projectLayoutDefaultsTheOutputDirectory() {
+    final Path project = Path.of("project");
+    final ProjectLayout layout =
+        new ProjectLayout(
+            project, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+
+    assertThat(layout.outputDir()).isEqualTo(project.resolve("build/testotter/generate/classes"));
+    assertThat(
+            new ProjectLayout(
+                    project,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    Path.of("out"))
+                .outputDir())
+        .isEqualTo(Path.of("out"));
+    assertThatNullPointerException()
+        .isThrownBy(() ->
+            new ProjectLayout(
+                null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of()))
+        .withMessage("projectDir");
+    assertThatNullPointerException()
+        .isThrownBy(() ->
+            new ProjectLayout(
+                project, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null))
+        .withMessage("outputDir");
+  }
+
+  @Test
+  void newContextAndGuardrailComponentsAreCopiedAndRequired() {
+    final List<Path> files = new ArrayList<>(List.of(FILE));
+    final SubjectModel subject = new SubjectModel("class A;", "sha256:1", files);
+    final SupportIndex support = new SupportIndex("", "sha256:2", files);
+    final Set<String> types = new HashSet<>(Set.of("com.acme.A"));
+    final ClauseView clause =
+        new ClauseView(
+            "specs/a.md",
+            Level.UNIT,
+            new Clause(
+                new ClauseId("REFUND-001"),
+                "A",
+                List.of(),
+                Optional.empty(),
+                List.of(),
+                Optional.empty(),
+                Optional.empty(),
+                new SourceRange(1, 1),
+                Map.of()),
+            List.of(),
+            types);
+
+    files.clear();
+    types.clear();
+
+    assertThat(subject.files()).containsExactly(FILE);
+    assertThat(support.files()).containsExactly(FILE);
+    assertThat(clause.allowedTypes()).containsExactly("com.acme.A");
+    final Path root = Path.of("src/testotterTest/java");
+    assertThatNullPointerException()
+        .isThrownBy(() -> new GeneratedFileView(FILE, "", null, root))
+        .withMessage("plannedPath");
+    assertThatNullPointerException()
+        .isThrownBy(() -> new GeneratedFileView(FILE, "", FILE, null))
+        .withMessage("managedRoot");
   }
 
   @Test

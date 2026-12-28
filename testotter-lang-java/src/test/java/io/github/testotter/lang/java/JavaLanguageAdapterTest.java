@@ -56,6 +56,12 @@ class JavaLanguageAdapterTest {
                     StandardCharsets.UTF_8)
                 .replace("\r\n", "\n"));
     assertThat(model.hash()).isEqualTo(JavaLanguageAdapter.sha256(model.canonicalText()));
+    assertThat(model.files())
+        .containsExactly(
+            Path.of(".")
+                .toAbsolutePath()
+                .normalize()
+                .relativize(JavaFixture.fixtureMain().resolve("com/acme/RefundService.java")));
   }
 
   @Test

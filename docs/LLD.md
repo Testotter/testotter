@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.48 |
+| Version | 2.49 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -408,7 +408,8 @@ public record PromptTemplate(String id,                // "junit-unit@1"
 
 public record ProjectLayout(Path projectDir, List<Path> mainSources, List<Path> supportSources,
                             List<Path> managedTestSources, List<Path> handWrittenTestSources,
-                            List<Path> compileClasspath, List<Path> testRuntimeClasspath) {}
+                            List<Path> compileClasspath, List<Path> testRuntimeClasspath,
+                            Path outputDir) {}   // compile output of generated classes (§9.5)
 
 public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
                              Path file, SourceRange range,
@@ -418,6 +419,8 @@ public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
                              Optional<String> exemptReason,
                              Optional<Pending> pending) {}
 ```
+
+`outputDir` is where `compile` writes the generated classes (§9.5). A constructor without it uses `ProjectLayout.DEFAULT_OUTPUT_DIR`, `build/testotter/generate/classes` in the project directory; the front ends set it for generation (T9.8, T9.9).
 
 Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `testotter.yaml` (§24). `guardrailRules` returns the adapter's built-in `GuardrailRule` set (§10.4); the adapter does not evaluate rules itself. The remaining value types are listed in §23.10.
 
@@ -1345,8 +1348,8 @@ Records and enums used by the SPIs above that earlier sections do not define. Un
 ```java
 // io.github.testotter.spi.lang
 public interface SymbolLookup { boolean classExists(String fqcn); boolean driverExists(String name); boolean probeExists(String name); }   // lint lookups (§6)
-public record SubjectModel(String canonicalText, String hash) {}
-public record SupportIndex(String canonicalText, String hash) {}
+public record SubjectModel(String canonicalText, String hash, List<Path> files) {}   // files: §10.2
+public record SupportIndex(String canonicalText, String hash, List<Path> files) {}
 public record TestDiscovery(List<DiscoveredTest> tests, List<DiscoveryProblem> problems) {}   // §9.2
 public record DiscoveryProblem(String code, Path file, int line, String message) {}         // e.g. TOL020; line ≥ 1
 public record GeneratedFilePlan(Path path, String className) {}
@@ -1374,8 +1377,9 @@ public record GenerationContextView(String specPath, List<ClauseId> clauseIds,
                                     List<Path> files, long contentChars) {}
 
 // io.github.testotter.spi.guardrail
-public record GeneratedFileView(Path path, String source) {}
-public record ClauseView(String specPath, Level level, Clause clause, List<Integer> assertedThenSteps) {}
+public record GeneratedFileView(Path path, String source, Path plannedPath, Path managedRoot) {}
+public record ClauseView(String specPath, Level level, Clause clause, List<Integer> assertedThenSteps,
+                         Set<String> allowedTypes) {}
 public record EffectiveSteeringView(String renderedMarkdown, String hash, List<SteeringLint> lints) {}
 public record SteeringLint(String ruleId, String check, String argument) {}   // §7.1 lint entries
 public record GuardrailViolation(String ruleId, String message, Optional<Integer> line) {}
@@ -1410,6 +1414,10 @@ public record GenerationEnvironment(ProjectLayout layout, EffectiveConfigView co
         List<SteeringSource> steeringSources, List<PolicyEnforcer> policies,
         List<AuditSink> auditSinks, Clock clock) {}
 ```
+
+- `SubjectModel.files` and `SupportIndex.files`: the source files the canonical text was read from, relative to the project directory, in reading order without duplicates (unit: the subject's file; integration: the driver's file, then each probe's; support: every file that contributes an entry). The context builder admits each of them through the `ContextPolicy` chain (§10.2, §23.3).
+- `GeneratedFileView`: every path is relative to the project directory. `path` is the file the agent output targets, `plannedPath` the planned file (`managedRoot` resolved with `planFile(spec).path()`, §9.1), `managedRoot` the managed test source root of the spec's level (G001, §10.4).
+- `ClauseView.allowedTypes`: the fully qualified names of the production and support types a generated test may reference: the subject, or the driver and probes, and the types of the support index (G010, §10.4).
 
 Every decision type has static factories: `FileDecision.allow()` / `deny(reason)`, `ContextDecision.allow()` / `block(reason)`, `PolicyDecision.allow()` / `deny(reason)`.
 
@@ -1799,3 +1807,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.46 | 2026-12-28 | T7.7: SonarQube Cloud analysis in CI, required quality gate, PMD rules kept, dependency verification not used (§20, §21) |
 | 2.47 | 2026-12-28 | `bedrock`: the `TOE-802` hint says where to find the prices (§14.1) |
 | 2.48 | 2026-12-28 | T7.6: publishing conventions (§2), staging repository, release smoke test and release workflow (§20) |
+| 2.49 | 2026-12-28 | SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes` (§23.10); `ProjectLayout.outputDir` with its default (§9.1) |

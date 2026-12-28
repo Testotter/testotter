@@ -63,7 +63,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
   @Override
   public SubjectModel describeSubject(final Spec spec, final ProjectLayout layout) {
     if (spec.level() == Level.INTEGRATION) {
-      return integrationSubject(spec, SupportCode.scan(layout));
+      return SupportCode.scan(layout).integrationSubject(spec);
     }
     final String subject =
         spec.subject()
@@ -77,38 +77,13 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
         spec.contextBodies()
             ? located.text()
             : new SubjectPrinter().print(located.unit(), located.type());
-    return new SubjectModel(text, sha256(text));
+    return new SubjectModel(
+        text, sha256(text), List.of(relative(layout.projectDir(), located.file())));
   }
 
-  private static SubjectModel integrationSubject(final Spec spec, final SupportCode support) {
-    final String driver =
-        spec.driver()
-            .orElseThrow(() -> JavaErrors.driverNotFound(spec.path() + " has no 'driver'"));
-    final StringBuilder text =
-        new StringBuilder(
-            support
-                .driver(driver)
-                .orElseThrow(() ->
-                    JavaErrors.driverNotFound(
-                        "driver "
-                            + driver
-                            + " of "
-                            + spec.path()
-                            + " is not in the support sources")));
-    for (final String probe : spec.probes()) {
-      text.append('\n')
-          .append(
-              support
-                  .probe(probe)
-                  .orElseThrow(() ->
-                      JavaErrors.driverNotFound(
-                          "probe "
-                              + probe
-                              + " of "
-                              + spec.path()
-                              + " is not in the support sources")));
-    }
-    return new SubjectModel(text.toString(), sha256(text.toString()));
+  /** A file relative to the project directory (LLD §9.1). */
+  static Path relative(final Path projectDir, final Path file) {
+    return projectDir.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize());
   }
 
   @Override

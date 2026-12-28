@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Context, guardrail, steering, report, audit and generate value types accept valid components. */
@@ -55,8 +56,14 @@ class OtherValuesTest {
             new ContentOrigin(ContentKind.SOURCE_FILE, Optional.of(FILE)),
             new GenerationContextView("specs/refund.md", List.of(REFUND_003), List.of(FILE), 120),
             new GuardrailViolation("G004", "no Thread.sleep", Optional.of(12)),
-            new GeneratedFileView(FILE, "class RefundSpecTest {}"),
-            new ClauseView("specs/refund.md", Level.UNIT, clause, List.of(2)),
+            new GeneratedFileView(
+                FILE, "class RefundSpecTest {}", FILE, Path.of("src/testotterTest/java")),
+            new ClauseView(
+                "specs/refund.md",
+                Level.UNIT,
+                clause,
+                List.of(2),
+                Set.of("com.acme.RefundService")),
             new EffectiveSteeringView(
                 "# Steering",
                 "sha256:3",

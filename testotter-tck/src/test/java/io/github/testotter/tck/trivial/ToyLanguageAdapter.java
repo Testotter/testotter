@@ -50,7 +50,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
 
   @Override
   public SubjectModel describeSubject(final Spec spec, final ProjectLayout layout) {
-    return new SubjectModel("", "sha256:0");
+    return new SubjectModel("", "sha256:0", List.of());
   }
 
   @Override
@@ -60,7 +60,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
 
   @Override
   public SupportIndex indexSupport(final ProjectLayout layout) {
-    return new SupportIndex("", "sha256:0");
+    return new SupportIndex("", "sha256:0", List.of());
   }
 
   @Override
