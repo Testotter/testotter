@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.45 |
+| Version | 2.46 |
 | Status | Draft |
 | Based on | HLD.md |
-| Last Updated | 2026-12-27 |
+| Last Updated | 2026-12-28 |
 
 ---
 
@@ -1166,7 +1166,7 @@ Coverage gate for Testotter's own code: ≥ 85% line coverage on `testotter-core
 Static analysis:
 - **Checkstyle**, in `check`, any violation fails the build. Rule set `config/checkstyle/checkstyle.xml` covers only what Spotless (formatting) and Error Prone (bug patterns) do not: Javadoc on public types and members, naming, no star imports, no `System.out`/`System.err`/`printStackTrace`, file and method length, cyclomatic complexity, `final` parameters. No formatting modules.
 - **PMD** (with CPD), in `check`, any violation fails the build. Curated rule set `config/pmd/ruleset.xml` limited to what Error Prone and Checkstyle do not cover: design (god classes, coupling, excessive nesting, immutable fields), best practices, error-prone and multithreading patterns, simple performance issues (unused code and empty `catch` blocks are Error Prone's `UnusedVariable`, `UnusedMethod` and `EmptyCatch`); CPD reports duplicated blocks above 100 tokens.
-- **SonarQube Cloud** replaces the dashboard-less local setup once the repository is public (free for public projects; a paid plan is not used while it is private). It then runs in CI on every PR and `main` with the JaCoCo XML reports, and its quality gate becomes a required PR check (T7.7). PMD rules duplicated by Sonar are reviewed then.
+- **SonarQube Cloud** (organization `testotter`, project `Testotter_testotter`, quality gate *Sonar way*) adds the dashboard and a PR quality gate. The root project applies `org.sonarqube`; the Linux CI job runs `./gradlew sonar` after `build` on every pull request from this repository and on `main`, with each module's JaCoCo XML report (`build/reports/jacoco/test/jacocoTestReport.xml`). Markdown-only pull requests get a light analysis (`classes testClasses sonar`, no tests), because the quality gate is a required check on `main`. The step is skipped when `SONAR_TOKEN` is unavailable (pull requests from forks; Dependabot has its own copy of the secret). `build` never runs `sonar`, so a local build never contacts SonarQube. PMD stays the offline gate with its full rule set: rules that Sonar also checks fail first in the local build, so none are dropped (T7.7 review). Gradle dependency verification (`gradle/verification-metadata.xml`, Sonar rule `kotlin:S6474`) is not used: Dependabot does not update the checksums, so every dependency update would fail; the issue is accepted in SonarQube Cloud, and CI validates the Gradle wrapper.
 
 ---
 
@@ -1187,7 +1187,7 @@ Static analysis:
 | HTTP | `java.net.http.HttpClient` |
 | CLI | picocli; distributed as a zip/tar with `bin/testotter` launcher and `lib/` + `lib/generate/` |
 | Testing (Testotter's own tests) | JUnit Jupiter 6 + AssertJ; user-facing modules (`testotter-junit`, `testotter-tck`) compile against `junit-jupiter-api` 5.10.x (O3) |
-| Quality | Spotless, Error Prone, Checkstyle, PMD + CPD, ArchUnit, JaCoCo (coverage gate); SonarQube Cloud once the repository is public (§20) |
+| Quality | Spotless, Error Prone, Checkstyle, PMD + CPD, ArchUnit, JaCoCo (coverage gate); SonarQube Cloud in CI (§20) |
 | CI | GitHub Actions |
 
 ---
@@ -1792,3 +1792,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.43 | 2026-12-27 | T8.5: `aws` credential provider: names, `order()` 100, JSON secret format, caching and lazy SDK loading (§23.7); runtime SDK modules `sts`, `sso`, `ssooidc` (§3.1) |
 | 2.44 | 2026-12-27 | T8.3: `anthropic` adapter settings, request, credentials, response, usage and cost (§14.1); no sampling parameters unless `temperature` is set, for `anthropic` and `bedrock` (§14.1); `live` tests run only with `-Ptestotter.live=true` (§14.2); `TOE-801`, `TOE-802` (§17) |
 | 2.45 | 2026-12-27 | T8.4: `bedrock` adapter settings (prices required, no price table), request, SDK retries off, credentials, response, usage and cost (§14.1); `agent-bedrock` may use Jackson and leaves out `netty-nio-client` (§3.1) |
+| 2.46 | 2026-12-28 | T7.7: SonarQube Cloud analysis in CI, required quality gate, PMD rules kept, dependency verification not used (§20, §21) |

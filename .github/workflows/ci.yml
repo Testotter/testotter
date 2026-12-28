@@ -32,9 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # The base branch is needed to list the files a pull request changes ('0' is a string:
-          # the number 0 is falsy in expressions).
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+          # Full history: the base branch lists the files a pull request changes, and SonarQube
+          # Cloud needs blame data for new-code detection.
+          fetch-depth: 0
 
       - name: Detect Gradle build
         id: detect
@@ -52,12 +52,12 @@ jobs:
               docs_only=true
             fi
           fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           if [ ! -f gradlew ]; then
             echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::No gradlew yet (task T0.1); build skipped."
-          elif [ "$docs_only" = true ]; then
-            echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::Markdown-only change; build skipped."
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
+            if [ "$docs_only" = true ]; then echo "::notice::Markdown-only change; build skipped."; fi
           fi
 
       - name: Validate Gradle wrapper
@@ -78,9 +78,29 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build
-        if: steps.detect.outputs.present == 'true'
+        if: steps.detect.outputs.present == 'true' && steps.detect.outputs.docs_only != 'true'
         # functionalTest: Gradle TestKit tests of the plugin (LLD §20), not part of `check`.
         run: ./gradlew build functionalTest --stacktrace
+
+      # SonarQube Cloud (LLD §20, plan T7.7) on pull requests and on main, with the JaCoCo reports
+      # of the build above. Its quality gate is a required check, so Markdown-only pull requests
+      # get a light analysis (compiled classes, no tests). Skipped when the token is unavailable:
+      # pull requests from forks get no secrets (Dependabot has its own SONAR_TOKEN secret).
+      - name: Detect SonarQube Cloud token
+        id: sonar
+        # Only whether the secret exists; the token itself reaches only the analysis step.
+        run: echo "token=${{ secrets.SONAR_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: SonarQube Cloud analysis
+        if: >-
+          steps.detect.outputs.present == 'true' && steps.sonar.outputs.token == 'true'
+          && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          DOCS_ONLY: ${{ steps.detect.outputs.docs_only }}
+        run: |
+          if [ "$DOCS_ONLY" = true ]; then ./gradlew classes testClasses sonar --stacktrace
+          else ./gradlew sonar --stacktrace; fi
 
       - name: Upload reports
         if: failure() && steps.detect.outputs.present == 'true'

@@ -76,7 +76,7 @@ If `CLAUDE.local.md` describes how to run `gh` or `git` on this machine (for exa
    - **Notes**: deviations, follow-ups, modules touched outside the card.
 5. Watch CI with `gh pr checks <n> --watch`, run in the background.
    - PR CI runs Linux only (macOS/Windows minutes are costly). If the change writes files, builds paths, handles line endings or starts processes, also run the cross-platform job on the branch: `gh workflow run ci.yml --ref <branch>` (a stack: the top branch once), then watch it with `gh run watch <id>`. Report its result with the PR. Locally, `-Dline.separator=\r\n` on the test JVM reproduces most Windows line-ending failures.
-   - Once T7.7 is done (the repository must be public first), the SonarQube Cloud quality gate is one of the checks: fix its new issues and coverage findings the same way as build failures. If any check fails, fix it, amend the single commit (`git commit --amend`), and run `git push --force-with-lease`.
+   - The SonarQube Cloud quality gate is a required check: fix its new issues and coverage findings the same way as build failures. If any check fails, fix it, amend the single commit (`git commit --amend`), and run `git push --force-with-lease`.
 6. Report the PR URL and CI status to the user, then stop. Never merge a PR yourself.
 
 ## Stacked PRs (only when the user approved a stacked series)
