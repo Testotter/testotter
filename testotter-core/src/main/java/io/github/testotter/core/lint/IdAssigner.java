@@ -24,8 +24,8 @@ final class IdAssigner {
 
   private static final Pattern PREFIX = Pattern.compile("[A-Z][A-Z0-9]{1,15}");
   private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^A-Z0-9]");
-  private static final Pattern ATX_PREFIX = Pattern.compile("^(\\s{0,3}#{2}\\s+)(.*)$");
-  private static final Pattern LEADING_SPACE = Pattern.compile("^(\\s*)(.*)$");
+  private static final Pattern ATX_PREFIX = Pattern.compile("^(\\s{0,3}+#{2}\\s++)(.*)$");
+  private static final Pattern LEADING_SPACE = Pattern.compile("^(\\s*+)(.*)$");
   private static final int MAX_PREFIX = 16;
   private static final int MIN_DIGITS = 3;
   private static final String[] NO_LINES = {};

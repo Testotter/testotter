@@ -19,7 +19,7 @@ public final class SpecParser {
 
   private static final Pattern LINE_BREAK = Pattern.compile("\\R");
   private static final Pattern CLAUSE_HEADING =
-      Pattern.compile("^(?<id>[A-Z][A-Z0-9]{1,15}-\\d{3,5})\\s+(?<title>.+)$");
+      Pattern.compile("^(?<id>[A-Z][A-Z0-9]{1,15}+-\\d{3,5}+)\\s++(?<title>.+)$");
   private static final Pattern ATX_OPEN = Pattern.compile("^\\s{0,3}#{1,6}(?:\\s+|$)");
   private static final Pattern ATX_CLOSE = Pattern.compile("\\s+#+\\s*$");
   private static final int CLAUSE_LEVEL = 2;

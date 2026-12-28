@@ -15,8 +15,8 @@ import org.commonmark.renderer.html.HtmlRenderer;
  */
 final class MarkdownLines {
 
-  private static final Pattern HEADING = Pattern.compile("^ {0,3}(#{1,6})\\s+(.*?)\\s*#*\\s*$");
-  private static final Pattern ITEM = Pattern.compile("^\\s*(?:[-*+]|\\d+[.)])\\s+(.*)$");
+  private static final Pattern HEADING = Pattern.compile("^ {0,3}+(#{1,6}+)\\s++(.*)$");
+  private static final Pattern ITEM = Pattern.compile("^\\s*+(?:[-*+]|\\d++[.)])\\s++(.*)$");
   private static final Pattern FENCE = Pattern.compile("^ {0,3}(```|~~~).*$");
   private static final Parser PARSER = Parser.builder().build();
   private static final HtmlRenderer RENDERER =
@@ -68,13 +68,42 @@ final class MarkdownLines {
     }
     final Matcher heading = HEADING.matcher(line);
     if (heading.matches()) {
-      return new Rendered("h" + heading.group(1).length(), inline(heading.group(2)));
+      return new Rendered(
+          "h" + heading.group(1).length(), inline(withoutClosingSequence(heading.group(2))));
     }
     final Matcher item = ITEM.matcher(line);
     if (item.matches()) {
       return new Rendered("item", inline(item.group(1)));
     }
     return new Rendered("text", inline(stripped));
+  }
+
+  /**
+   * Removes the closing sequence of an ATX heading: trailing white space, then trailing {@code #},
+   * then white space again. Done in code, not with a lazy pattern, because a pattern such as {@code
+   * (.*?)\s*#*\s*$} backtracks in quadratic time on long lines.
+   */
+  static String withoutClosingSequence(final String text) {
+    int end = trailing(text, text.length(), false);
+    end = trailing(text, end, true);
+    return text.substring(0, trailing(text, end, false));
+  }
+
+  /**
+   * The index before the run of {@code #} (or of {@code \s} white space) that ends at {@code end}.
+   */
+  private static int trailing(final String text, final int end, final boolean hashes) {
+    int index = end;
+    while (index > 0
+        && (hashes ? text.charAt(index - 1) == '#' : isSpace(text.charAt(index - 1)))) {
+      index--;
+    }
+    return index;
+  }
+
+  /** The characters of the regular expression class {@code \s}. */
+  private static boolean isSpace(final char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r';
   }
 
   /**

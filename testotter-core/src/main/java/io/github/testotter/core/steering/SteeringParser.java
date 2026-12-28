@@ -21,7 +21,7 @@ public final class SteeringParser {
 
   private static final String DELIMITER = "---";
   private static final Pattern LINE_BREAK = Pattern.compile("\\R");
-  private static final Pattern LEADING_BLANK_LINES = Pattern.compile("^(?:[ \\t]*\\n)+");
+  private static final Pattern LEADING_BLANK_LINES = Pattern.compile("^(?:[ \\t]*+\\n)++");
   private static final char BYTE_ORDER_MARK = '\uFEFF';
 
   private SteeringParser() {}

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 public abstract class ExtensionContract<T extends TestotterExtension> {
 
   /** Extension IDs are lower-case kebab case, as used in {@code testotter.yaml}. */
-  private static final Pattern ID = Pattern.compile("^[a-z][a-z0-9]*(-[a-z0-9]+)*$");
+  private static final Pattern ID = Pattern.compile("^[a-z][a-z0-9]*+(?:-[a-z0-9]++)*+$");
 
   /** Creates the contract. */
   protected ExtensionContract() {

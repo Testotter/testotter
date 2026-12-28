@@ -19,9 +19,9 @@ import java.util.regex.Pattern;
 public record SpiVersionRange(
     String lower, boolean lowerInclusive, Optional<String> upper, boolean upperInclusive) {
 
-  private static final String VERSION = "\\d+(?:\\.\\d+)*";
+  private static final String VERSION = "\\d++(?:\\.\\d++)*+";
   private static final Pattern RANGE =
-      Pattern.compile("^([\\[(])\\s*(" + VERSION + ")\\s*,\\s*(" + VERSION + ")?\\s*([\\])])$");
+      Pattern.compile("^([\\[(])\\s*+(" + VERSION + ")\\s*+,\\s*+(" + VERSION + ")?\\s*+([\\])])$");
 
   /** Rejects missing components and an upper bound below the lower bound. */
   public SpiVersionRange {

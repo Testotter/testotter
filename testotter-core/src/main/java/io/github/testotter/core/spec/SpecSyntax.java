@@ -6,7 +6,9 @@ import java.util.regex.Pattern;
 public final class SpecSyntax {
 
   /** A {@code <!-- testotter:<name> <argument> -->} marker; group 1 is the name, 2 the argument. */
-  public static final Pattern MARKER = Pattern.compile("<!--\\s*testotter:([A-Za-z-]+)(.*?)-->");
+  public static final Pattern MARKER =
+      Pattern.compile(
+          "<!--\\s*+testotter:([A-Za-z-]+)((?:[^\\-\\n\\r\\u0085\\u2028\\u2029]|-(?!->))*+)-->");
 
   /** A leading list marker ({@code -}, {@code *}, {@code +}, {@code 1.} or {@code 1)}). */
   public static final Pattern LIST_MARKER = Pattern.compile("^\\s*(?:[-*+]|\\d{1,9}[.)])\\s+");
@@ -16,7 +18,7 @@ public final class SpecSyntax {
    * group 1 is the keyword, group 2 the rest.
    */
   public static final Pattern STEP =
-      Pattern.compile("^(given|when|then|and|but)(?![\\w-])\\s*(.*)$", Pattern.CASE_INSENSITIVE);
+      Pattern.compile("^(given|when|then|and|but)(?![\\w-])\\s*+(.*)$", Pattern.CASE_INSENSITIVE);
 
   private SpecSyntax() {}
 }
