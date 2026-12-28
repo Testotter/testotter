@@ -4,8 +4,38 @@ plugins {
 
 description = "Testotter Java language adapter."
 
+// JUnit class paths of the compile-and-run tests (LLD §9.5): the current release and the oldest
+// supported one (O3), to show that the launcher always comes from the user's class path.
+val junitCurrent = configurations.create("junitCurrent") {
+    isCanBeConsumed = false
+}
+val junitOldest = configurations.create("junitOldest") {
+    isCanBeConsumed = false
+}
+
 dependencies {
     api(project(":testotter-spi"))
     implementation(libs.javaparser.core)
+    // Provided at run time by the user's test runtime class path (LLD §3.1, §9.5).
+    compileOnly(libs.junit.platform.launcher.min)
     testImplementation(project(":testotter-tck"))
+    junitCurrent(platform(libs.junit.bom))
+    junitCurrent(libs.junit.jupiter)
+    junitCurrent(libs.junit.platform.launcher)
+    junitOldest(libs.junit.jupiter.min)
+    junitOldest(libs.junit.platform.launcher.min)
+}
+
+class JunitClasspaths(
+    @get:Classpath val current: FileCollection,
+    @get:Classpath val oldest: FileCollection,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf(
+        "-Dtestotter.junit.current=${current.asPath}",
+        "-Dtestotter.junit.oldest=${oldest.asPath}",
+    )
+}
+
+tasks.test {
+    jvmArgumentProviders.add(JunitClasspaths(junitCurrent, junitOldest))
 }

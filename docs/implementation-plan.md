@@ -460,7 +460,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** one violating and one clean fixture per rule; steering lint checks from the `assertj` example enforced; an extension rule (`X-TEST-001`) participates; all built-ins pass the contract.
 
 #### T9.5 Compile and run in-process
-- **Status:** todo
+- **Status:** in review — PR #16
 - **Depends on:** T3.1 · **Modules:** `testotter-lang-java` · **LLD refs:** §9.5
 - **Acceptance:** compile errors mapped to file/line; passing and failing tests reported correctly; class loader closed after run (no file locks on Windows).
 

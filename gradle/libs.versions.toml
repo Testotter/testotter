@@ -23,6 +23,8 @@ snakeyaml-engine = "3.2"
 sonarqube = "7.6.0.18749"
 # Oldest JUnit API that user-facing modules (testotter-junit, testotter-tck) compile against (LLD O3).
 junit-api-min = "5.10.5"
+# Oldest JUnit Platform launcher API that testotter-lang-java compiles against (LLD §9.5).
+junit-platform-min = "1.10.5"
 spotless = "8.12.0"
 
 [libraries]
@@ -42,6 +44,8 @@ junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-jupiter-api-min = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit-api-min" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+junit-platform-launcher-min = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform-min" }
+junit-jupiter-min = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-api-min" }
 picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
 pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
 snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }

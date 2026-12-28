@@ -17,7 +17,6 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.util.List;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import org.junit.jupiter.api.Test;
@@ -115,7 +114,5 @@ class JavaLanguageAdapterTest {
   void laterCapabilitiesAreNotImplementedYet() {
     assertThatThrownBy(() -> adapter.planFile(JavaSpecs.unit("Root"))).hasMessageContaining("T9.1");
     assertThatThrownBy(adapter::guardrailRules).hasMessageContaining("T9.4");
-    assertThatThrownBy(() -> adapter.compile(List.of(), layout)).hasMessageContaining("T9.5");
-    assertThatThrownBy(() -> adapter.run(List.of(), layout)).hasMessageContaining("T9.5");
   }
 }
