@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.51 |
+| Version | 2.52 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -515,6 +515,28 @@ Input: specs, lock, discovered tests, `--clause`/`--spec` filters, `--force`.
 2. Select clauses in states `MISSING_TEST`, `SPEC_CHANGED`, `INPUTS_CHANGED`, `TEST_EDITED` (only with `--force`, otherwise reported and skipped), `CLAUSE_REMOVED` (deletion only, no agent call).
 3. Group by spec file → one `GenerationUnit` per spec (one test class per spec).
 4. Order deterministically by spec path, then clause ID.
+
+Details (T9.1, `io.github.testotter.generate.plan`):
+
+```java
+public final class Planner { public static Plan plan(PlanInput input); }
+public record PlanInput(VerifyInput verify, List<String> specs, List<ClauseId> clauses,
+                        boolean force, boolean tdd) {}       // --spec, --clause, --force, --tdd
+public record Plan(List<GenerationUnit> units, List<ClauseResult> skipped) {}   // skipped: SKIPPED + reason
+public record GenerationUnit(String specPath, Spec spec, List<PlannedClause> targets,
+                             List<PlannedRemoval> removals, List<PlannedRename> renames,
+                             Optional<Path> existingClass) { boolean needsAgent(); }   // targets not empty
+public record PlannedClause(Clause clause, VerifyState state, Optional<DiscoveredTest> test,
+                            Optional<Pending> pending) {}
+public record PlannedRemoval(ClauseId clause, DiscoveredTest test) {}
+public record PlannedRename(ClauseId from, ClauseId to) {}
+```
+
+- **Verifier.** `plan` runs `Verifier.verify(input.verify())`; the caller builds the `VerifyInput` as the engine does for `verify` (§25.2).
+- **Selection** per clause verdict: `MISSING_TEST`, `SPEC_CHANGED` and `INPUTS_CHANGED` are targets. `TEST_EDITED` is a target with `force`, else skipped (`the test was edited by hand; --force regenerates it`). `PENDING` without a test (pending enabled, §5.5) is a target with `tdd`, else skipped (`the clause is pending; --tdd generates a failing test for it`); `PENDING` with its `@TestotterPending` test needs no work. `DUPLICATE_TEST` is skipped (`several managed tests claim the clause: <ids>`). `RENAME_PENDING` is a rename (`renamedFrom` → clause ID), migrated without an agent call (§12.5). `CLAUSE_REMOVED` test verdicts are removals of their spec. `IN_SYNC` needs no work. A clause whose pending marker was removed arrives as `INPUTS_CHANGED` with its test; the orchestrator removes the annotation first (§5.5, T9.6).
+- **Filters.** `specs` are exact spec paths with `/`; empty means all. `clauses` limit targets, skipped clauses, removals (by removed clause ID) and renames (by old or new ID); empty means all. Both filters together select the clauses of the named specs that are listed. A spec path that is not a parsed spec, or a clause ID that is no clause, old ID or removed clause of the selected specs, is `TOE-901`.
+- **Units.** One per spec with at least one target, removal or rename. `existingClass` is the file of the spec's managed test class, chosen as the verifier chooses K (§12.2): the lock's `testClass`, else the first class in discovery order.
+- **Order.** Units by spec path; targets by clause ID; removals by clause ID, then test ID; renames by new clause ID; skipped clauses by spec path, then clause ID. IDs compare as strings.
 
 ### 10.2 Context Builder
 `GenerationContext(Spec spec, List<Clause> targets, EffectiveSteering steering, SubjectModel subject, SupportIndex support, Optional<String> existingClassSource, Budget budget)`
@@ -1154,6 +1176,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-703` | project files (specs) cannot be read or written by an engine operation (§25.2) |
 | `TOE-801` | an agent adapter setting is missing or invalid (§14.1) |
 | `TOE-802` | an agent adapter has no price for the model (§14.1) |
+| `TOE-901` | invalid generation request or setting, such as an unknown `--spec` or `--clause` (§10.1) |
 | `TOE-920` | the running Java has no system compiler (§9.5) |
 | `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
 | `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
@@ -1839,3 +1862,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.49 | 2026-12-28 | SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes` (§23.10); `ProjectLayout.outputDir` with its default (§9.1) |
 | 2.50 | 2026-12-28 | T10.4: built-in steering packs `junit-core`, `assertj`, `awaitility`, `aws-integration`: layout, rules, lint pattern semantics, versions, tests (§7.3) |
 | 2.51 | 2026-12-28 | T9.5: Java adapter compile and run details: class paths and output directory, compiler options, diagnostics, run class loader with the user's launcher, selection, timeout configuration, outcomes (§9.5); launcher API 1.10 `compileOnly` (§3.1); `TOE-920` to `TOE-922` (§17) |
+| 2.52 | 2026-12-28 | T9.1: `Planner` API, selection of every verifier state, filters, units, order (§10.1); `TOE-901` (§17) |
