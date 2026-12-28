@@ -81,6 +81,21 @@ class ConfigLoaderTest {
   }
 
   @Test
+  void viewEscapesListElementsSoTheyReadBackUnchanged() {
+    final TestotterConfig config =
+        ConfigLoader.parse(
+            "testotter: 1\ngenerate: { redact: ['id\\d{3,5}', 'a,b'] }\n",
+            "testotter.yaml",
+            ConfigOverrides.none("cli"));
+
+    assertThat(config.effective().view().get("generate.redact")).contains("id\\\\d{3\\,5},a\\,b");
+    assertThat(config.effective().view().list("generate.redact"))
+        .containsExactly("id\\d{3,5}", "a,b");
+    assertThat(config.effective().view().list("generate.contextAllowlist"))
+        .containsExactly("src/main/java/**", "src/testotterSupport/java/**");
+  }
+
+  @Test
   void requiredExtensionsAreThoseWithRequiredTrue() {
     final TestotterConfig config =
         ConfigFixtures.parse(

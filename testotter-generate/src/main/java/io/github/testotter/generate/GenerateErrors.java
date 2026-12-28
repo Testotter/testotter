@@ -1,6 +1,7 @@
 package io.github.testotter.generate;
 
 import io.github.testotter.model.TestotterException;
+import java.io.IOException;
 
 /** The errors of the generation pipeline ({@code TOE-901}–{@code TOE-919}, LLD §17). */
 public final class GenerateErrors {
@@ -15,10 +16,37 @@ public final class GenerateErrors {
    * @return the exception, {@code TOE-901}
    */
   public static TestotterException invalidRequest(final String message) {
+    return invalidRequest(message, null);
+  }
+
+  /**
+   * An invalid generation setting, with the error that rejected it.
+   *
+   * @param message what is wrong
+   * @param cause the error, or {@code null}
+   * @return the exception, {@code TOE-901}
+   */
+  public static TestotterException invalidRequest(final String message, final Throwable cause) {
     return new TestotterException(
         "TOE-901",
         message,
         "check --spec (spec paths relative to the project, with /), --clause and the generate"
-            + " settings in testotter.yaml");
+            + " settings in testotter.yaml",
+        cause);
+  }
+
+  /**
+   * A file of the generation context cannot be read, such as the managed test class.
+   *
+   * @param file the file, relative to the project
+   * @param cause the I/O error
+   * @return the exception, {@code TOE-902}
+   */
+  public static TestotterException unreadable(final String file, final IOException cause) {
+    return new TestotterException(
+        "TOE-902",
+        "cannot read " + file + " for the generation context: " + cause.getMessage(),
+        "check that the file exists and can be read",
+        cause);
   }
 }

@@ -1,0 +1,5 @@
+{
+  "createdAt": "2026-12-26T00:00:00Z",
+  "testotterBaseline": 1,
+  "tests": ["com.acme.LegacyRefundTest#zeroAmountRefundsNothing"]
+}

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.52 |
+| Version | 2.54 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -548,9 +548,35 @@ Details (T3.4): the support source roots of the layout are scanned in order, fil
 Redaction and context control (R20) run as a chain of `ContextPolicy` extensions (§23.3) over every file read and every string leaving the process. The built-in `default` policy is always first:
 - regexes for AWS keys (`AKIA[0-9A-Z]{16}`), generic secrets (`(?i)(secret|password|token)\s*[:=]\s*\S+`), private key blocks;
 - `generate.redact` (config) adds user patterns;
-- `generate.contextAllowlist` (globs) limits which source files may be read at all. Default: subject file, support sources.
+- `generate.contextAllowlist` (globs) limits which source files may be read at all. Default: the main and support sources, `[src/main/java/**, src/testotterSupport/java/**]` (§26.1).
 
 Organization policies are appended in the order of `extensions.enabled`. A policy may also **reject** a file or the whole context (e.g. data classification); rejection stops the unit with status `blocked_by_policy`.
+
+Details (T9.2, `io.github.testotter.generate.context`):
+
+```java
+public final class DefaultContextPolicy implements ContextPolicy {   // ID "default"
+    public DefaultContextPolicy(List<String> redact, List<String> allowlist);
+    public static DefaultContextPolicy of(EffectiveConfigView config); }   // generate.redact, generate.contextAllowlist
+public final class ContextPolicyChain {
+    public ContextPolicyChain(DefaultContextPolicy builtIn, List<ContextPolicy> extensions);
+    FileDecision admit(Path file, ContextPurpose purpose); Redacted transform(String content, ContentOrigin origin);
+    ContextDecision review(GenerationContextView context); }
+public record Redacted(String text, int redactions) {}
+public final class ContextBuilder {
+    public ContextBuilder(LanguageAdapter adapter, ProjectLayout layout, ContextPolicyChain chain);
+    public ContextResult build(GenerationUnit unit, EffectiveSteering steering, Budget budget); }
+public sealed interface ContextResult { record Built(GenerationContext context); record Blocked(String reason) {
+    List<ClauseResult> results(GenerationUnit unit); } }   // every target BLOCKED_BY_POLICY with the reason
+public record GenerationContext(Spec spec, List<Clause> targets, EffectiveSteering steering, SubjectModel subject,
+        SupportIndex support, Optional<String> existingClassSource, Budget budget,
+        List<Path> files, int redactions) { long contentChars(); }
+public record Budget(BigDecimal maxCostUsd, long maxTokens, int maxClauses) {}   // io.github.testotter.generate, §10.8
+```
+
+- **`default` policy.** Constructed by `testotter-generate` from the effective configuration (`EffectiveConfigView.list`, §26.3), not discovered; it is always first in the chain. `transform` replaces, in this order, private key blocks (`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----` to the matching `END` line), AWS access keys and the values of generic secrets with `[REDACTED]`; a generic secret keeps its key and separator (`password: [REDACTED]`), so a second pass changes nothing. Each `generate.redact` entry is a Java regular expression whose whole match becomes `[REDACTED]`; it should not match inside `[REDACTED]`. `admitFile` allows a file whose project-relative path (with `/`) matches an allowlist glob (the `Glob` syntax of §5.1) and denies any other with `<path> is not in generate.contextAllowlist`; the managed test class (`MANAGED_TEST`) is always allowed. `review` always allows. An invalid pattern or glob is `TOE-901`.
+- **Chain.** `admit` asks every policy in order; the first denial wins. `transform` runs every policy in order; `redactions` counts the policy transforms that changed the text, summed over the context (it goes to `AuditRecord.redactions`, §28.2). `review` returns the first block. Denial and block reasons are prefixed `context policy <id>: `.
+- **Builder.** `describeSubject` and `indexSupport` of the language adapter, then every file of `SubjectModel.files` (`SUBJECT`), `SupportIndex.files` (`SUPPORT`) and the unit's existing managed class (`MANAGED_TEST`) is admitted, in that order; any denial stops the unit (`Blocked` with the reason), so a file outside the allowlist never reaches the agent. The managed class is read as UTF-8 with `\n` line breaks; an unreadable file is `TOE-902`. The steering text (`STEERING`), the subject and support text and the managed class (`SOURCE_FILE`) are transformed; clause text and the final prompt are transformed by the prompt renderer (§10.3). The context keeps the original hashes. `review` then sees `GenerationContextView(specPath, target IDs, files, contentChars)`, where `contentChars` is the length of the steering, subject, support and managed class texts; a block stops the unit. `files` lists the admitted files, project-relative, in reading order without duplicates.
 
 ### 10.3 Prompt and response contract
 Templates are plain text resources of the language adapter, not of `testotter-generate`: the Java adapter ships `prompts/junit-unit@1.md` and `prompts/junit-integration@1.md` and returns them from `promptTemplate(level)` (§9.1). This keeps the current template ID visible to the deterministic path (verify computes `inputsHash`, §8) without loading generation code. Once released, the text of an ID is immutable; any change ships as `<name>@<n+1>` (enforced by a checksum manifest test in the adapter). Each template has the sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API, support index, existing class (if any), clauses to implement, output contract.
@@ -1177,6 +1203,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-801` | an agent adapter setting is missing or invalid (§14.1) |
 | `TOE-802` | an agent adapter has no price for the model (§14.1) |
 | `TOE-901` | invalid generation request or setting, such as an unknown `--spec` or `--clause` (§10.1) |
+| `TOE-902` | a file of the generation context cannot be read (§10.2) |
 | `TOE-920` | the running Java has no system compiler (§9.5) |
 | `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
 | `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
@@ -1450,7 +1477,8 @@ public record Credential(String name, String secret) {}   // toString() never sh
 
 // io.github.testotter.spi.policy
 public sealed interface PolicyDecision { record Allow(); record Deny(String reason); }
-public record EffectiveConfigView(Map<String, String> values) { public Optional<String> get(String key); }
+public record EffectiveConfigView(Map<String, String> values) { public Optional<String> get(String key);
+                                                                 public List<String> list(String key); }   // §26.3
 public record AgentCallView(String operation, String adapterId, String modelId,
                             Map<String, String> settings, List<String> contextFiles, long promptChars) {}
 
@@ -1603,7 +1631,7 @@ agent:
   budget:   { maxCostUsd: 5, maxTokens: 2000000, maxClauses: 200 }
   maxAttempts: 3
 generate:
-  contextAllowlist: ["src/main/java/**"]
+  contextAllowlist: ["src/main/java/**", "src/testotterSupport/java/**"]
   redact: []
   runIntegration: false
   maxTimeoutSeconds: 30
@@ -1651,7 +1679,7 @@ public record TestotterConfig(List<String> specs, String language, Layout layout
 - **Overrides.** `ConfigOverrides.values` replace whole keys. A list key takes a `List`, a settings key takes a `Map` (elements and entries become text). Every other key takes its text or a matching number or boolean, checked like the file. Every invalid override (unknown key, the `testotter` key, wrong type or range) is listed in one `TOE-602`, `<key>: <message>` per line.
 - **Sources.** A default has the location `default`, a file value `<file>:<line>` of its key, an override the front end, such as `gradle` or `cli`.
 - **`render()`** prints one `key = value  # source` line per key, in key order, each ending with `\n`. Lists print as `[a, b]`, settings as `{name: value}`. This is the output of `testotter config` and `testotterConfig`.
-- **`view()`** flattens the configuration for `PolicyEnforcer.checkConfig` (§28): lists are comma-separated, and every setting becomes its own `<key>.<name>` entry, such as `extensions.my-org-policy.settings.required`.
+- **`view()`** flattens the configuration for `PolicyEnforcer.checkConfig` (§28) and the generation pipeline: lists are comma-separated, with `\` and `,` inside an element escaped as `\\` and `\,`, and every setting becomes its own `<key>.<name>` entry, such as `extensions.my-org-policy.settings.required`. `EffectiveConfigView.list(key)` (§23.10) splits such a value back into its elements, so a `generate.redact` pattern like `\d{3,5}` survives the view.
 - **`Extensions.required()`** returns the IDs whose `extensions.<id>.settings.required` is `true`: the report and audit sinks whose failure stops the operation (§23.6, §28.2).
 
 ---
@@ -1793,7 +1821,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 |----------|--------|
 | `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials (hooks and checks in §14.2) |
 | `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); renaming the clause of the first managed fixture test that claims one (`renameClause`, §12.5) makes it claim the new ID and changes only its `testHash`; guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
-| `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
+| `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content. Details (T9.2): every `admitFile` decision over `samplePaths()` × every `ContextPurpose` is the same when asked again, on the same and on a new instance; `transform` of each of `sampleContents()`, the empty string and a binary text (all 256 byte values as ISO-8859-1) is non-null and unchanged by a second pass, for every `ContentKind`; `review` answers an empty and a populated view. Both sample lists can be overridden |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
 | `ReportSinkContract` | `accepts()` is non-null without null elements; `publish` succeeds for a valid document of every accepted kind. `document(kind)` provides it: by default an empty report as the core writes it (`{}` for `GENERATE` until T10); sinks that need a fixture override it. Sinks may throw on failure: `ReportPublisher` isolates failures (§23.6) |
@@ -1863,3 +1891,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.50 | 2026-12-28 | T10.4: built-in steering packs `junit-core`, `assertj`, `awaitility`, `aws-integration`: layout, rules, lint pattern semantics, versions, tests (§7.3) |
 | 2.51 | 2026-12-28 | T9.5: Java adapter compile and run details: class paths and output directory, compiler options, diagnostics, run class loader with the user's launcher, selection, timeout configuration, outcomes (§9.5); launcher API 1.10 `compileOnly` (§3.1); `TOE-920` to `TOE-922` (§17) |
 | 2.52 | 2026-12-28 | T9.1: `Planner` API, selection of every verifier state, filters, units, order (§10.1); `TOE-901` (§17) |
+| 2.54 | 2026-12-28 | T9.2: `default` context policy, `ContextPolicyChain`, `ContextBuilder`, `GenerationContext`, `Budget`, redaction format and blocking (§10.2); `contextAllowlist` default includes the support sources (§10.2, §26.1); escaped lists in `view()` and `EffectiveConfigView.list` (§23.10, §26.3); `ContextPolicyContract` checks (§29); `TOE-902` (§17) |

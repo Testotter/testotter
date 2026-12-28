@@ -68,7 +68,10 @@ final class ConfigSchema {
             ConfigKey.atLeast("agent.budget.maxTokens", ValueType.INTEGER, 2_000_000L, 1),
             ConfigKey.atLeast("agent.budget.maxClauses", ValueType.INTEGER, 200L, 1),
             ConfigKey.atLeast("agent.maxAttempts", ValueType.INTEGER, 3L, 1),
-            ConfigKey.of("generate.contextAllowlist", ValueType.LIST, List.of("src/main/java/**")),
+            ConfigKey.of(
+                "generate.contextAllowlist",
+                ValueType.LIST,
+                List.of("src/main/java/**", "src/testotterSupport/java/**")),
             ConfigKey.of("generate.redact", ValueType.LIST, List.of()),
             ConfigKey.of("generate.runIntegration", ValueType.BOOLEAN, false),
             ConfigKey.atLeast("generate.maxTimeoutSeconds", ValueType.INTEGER, 30L, 1),

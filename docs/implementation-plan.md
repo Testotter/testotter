@@ -442,7 +442,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** given verifier fixtures, selects exactly the documented states; `TEST_EDITED` skipped unless `--force`; deterministic order.
 
 #### T9.2 Context builder and context policies
-- **Status:** todo
+- **Status:** in review — PR #18
 - **Depends on:** T9.1, T2.2, T3.4, T6.2 · **LLD refs:** §10.2, §23.3, §18
 - **Deliverables:** `ContextBuilder` running the `ContextPolicy` chain; built-in `default` policy (secret patterns, `generate.redact`, `generate.contextAllowlist`); `ContextPolicyContract` completed.
 - **Acceptance:** redaction tests for each built-in pattern; files outside the allowlist never appear in the context; a `BLOCK` from a test policy stops the unit with `blocked_by_policy`; method bodies absent unless `contextBodies: true`; built-in policy passes the contract.
