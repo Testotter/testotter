@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.54 |
+| Version | 2.55 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -25,7 +25,7 @@ Phase 1 scope (from HLD Phasing): spec format + lint, layered steering, Java ada
 | O2 | Clause ID scheme | Author-assigned `PREFIX-NNN` (regex `^[A-Z][A-Z0-9]{1,15}-\d{3,5}$`). `testotter lint --fix` assigns the next free number for a prefix. Renames are explicit via `<!-- testotter:renamed-from OLD-ID -->` | Human-readable IDs in reports and test names; deterministic rename handling keeps the lock history |
 | O3 | JUnit / Java baseline | User projects: **Java 21+** (the Gradle plugin and everything it loads run in the build JVM, so Gradle must also run on JDK 21+), **JUnit Jupiter 5.10+ or 6.x**. Generated code uses only JUnit APIs common to both. All Testotter artifacts compile for Java 21 | One Java level for every module, the Gradle daemon and generated tests; Java 21 is an LTS release; raising the minimum later is easy, lowering it is not |
 | O4 | Guardrail rule set | Fixed set G001–G012 (§10.4); steering rules may declare additional lint counterparts using the same rule engine | Enforce the important rules deterministically |
-| O5 | Prompt template versioning | Templates are text resources `prompts/<name>@<n>.md` of the language adapter, exposed by `LanguageAdapter.promptTemplate` (§9.1); `<name>@<n>` is recorded in provenance and is part of `inputsHash` (empty for manual lock entries, §11.1); the text of a released ID never changes | Template changes trigger `INPUTS_CHANGED`, making regeneration explicit |
+| O5 | Prompt template versioning | Templates are text resources `prompts/<name>@<n>.md` of the language adapter, relative to the adapter's package (Java: `io/github/testotter/lang/java/prompts/`), exposed by `LanguageAdapter.promptTemplate` (§9.1); `<name>@<n>` is recorded in provenance and is part of `inputsHash` (empty for manual lock entries, §11.1); the text of a released ID never changes | Template changes trigger `INPUTS_CHANGED`, making regeneration explicit |
 | O6 | Cobertura mapping | §11.4 | Standard tools render spec coverage on markdown |
 | O7 | Distribution | Apache-2.0; Maven group **`io.github.testotter`** (namespace verified through the GitHub organization [github.com/Testotter](https://github.com/Testotter); no domain needed); Gradle plugin ID **`io.github.testotter`** | Change in one place (`gradle.properties`) before first publish |
 
@@ -82,7 +82,7 @@ testotter-spi           → testotter-model
 testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
 testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher 1.10.x (compileOnly, the oldest supported API; §9.5), pitest (Phase 2)
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
-testotter-generate      → testotter-core, testotter-spi
+testotter-generate      → testotter-core, testotter-spi, jackson (agent answers, §10.3)
 testotter-agent-*       → testotter-spi + own SDK (agent-scripted, agent-anthropic and agent-bedrock: + jackson, for their JSON; agent-bedrock: `bedrockruntime` without `netty-nio-client`, as it makes only synchronous calls)
 testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth` (runtime: `sts`, `sso`, `ssooidc` for web identity and IAM Identity Center)
 testotter-cli           → testotter-engine, picocli
@@ -437,6 +437,8 @@ public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
                              Optional<Pending> pending) {}
 ```
 
+`planFile` (Java, T9.3): the class is front matter `testClass`, else `<subject FQCN>SpecTest` for a unit spec (no `subject` is `TOE-301`); `path` is the class's file relative to the managed test source root of the spec's level (`com/acme/RefundServiceSpecTest.java`). The default name of an integration spec without `testClass` comes with T10.2.
+
 `outputDir` is where `compile` writes the generated classes (§9.5). A constructor without it uses `ProjectLayout.DEFAULT_OUTPUT_DIR`, `build/testotter/generate/classes` in the project directory; the front ends set it for generation (T9.8, T9.9).
 
 Discovered via `ServiceLoader<LanguageAdapter>` and selected by `language` in `testotter.yaml` (§24). `guardrailRules` returns the adapter's built-in `GuardrailRule` set (§10.4); the adapter does not evaluate rules itself. The remaining value types are listed in §23.10.
@@ -579,7 +581,7 @@ public record Budget(BigDecimal maxCostUsd, long maxTokens, int maxClauses) {}  
 - **Builder.** `describeSubject` and `indexSupport` of the language adapter, then every file of `SubjectModel.files` (`SUBJECT`), `SupportIndex.files` (`SUPPORT`) and the unit's existing managed class (`MANAGED_TEST`) is admitted, in that order; any denial stops the unit (`Blocked` with the reason), so a file outside the allowlist never reaches the agent. The managed class is read as UTF-8 with `\n` line breaks; an unreadable file is `TOE-902`. The steering text (`STEERING`), the subject and support text and the managed class (`SOURCE_FILE`) are transformed; clause text and the final prompt are transformed by the prompt renderer (§10.3). The context keeps the original hashes. `review` then sees `GenerationContextView(specPath, target IDs, files, contentChars)`, where `contentChars` is the length of the steering, subject, support and managed class texts; a block stops the unit. `files` lists the admitted files, project-relative, in reading order without duplicates.
 
 ### 10.3 Prompt and response contract
-Templates are plain text resources of the language adapter, not of `testotter-generate`: the Java adapter ships `prompts/junit-unit@1.md` and `prompts/junit-integration@1.md` and returns them from `promptTemplate(level)` (§9.1). This keeps the current template ID visible to the deterministic path (verify computes `inputsHash`, §8) without loading generation code. Once released, the text of an ID is immutable; any change ships as `<name>@<n+1>` (enforced by a checksum manifest test in the adapter). Each template has the sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API, support index, existing class (if any), clauses to implement, output contract.
+Templates are plain text resources of the language adapter, not of `testotter-generate`: the Java adapter ships `prompts/junit-unit@1.md` and `prompts/junit-integration@1.md` (package-relative, `io/github/testotter/lang/java/prompts/`, so adapters on one class path cannot collide) and returns them from `promptTemplate(level)` (§9.1). This keeps the current template ID visible to the deterministic path (verify computes `inputsHash`, §8) without loading generation code. Once released, the text of an ID is immutable; any change ships as `<name>@<n+1>` (enforced by a checksum manifest test in the adapter). Each template has the sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API, support index, existing class (if any), clauses to implement, output contract.
 
 Required agent output: a single JSON object (model adapters) or a file written to a given path (CLI agents), validated against this schema:
 
@@ -598,6 +600,17 @@ Required agent output: a single JSON object (model adapters) or a file written t
 
 - The agent always returns the **whole class**; Testotter merges at method level (§10.6).
 - `assertedThenSteps` lists the 0-based indexes (§4) of the clause's `Then`/`And-after-Then` steps that the test asserts; used by guardrail G009 and coverage conditions. Indexes are relative to the clause, so edits elsewhere in the spec do not invalidate them. The prompt shows each step with its index.
+
+Details (T9.3):
+
+- **Template format.** Markdown with `{{name}}` placeholders. A first line that is an HTML comment (`<!-- … -->`) is the template's header and is not sent. The line `<!-- testotter:user -->` separates the system prompt (above: role, rules, output contract) from the user prompt (below: steering, subject, support, existing class, clauses). Placeholders: `testClass`, `specPath` (with `/`), `maxTimeoutSeconds` (`generate.maxTimeoutSeconds`), `output`, `steering` (rendered, or `None.`), `subject` (a `java` code block), `support` (a `java` code block, or `None.`), `existingClass` (a `java` code block, or `None: create the class.`), `clauses`. They are replaced in one pass, so project text is never scanned for placeholders. A template without the marker or with another placeholder is `TOE-903`. CR and CRLF line breaks are read as `\n`.
+- **Output instruction.** `{{output}}` is `Reply with only the JSON object: no Markdown fence, no text before or after it.` for a `MODEL` agent, and ``Write the JSON object, and nothing else, to the file `<file>`. Do not print it, and change no other file.`` for a `CLI_AGENT`, with `<file>` = `AgentRequest.expectedOutputFile` as the agent sees it. The template renders this instruction; the CLI adapter adds none (T10.3). The orchestrator (T9.6) prepares the CLI agent's work directory with only the admitted, redacted files (§18) and reads the answer from `expectedOutputFile` with the same parser.
+- **Clauses.** Each target clause: `## <ID> <title>`, a blank line, one `- [<index>] <Keyword> <text>` line per step (prose steps without a keyword), the example table as a GFM table after `Examples:`, implementation notes as a list after `Implementation notes:`, and `` Steps to assert (`assertedThenSteps`): <indexes> `` (the `Then` steps by effective kind, or `none`). Clauses are separated by a blank line, in target order.
+- **Feedback.** On a retry, the problems of the previous attempt (parser problems, guardrail violations, compile errors, test failures) are appended to the user prompt under `# Feedback on your previous answer` as a numbered list, outside the template, so the template ID does not change between attempts.
+- **Redaction.** The clause text passes the `SPEC` transform, then the system and the user prompt each pass the `PROMPT` transform of the context policy chain (§10.2); their redaction counts add to the context's.
+- **API** (`io.github.testotter.generate.prompt`): `PromptRenderer(ContextPolicyChain).render(PromptTemplate, GenerationContext, PromptOptions) → RenderedPrompt(templateId, systemPrompt, userPrompt, redactions)`; `PromptOptions(testClass, AgentKind agentKind, Optional<String> outputFile, int maxTimeoutSeconds, List<String> feedback)` (a CLI agent needs `outputFile`); `ResponseParser.parse(String text, ResponseExpectation(testClass, targets)) → ParsedResponse` = `Valid(AgentAnswer)` or `Invalid(List<String> problems)`; `AgentAnswer(AnswerStatus status, Optional<String> testClass, Optional<String> source, List<ClauseAnswer> clauses, List<Question> questions, Optional<String> notes)`, `ClauseAnswer(ClauseId id, String method, List<Integer> assertedThenSteps)`, `Question(ClauseId clause, String question)`, `AnswerStatus { OK, AMBIGUOUS, CANNOT_IMPLEMENT }`.
+- **Parsing.** The trimmed text must be exactly one JSON object, optionally inside one Markdown code fence; anything else, trailing content and duplicate keys are a single problem `answer: not a single JSON object…`. The keys are those of the schema above; any other key is a problem, at the top level and inside `clauses` and `questions` entries. `status` is required. `ok` requires `testClass` (equal to the planned class), a non-blank `source` and `clauses`: one entry per target clause (missing, unknown, invalid and repeated IDs are problems), a non-blank `method`, and `assertedThenSteps` with only `Then` step indexes of that clause (whether every one is listed is G009's check, §10.4). `ambiguous` requires at least one valid question naming a target clause. `cannot_implement` requires `notes`. Strings must not be blank. Every problem is one line `<JSON path>: <message>` (e.g. `clauses[0].assertedThenSteps[1]: must be a step index`), in the order found; the orchestrator sends the list back as `PromptOptions.feedback`.
+- **Manifest.** `testotter-lang-java/src/test/resources/prompt-templates.sha256` lists every released template as `<id> sha256:<hex>` of its UTF-8 text. A test fails if a listed text changes, or if a template resource is neither listed nor in the test's not-released-yet set (`junit-integration@1` until T10.2).
 
 ### 10.4 Guardrails (deterministic, `GuardrailRule` SPI)
 
@@ -1204,6 +1217,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-802` | an agent adapter has no price for the model (§14.1) |
 | `TOE-901` | invalid generation request or setting, such as an unknown `--spec` or `--clause` (§10.1) |
 | `TOE-902` | a file of the generation context cannot be read (§10.2) |
+| `TOE-903` | a prompt template cannot be rendered (§10.3) |
 | `TOE-920` | the running Java has no system compiler (§9.5) |
 | `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
 | `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
@@ -1892,3 +1906,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.51 | 2026-12-28 | T9.5: Java adapter compile and run details: class paths and output directory, compiler options, diagnostics, run class loader with the user's launcher, selection, timeout configuration, outcomes (§9.5); launcher API 1.10 `compileOnly` (§3.1); `TOE-920` to `TOE-922` (§17) |
 | 2.52 | 2026-12-28 | T9.1: `Planner` API, selection of every verifier state, filters, units, order (§10.1); `TOE-901` (§17) |
 | 2.54 | 2026-12-28 | T9.2: `default` context policy, `ContextPolicyChain`, `ContextBuilder`, `GenerationContext`, `Budget`, redaction format and blocking (§10.2); `contextAllowlist` default includes the support sources (§10.2, §26.1); escaped lists in `view()` and `EffectiveConfigView.list` (§23.10, §26.3); `ContextPolicyContract` checks (§29); `TOE-902` (§17) |
+| 2.55 | 2026-12-28 | T9.3: prompt template format, placeholders, user marker, output instruction, clause text, feedback, redaction, renderer and parser API, parsing rules, checksum manifest (§10.3); package-relative template resources (O5, §10.3); Java `planFile` (§9.1); `testotter-generate` uses Jackson (§3.1); `TOE-903` (§17) |

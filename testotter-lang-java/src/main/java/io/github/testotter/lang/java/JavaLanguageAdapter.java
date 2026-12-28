@@ -94,8 +94,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
   @Override
   public PromptTemplate promptTemplate(final Level level) {
     final String id = "junit-" + level.name().toLowerCase(Locale.ROOT) + "@1";
-    try (InputStream in =
-        JavaLanguageAdapter.class.getResourceAsStream("templates/" + id + ".md")) {
+    try (InputStream in = JavaLanguageAdapter.class.getResourceAsStream("prompts/" + id + ".md")) {
       return new PromptTemplate(id, new String(in.readAllBytes(), StandardCharsets.UTF_8));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -168,7 +167,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
 
   @Override
   public GeneratedFilePlan planFile(final Spec spec) {
-    throw notYet("T9.1");
+    return FilePlans.plan(spec);
   }
 
   @Override

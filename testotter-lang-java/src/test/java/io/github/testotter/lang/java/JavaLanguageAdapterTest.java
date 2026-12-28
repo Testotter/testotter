@@ -39,7 +39,10 @@ class JavaLanguageAdapterTest {
   void promptTemplatesHaveTheReleasedIds() {
     assertThat(adapter.promptTemplate(Level.UNIT).id()).isEqualTo("junit-unit@1");
     assertThat(adapter.promptTemplate(Level.INTEGRATION).id()).isEqualTo("junit-integration@1");
-    assertThat(adapter.promptTemplate(Level.UNIT).text()).startsWith("<!-- Placeholder");
+    assertThat(adapter.promptTemplate(Level.UNIT).text())
+        .startsWith("<!-- Prompt template junit-unit@1")
+        .contains("\n<!-- testotter:user -->\n");
+    assertThat(adapter.promptTemplate(Level.INTEGRATION).text()).startsWith("<!-- Placeholder");
   }
 
   @Test
@@ -112,7 +115,6 @@ class JavaLanguageAdapterTest {
 
   @Test
   void laterCapabilitiesAreNotImplementedYet() {
-    assertThatThrownBy(() -> adapter.planFile(JavaSpecs.unit("Root"))).hasMessageContaining("T9.1");
     assertThatThrownBy(adapter::guardrailRules).hasMessageContaining("T9.4");
   }
 }
