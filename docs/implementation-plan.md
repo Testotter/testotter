@@ -437,7 +437,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 ### M9 — Generation Pipeline and Release 0.2
 
 #### T9.1 Planner
-- **Status:** todo
+- **Status:** in review — PR #15
 - **Depends on:** T4.1 · **Modules:** `testotter-generate` · **LLD refs:** §10.1
 - **Acceptance:** given verifier fixtures, selects exactly the documented states; `TEST_EDITED` skipped unless `--force`; deterministic order.
 

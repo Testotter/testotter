@@ -9,7 +9,7 @@ hint: <hint>
 
 and exits with `3` for `TOE-401` and `2` for every other code (LLD §27.1). The Gradle plugin fails the task with the same message and hint.
 
-The first digit is the area: `1` lock and baseline files, `2` steering, `3` language adapter, `4` policy and audit, `5` coverage and reports, `6` configuration and extensions, `7` engine operations, `8` agent adapters.
+The first digit is the area: `1` lock and baseline files, `2` steering, `3` language adapter, `4` policy and audit, `5` coverage and reports, `6` configuration and extensions, `7` engine operations, `8` agent adapters, `9` generation.
 
 Gradle task names appear in some hints; the CLI equivalents are `testotter generate`, `testotter coverage` and `testotter baseline`.
 
@@ -40,6 +40,7 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-703](#toe-703) | project files cannot be read or written |
 | [TOE-801](#toe-801) | invalid agent adapter setting |
 | [TOE-802](#toe-802) | no price for the model |
+| [TOE-901](#toe-901) | invalid generation request or setting |
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
 | [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
@@ -206,6 +207,12 @@ agent:
       inputUsdPerMTok: "<USD per million input tokens>"
       outputUsdPerMTok: "<USD per million output tokens>"
 ```
+
+## TOE-901
+
+A generation request or setting is invalid: `--spec` names a spec that does not exist or does not parse, or `--clause` names a clause that none of the selected specs has (LLD §10.1).
+
+- Hint: check --spec (spec paths relative to the project, with /), --clause and the generate settings in testotter.yaml.
 
 ## TOE-920
 
