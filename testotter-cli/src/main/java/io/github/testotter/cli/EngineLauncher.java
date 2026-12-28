@@ -23,40 +23,56 @@ import java.util.stream.Stream;
 /**
  * Creates the engine of a command (LLD §27.1): the configuration of the project, the CLI's own
  * class path ({@code lib/}) as the built-in extension source and every {@code --extensions-dir} as
- * an external one.
+ * an external one. Only {@code generate} opens the generation class path ({@code lib/generate/},
+ * §25.3), a second built-in source that also provides the generation service.
  */
 final class EngineLauncher {
 
   private EngineLauncher() {}
 
+  /**
+   * Opens the engine.
+   *
+   * @param paths resolves the path options
+   * @param options the common options
+   * @param context the streams, clock and working directory
+   * @param runtimeClasspath the runtime class path of generated tests for {@code generate}; empty
+   *     for the deterministic commands, which never open the generation class path
+   * @return the engine and the class loaders to close with it
+   */
   static LaunchedEngine open(
-      final CliPaths paths, final CommonOptions options, final CliContext context) {
-    final Path projectDir = paths.projectDir();
+      final CliPaths paths,
+      final CommonOptions options,
+      final CliContext context,
+      final Optional<String> runtimeClasspath) {
     final List<URLClassLoader> loaders = new ArrayList<>();
-    for (final Path dir : options.extensionsDirs()) {
-      loaders.add(jars(paths.directory("--extensions-dir", dir)));
-    }
-    final List<ExtensionSource> sources = new ArrayList<>();
-    sources.add(ExtensionSource.builtIn(Thread.currentThread().getContextClassLoader()));
-    loaders.forEach(loader -> sources.add(ExtensionSource.external(loader)));
-    final Optional<Path> config =
-        options.config().map(file -> Path.of(paths.inProject("--config", file)));
-    final EngineEnvironment env =
-        new EngineEnvironment(
-            projectDir,
-            Optional.empty(),
-            classpath(paths, options.classpath(), File.pathSeparator),
-            projectDir.resolve("build/testotter"),
-            sources,
-            context.clock(),
-            warning -> context.err().print("warning: " + warning + "\n"),
-            System.getProperty("user.name", "unknown"));
     boolean created = false;
     try {
+      for (final Path dir : options.extensionsDirs()) {
+        loaders.add(jars(paths.directory("--extensions-dir", dir)));
+      }
+      final List<ExtensionSource> sources = new ArrayList<>();
+      sources.add(ExtensionSource.builtIn(Thread.currentThread().getContextClassLoader()));
+      final Optional<Path> generationDir =
+          runtimeClasspath.map(classpath -> GenerationClassPath.directory());
+      final Optional<URLClassLoader> generation = generationDir.map(GenerationClassPath::open);
+      generation.ifPresent(loader -> sources.add(ExtensionSource.builtIn(loader)));
+      loaders.forEach(loader -> sources.add(ExtensionSource.external(loader)));
+      generation.ifPresent(loaders::add);
+      EngineEnvironment env = environment(paths, options, context, sources);
+      if (generation.isPresent()) {
+        env =
+            env.withGenerationService(
+                    GenerationClassPath.service(generation.get(), generationDir.get()))
+                .withTestRuntimeClasspath(
+                    classpath(paths, runtimeClasspath.get(), File.pathSeparator));
+      }
+      final Optional<Path> config =
+          options.config().map(file -> Path.of(paths.inProject("--config", file)));
       final LaunchedEngine launched =
           new LaunchedEngine(
               TestotterEngine.create(
-                  ConfigLoader.load(projectDir, config, ConfigOverrides.none("cli")), env),
+                  ConfigLoader.load(paths.projectDir(), config, ConfigOverrides.none("cli")), env),
               loaders);
       created = true;
       return launched;
@@ -65,6 +81,23 @@ final class EngineLauncher {
         LaunchedEngine.close(loaders);
       }
     }
+  }
+
+  private static EngineEnvironment environment(
+      final CliPaths paths,
+      final CommonOptions options,
+      final CliContext context,
+      final List<ExtensionSource> sources) {
+    final Path projectDir = paths.projectDir();
+    return new EngineEnvironment(
+        projectDir,
+        Optional.empty(),
+        classpath(paths, options.classpath(), File.pathSeparator),
+        projectDir.resolve("build/testotter"),
+        sources,
+        context.clock(),
+        warning -> context.err().print("warning: " + warning + "\n"),
+        System.getProperty("user.name", "unknown"));
   }
 
   /**
@@ -81,7 +114,7 @@ final class EngineLauncher {
   }
 
   /** A class loader over the JAR files of a directory, by file name. */
-  private static URLClassLoader jars(final Path dir) {
+  static URLClassLoader jars(final Path dir) {
     try (Stream<Path> files = Files.list(dir)) {
       final URL[] urls =
           files

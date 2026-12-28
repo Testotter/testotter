@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * A copy of the {@code refunds} fixture project of the core pipeline tests (plan T4.4), and engines
@@ -40,6 +41,14 @@ final class EngineFixture {
 
   /** An engine with a configuration and optional user extensions, all enabled by the YAML. */
   TestotterEngine engine(final String yaml, final Map<Class<?>, List<Class<?>>> extensions) {
+    return engine(yaml, extensions, UnaryOperator.identity());
+  }
+
+  /** An engine whose environment is adjusted, for example with a generation service. */
+  TestotterEngine engine(
+      final String yaml,
+      final Map<Class<?>, List<Class<?>>> extensions,
+      final UnaryOperator<EngineEnvironment> adjust) {
     final List<ExtensionSource> sources = new ArrayList<>();
     sources.add(ExtensionSource.builtIn(Thread.currentThread().getContextClassLoader()));
     if (!extensions.isEmpty()) {
@@ -48,9 +57,10 @@ final class EngineFixture {
     }
     return TestotterEngine.create(
         ConfigLoader.parse(yaml, ConfigLoader.DEFAULT_FILE, ConfigOverrides.none("test")),
-        EngineEnvironment.of(dir, sources)
-            .withClock(Clock.fixed(NOW, ZoneOffset.UTC))
-            .withWarnings(warnings::add));
+        adjust.apply(
+            EngineEnvironment.of(dir, sources)
+                .withClock(Clock.fixed(NOW, ZoneOffset.UTC))
+                .withWarnings(warnings::add)));
   }
 
   TestotterEngine engine(final String yaml) {

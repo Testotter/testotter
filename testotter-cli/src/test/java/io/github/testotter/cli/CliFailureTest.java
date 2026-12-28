@@ -56,7 +56,8 @@ class CliFailureTest {
           {"baseline"},
           {"lock", "--spec", CliFixture.SPEC},
           {"impact"},
-          {"config"}
+          {"config"},
+          {"generate"}
         }) {
       final String[] args = new String[command.length + 2];
       System.arraycopy(command, 0, args, 0, command.length);

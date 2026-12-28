@@ -100,6 +100,20 @@ public final class TestotterEngine implements AutoCloseable {
   }
 
   /**
+   * Generates managed tests with the generation service of the environment (LLD §10, §25.3).
+   *
+   * @param options what to generate
+   * @return the result of every planned clause and {@code report.json}
+   * @throws io.github.testotter.model.TestotterException {@code TOE-401} if a policy denies the
+   *     configuration or an agent call; {@code TOE-905} if the environment has no generation
+   *     service; {@code TOE-906} if two specs generate the same test class; the errors of the
+   *     generation service
+   */
+  public GenerateResult generate(final GenerateOptions options) {
+    return GenerateOperation.run(context, options);
+  }
+
+  /**
    * Lists the clauses whose inputs changed, by cause (LLD §16.4, Phase 1).
    *
    * @param options the options
@@ -121,9 +135,9 @@ public final class TestotterEngine implements AutoCloseable {
     return context.config().effective();
   }
 
-  /** Releases nothing yet; the generation class loader is closed here once it exists (§25.3). */
+  /** Releases nothing: the front end that created the generation class loader closes it (§25.3). */
   @Override
   public void close() {
-    // The deterministic operations hold no resources.
+    // The engine holds no resources.
   }
 }

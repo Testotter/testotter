@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.19 |
+| Version | 2.20 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -100,8 +100,8 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 **Pending items** (owner = repository owner, else the task that takes it):
 - Owner: resolve S8569 in SonarQube Cloud so the quality gate of `main` passes (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
-- `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; decide in T9.8 whether to report it as a configuration error.
-- T9.8/T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations; `--debug-prompts`; detect two specs that resolve to the same test class.
+- Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
+- T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
 - T10.2: default class name of an integration spec without `testClass`; release `junit-integration@1` in the template manifest.
 - T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012.
 - T10.6: the sample extension extends `GuardrailRuleContract` with an `X-<ORG>-NNN` rule ID and overrides `samples()`.
@@ -486,7 +486,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** regenerating one clause leaves all other methods byte-identical; ambiguity → no file written; TDD mode adds `@TestotterPending` from the spec to the accepted red test; removing a pending marker leads to annotation removal and relock without an agent call; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
 #### T9.8 `GenerationService` and engine integration
-- **Status:** todo
+- **Status:** in review — PR #28
 - **Depends on:** T9.7, T6.4 · **Modules:** `testotter-generate`, `testotter-engine`, `testotter-cli` · **LLD refs:** §23.9, §25.3, §27
 - **Deliverables:** `GenerationService` implementation; `engine.generate` using the isolated class loader; `testotter generate` loading `lib/generate/` only for that command; CLI exit code 3 for policy denial.
 - **Acceptance:** `testotter verify` never opens `lib/generate/` (asserted with a class-loading listener); `testotter generate` with the scripted adapter then `testotter verify` passes end to end.
@@ -735,3 +735,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.17 | 2026-12-28 | T7.6: Plugin Portal approved, release smoke test passed; owner items updated (§3) |
 | 2.18 | 2026-12-28 | T9.6: verification repositories deleted (T7.6, §3); T9.6 pending items done; the checks that need writing move from T9.6 to T9.7 |
 | 2.19 | 2026-12-28 | T9.7: merge in the language adapter with google-java-format in process; T9.9 uses `processIsolation` with the formatter's JVM flags |
+| 2.20 | 2026-12-28 | T9.8: pending items for the class paths of generation and the cross-drive follow-up updated |
