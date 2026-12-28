@@ -1,0 +1,6 @@
+4: import of java.lang.invoke.MethodHandles; test through the public API, not reflection
+5: import of java.lang.reflect.Field; test through the public API, not reflection
+12: getDeclaredField is reflection; test through the public API of the subject
+13: setAccessible is reflection; test through the public API of the subject
+14: trySetAccessible is reflection; test through the public API of the subject
+14: getDeclaredConstructor is reflection; test through the public API of the subject

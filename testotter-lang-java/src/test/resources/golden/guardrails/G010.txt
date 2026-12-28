@@ -1,0 +1,8 @@
+7: on-demand import of com.acme.internal.*; import the allowed types one by one
+4: com.acme.internal.Secrets is not the subject, a driver, a probe or a support type; use only their API
+6: com.acme.Ledger is not the subject, a driver, a probe or a support type; use only their API
+15: com.acme.Audit is not the subject, a driver, a probe or a support type; use only their API
+16: com.acme.db.Connection is not the subject, a driver, a probe or a support type; use only their API
+16: com.acme.db.Pool is not the subject, a driver, a probe or a support type; use only their API
+17: com.acme.Clock is not the subject, a driver, a probe or a support type; use only their API
+18: com.acme.Limits is not the subject, a driver, a probe or a support type; use only their API

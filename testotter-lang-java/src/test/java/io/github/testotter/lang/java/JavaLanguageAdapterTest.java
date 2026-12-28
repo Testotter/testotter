@@ -1,13 +1,13 @@
 package io.github.testotter.lang.java;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.testotter.model.Level;
 import io.github.testotter.model.TestotterException;
+import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.SubjectModel;
@@ -114,7 +114,11 @@ class JavaLanguageAdapterTest {
   }
 
   @Test
-  void laterCapabilitiesAreNotImplementedYet() {
-    assertThatThrownBy(adapter::guardrailRules).hasMessageContaining("T9.4");
+  void guardrailRulesAreTheBuiltInsG001ToG012() {
+    assertThat(adapter.guardrailRules())
+        .extracting(GuardrailRule::ruleId)
+        .containsExactly(
+            "G001", "G002", "G003", "G004", "G005", "G006", "G007", "G008", "G009", "G010", "G011",
+            "G012");
   }
 }

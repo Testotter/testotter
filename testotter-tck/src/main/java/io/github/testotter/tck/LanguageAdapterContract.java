@@ -3,6 +3,8 @@ package io.github.testotter.tck;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.testotter.model.ClauseId;
+import io.github.testotter.spi.guardrail.GuardrailRule;
+import io.github.testotter.spi.guardrail.GuardrailViolation;
 import io.github.testotter.spi.lang.DiscoveredTest;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
@@ -11,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,8 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
  * ExtensionContract}, discovery on the adapter's fixture project, and {@code testHash} and {@code
  * fixtureHash} stability: formatting-only edits keep both, a token edit of a test method changes
  * only that test's hash, and a token edit of shared fixture code changes only the {@code
- * fixtureHash}; renaming a clause (LLD §12.5) changes only the renamed test's hash. The guardrail
- * check follows with the first built-in guardrail rules (T9.4).
+ * fixtureHash}; renaming a clause (LLD §12.5) changes only the renamed test's hash; the built-in
+ * guardrail rules give equal results on repeated checks of {@link GuardrailSample#defaults()}.
  */
 // The checks are public: they are API that extension projects inherit from another package. The
 // method count is the contract: one hook per fixture input and one method per check (LLD §29).
@@ -167,6 +170,28 @@ public abstract class LanguageAdapterContract extends ExtensionContract<Language
     final String key = "test:" + test.id();
     assertThat(after.remove(key)).as("testHash after the rename").isNotEqualTo(before.remove(key));
     assertThat(after).as("other hashes after the rename").isEqualTo(before);
+  }
+
+  /**
+   * Every built-in guardrail rule ({@code guardrailRules()}, LLD §10.4) gives equal results when
+   * the default samples are checked twice, and on new rule instances.
+   */
+  @Test
+  public void guardrailRulesAreDeterministic() {
+    final List<List<GuardrailViolation>> expected = guardrailChecks(extension());
+    assertThat(guardrailChecks(extension())).as("guardrail checks").isEqualTo(expected);
+  }
+
+  private static List<List<GuardrailViolation>> guardrailChecks(final LanguageAdapter adapter) {
+    final List<GuardrailRule> rules = adapter.guardrailRules();
+    final List<List<GuardrailViolation>> results = new ArrayList<>();
+    for (final GuardrailSample sample : GuardrailSample.defaults()) {
+      for (final GuardrailRule rule : rules) {
+        results.add(rule.check(sample.file(), sample.clause(), sample.steering()));
+        results.add(rule.check(sample.file(), sample.clause(), sample.steering()));
+      }
+    }
+    return results;
   }
 
   /**

@@ -4,6 +4,12 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.testotter.model.ClauseId;
+import io.github.testotter.model.Level;
+import io.github.testotter.spi.guardrail.ClauseView;
+import io.github.testotter.spi.guardrail.EffectiveSteeringView;
+import io.github.testotter.spi.guardrail.GeneratedFileView;
+import io.github.testotter.spi.guardrail.GuardrailRule;
+import io.github.testotter.spi.guardrail.GuardrailViolation;
 import io.github.testotter.spi.lang.DiscoveredTest;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
@@ -13,6 +19,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +56,27 @@ class LanguageAdapterContractFailureTest {
     @Override
     public String renameClause(final DiscoveredTest test, final ClauseId newId) {
       return String.join("\n", lines(test.file())) + "\n";
+    }
+  }
+
+  /** Returns a guardrail rule whose violation counts the checks. */
+  private static final class CountingRules extends ToyLanguageAdapter {
+    private final AtomicInteger checks = new AtomicInteger();
+
+    @Override
+    public List<GuardrailRule> guardrailRules() {
+      return List.of(
+          new ConfigurableRule("X-TEST-001", Set.of(Level.UNIT), List.of()) {
+            @Override
+            public List<GuardrailViolation> check(
+                final GeneratedFileView file,
+                final ClauseView clause,
+                final EffectiveSteeringView steering) {
+              return List.of(
+                  new GuardrailViolation(
+                      "X-TEST-001", "check " + checks.incrementAndGet(), Optional.empty()));
+            }
+          });
     }
   }
 
@@ -87,6 +117,15 @@ class LanguageAdapterContractFailureTest {
   }
 
   @TempDir private Path dir;
+
+  @Test
+  void nonDeterministicGuardrailRulesFail() {
+    final CountingRules adapter = new CountingRules();
+
+    assertThatThrownBy(contract(adapter, List.of())::guardrailRulesAreDeterministic)
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("guardrail checks");
+  }
 
   @Test
   void unexpectedTestIdsFail() {

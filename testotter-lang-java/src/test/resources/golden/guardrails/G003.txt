@@ -1,0 +1,3 @@
+12: empty catch block; assert the exception with assertThatThrownBy
+16: catch of Throwable neither rethrows nor asserts; let it fail the test or assert it
+21: catch of IllegalArgumentException | java.lang.RuntimeException neither rethrows nor asserts; let it fail the test or assert it

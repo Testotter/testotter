@@ -1,0 +1,2 @@
+2: the package is 'com.acme.other', but src/testotterTest/java/com/acme/RefundServiceSpecTest.java needs package 'com.acme'
+-: the file declares no top-level class RefundServiceSpecTest; return that class

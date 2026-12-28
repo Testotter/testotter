@@ -1,0 +1,9 @@
+4: steering rule assertj.no-hamcrest forbids the import org.hamcrest.MatcherAssert.assertThat
+7: steering rule assertj.no-hamcrest forbids the import org.hamcrest.Matchers
+19: steering rule assertj.no-junit-asserts forbids the call org.junit.jupiter.api.Assertions.assertEquals
+20: steering rule assertj.no-junit-asserts forbids the call org.junit.jupiter.api.Assertions.assertTrue
+21: steering rule assertj.no-junit-asserts forbids the call org.junit.jupiter.api.Assertions.assertFalse
+24: steering rule junit.no-nested forbids the annotation @Nested
+25: steering rule junit.no-tags forbids the annotation @org.junit.jupiter.api.Tag
+-: steering rule assertj.required requires an import matching org.assertj.core.api.*
+16: steering rule timeouts.short allows timeouts of at most 10 s, not 20 s

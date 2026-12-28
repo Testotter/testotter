@@ -454,7 +454,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** golden rendered prompt for the refund fixture; editing the text of a template without bumping its `@n` fails the build; bumping the ID makes locked generated clauses `INPUTS_CHANGED` and leaves manual entries `IN_SYNC`; malformed responses produce feedback text usable for a retry.
 
 #### T9.4 Guardrail rules G001–G012
-- **Status:** todo
+- **Status:** in review — PR #19
 - **Depends on:** T3.4, T2.1, T0.5 · **Modules:** `testotter-lang-java`, `testotter-tck` · **LLD refs:** §10.4, §23.4
 - **Deliverables:** G001–G012 as built-in `GuardrailRule`s; `GuardrailRuleContract` completed; rule runner merging built-in and extension rules.
 - **Acceptance:** one violating and one clean fixture per rule; steering lint checks from the `assertj` example enforced; an extension rule (`X-TEST-001`) participates; all built-ins pass the contract.

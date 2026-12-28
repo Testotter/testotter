@@ -46,6 +46,7 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
 | [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
+| [TOE-930](#toe-930) | an extension guardrail rule failed |
 
 ## TOE-101
 
@@ -245,3 +246,9 @@ The Java adapter runs generated tests with the JUnit Platform Launcher of the te
 The class output directory of generation (`build/testotter/generate/classes` by default) cannot be deleted, created or written, for example because a file is in its place or another process holds a file in it (LLD §9.5).
 
 - Hint: check that the directory is writable and no other process holds files in it.
+
+## TOE-930
+
+An extension guardrail rule threw an exception or returned `null` while `testotterGenerate` checked a generated file, so the unit stops: the agent cannot fix a broken rule (LLD §23.4). The message names the rule and the extension.
+
+- Hint: fix or disable the extension; its TCK contract (`GuardrailRuleContract`) shows the failing check.

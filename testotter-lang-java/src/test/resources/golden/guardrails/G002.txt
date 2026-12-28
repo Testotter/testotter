@@ -1,0 +1,7 @@
+17: @Disabled skips tests; remove it, every test must run
+21: @Ignore skips tests; remove it, every test must run
+25: @DisabledOnOs skips tests; remove it, every test must run
+26: @EnabledIfEnvironmentVariable skips tests; remove it, every test must run
+28: assumeTrue can skip the test; set up the state the clause needs instead
+29: assumeThat can skip the test; set up the state the clause needs instead
+30: assumingThat can skip the test; set up the state the clause needs instead

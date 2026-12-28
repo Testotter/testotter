@@ -1,0 +1,3 @@
+11: test method assertsInHelperOnly asserts nothing; assert the outcome of each Then step in the method itself
+16: test method nothing asserts nothing; assert the outcome of each Then step in the method itself
+21: test method abstractTest asserts nothing; assert the outcome of each Then step in the method itself
