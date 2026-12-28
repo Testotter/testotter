@@ -40,6 +40,9 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-703](#toe-703) | project files cannot be read or written |
 | [TOE-801](#toe-801) | invalid agent adapter setting |
 | [TOE-802](#toe-802) | no price for the model |
+| [TOE-920](#toe-920) | no system Java compiler |
+| [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
+| [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
 
 ## TOE-101
 
@@ -203,3 +206,21 @@ agent:
       inputUsdPerMTok: "<USD per million input tokens>"
       outputUsdPerMTok: "<USD per million output tokens>"
 ```
+
+## TOE-920
+
+Generation compiles the generated tests in process with the system Java compiler (`javax.tools`), and the running Java has none: it is a JRE, not a JDK (LLD §9.5).
+
+- Hint: run Gradle or the testotter CLI on a JDK 21+, not a JRE.
+
+## TOE-921
+
+The Java adapter runs generated tests with the JUnit Platform Launcher of the test runtime class path, and `org.junit.platform.launcher.core.LauncherFactory` cannot be loaded from it, or the platform fails to run, for example because no test engine is on it (LLD §9.5). The Gradle plugin adds both to the `testotterTest` runtime class path (LLD §16.2).
+
+- Hint: put org.junit.platform:junit-platform-launcher and a JUnit engine of the same JUnit release on the test runtime class path.
+
+## TOE-922
+
+The class output directory of generation (`build/testotter/generate/classes` by default) cannot be deleted, created or written, for example because a file is in its place or another process holds a file in it (LLD §9.5).
+
+- Hint: check that the directory is writable and no other process holds files in it.

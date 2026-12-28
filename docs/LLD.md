@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.50 |
+| Version | 2.51 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -80,7 +80,7 @@ testotter-junit         → junit-jupiter-api 5.10.x, the oldest supported API (
 testotter-model                     (no deps)
 testotter-spi           → testotter-model
 testotter-core          → testotter-model, testotter-spi, commonmark-java, snakeyaml-engine, jackson
-testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher (compileOnly), pitest (Phase 2)
+testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher 1.10.x (compileOnly, the oldest supported API; §9.5), pitest (Phase 2)
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
 testotter-generate      → testotter-core, testotter-spi
 testotter-agent-*       → testotter-spi + own SDK (agent-scripted, agent-anthropic and agent-bedrock: + jackson, for their JSON; agent-bedrock: `bedrockruntime` without `netty-nio-client`, as it makes only synchronous calls)
@@ -495,6 +495,15 @@ Details (T3.1):
 - Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
 - Run: JUnit Platform `LauncherFactory` with a `URLClassLoader` over compiled output + `testotterTestRuntimeClasspath`; select by `MethodSelector`; collect results with a `TestExecutionListener` (status, duration, failure message, stack trace truncated to 40 lines).
 - Integration-level clauses are compiled but **not run** during generation unless `testotter.generate.runIntegration = true` (environment is the developer's responsibility, D8).
+
+Details (T9.5):
+- **Class paths.** `compile` uses `ProjectLayout.compileClasspath` and `run` uses `ProjectLayout.testRuntimeClasspath`. For generation they are `testotterTestCompileClasspath` and `testotterTestRuntimeClasspath`, which the front ends fill (T9.8, T9.9); deterministic operations pass the main compile class path and no runtime class path. Classes go to `ProjectLayout.outputDir()` (default `build/testotter/generate/classes`), which `compile` deletes and creates empty first, and which `run` puts in front of the runtime class path. A directory that cannot be cleaned or created fails with `TOE-922`.
+- **Compile.** The system compiler of the running JDK (`ToolProvider.getSystemJavaCompiler()`; none, on a JRE, is `TOE-920`). Generated files are compiled from their `source` in memory and are not written; every `.java` file of the support roots (a missing root is skipped; files sorted by path) is compiled with them. Options: `-encoding UTF-8 -proc:none -g -implicit:none -Xlint:none`, no `--release`, because the same JVM runs the classes. Only `ERROR` diagnostics become `CompileError`s: `file` is the `GeneratedFile.path` as given or the support file, `projectDir` for a diagnostic without source; `line` is 0 without position; the message is `getMessage(Locale.ROOT)` with `\n` line breaks. Errors are sorted by file (with `/`), then line. The file manager is closed after the call.
+- **Run class loader.** A `URLClassLoader` over `outputDir` + the runtime class path, parent = the platform class loader, so no Testotter, Gradle or CLI class is visible to the tests. The launcher, the engines and the tests all come from this loader, so the launcher always matches the user's JUnit release (5.10+ or 6.x, O3; the plugin adds `junit-platform-launcher` to that class path, §16.2). The adapter compiles its `LauncherBridge` against the oldest launcher API (`junit-platform-launcher` 1.10, `compileOnly`, §3.1) and defines it, with its nested classes, inside the run loader from its own class files; the bridge exchanges only JDK types (`List<String>` in, `List<Map<String,String>>` out). The run loader is the thread context class loader during the run and is closed afterwards (try-with-resources), as is the `LauncherSession`, so no JAR or class file stays open (Windows file locks). A runtime class path on which `LauncherFactory` cannot be loaded, or on which the JUnit Platform fails (e.g. no engine), is `TOE-921`.
+- **Selection.** A test ID `a.b.C#m` (nested: `a.b.Outer$Inner#m`) is resolved to the class and its declared method named `m` (one per clause, G007) and selected with `selectMethod(Class, Method)`, so parameterized, repeated and factory methods are found without parameter types. IDs that are not found are not selected; if none is found, no engine runs.
+- **Configuration.** Every run sets `junit.jupiter.execution.timeout.default = 30 s` (the default of `testotter.guardrails.maxTimeoutSeconds`, G005) and `junit.jupiter.execution.timeout.thread.mode.default = SEPARATE_THREAD`, so a hanging generated test fails instead of blocking generation; an explicit `@Timeout` (bounded by G005) wins. The user's `junit-platform.properties` on the runtime class path applies otherwise.
+- **Outcomes.** One `TestOutcome` per requested ID, in request order (duplicates repeated). The method's node and every node below it (invocations, dynamic tests) count: `FAILED` if any failed, else `SKIPPED` if any was skipped or aborted (assumption), else `PASSED`; a failing container above it (e.g. `@BeforeAll`) fails it, a skipped one skips it. `duration` is the method node's run time. `failureMessage` is the first failure's `toString()` (the abort's for `SKIPPED`); `stackTrace` is its `printStackTrace` with `\n` line breaks, the first 40 lines. An ID whose class or method does not exist is `FAILED` with `test not found: <id>`; a method that the engine does not run (not a test) is `FAILED` with `test did not run: <id>`, so the validation loop (§10.5) can feed both back to the agent.
+- **Scope.** `run` does not know clause levels: the orchestrator (T9.6) leaves integration-level tests out unless `runIntegration` is set. Standard output of the tests is not captured, and `System.exit` is not intercepted.
 
 ---
 
@@ -1145,6 +1154,9 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-703` | project files (specs) cannot be read or written by an engine operation (§25.2) |
 | `TOE-801` | an agent adapter setting is missing or invalid (§14.1) |
 | `TOE-802` | an agent adapter has no price for the model (§14.1) |
+| `TOE-920` | the running Java has no system compiler (§9.5) |
+| `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
+| `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
 
 ---
 
@@ -1826,3 +1838,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.48 | 2026-12-28 | T7.6: publishing conventions (§2), staging repository, release smoke test and release workflow (§20) |
 | 2.49 | 2026-12-28 | SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes` (§23.10); `ProjectLayout.outputDir` with its default (§9.1) |
 | 2.50 | 2026-12-28 | T10.4: built-in steering packs `junit-core`, `assertj`, `awaitility`, `aws-integration`: layout, rules, lint pattern semantics, versions, tests (§7.3) |
+| 2.51 | 2026-12-28 | T9.5: Java adapter compile and run details: class paths and output directory, compiler options, diagnostics, run class loader with the user's launcher, selection, timeout configuration, outcomes (§9.5); launcher API 1.10 `compileOnly` (§3.1); `TOE-920` to `TOE-922` (§17) |

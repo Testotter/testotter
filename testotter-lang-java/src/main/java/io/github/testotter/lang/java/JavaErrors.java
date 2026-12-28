@@ -1,6 +1,7 @@
 package io.github.testotter.lang.java;
 
 import io.github.testotter.model.TestotterException;
+import java.nio.file.Path;
 
 /** Error codes of the Java adapter (LLD §17). */
 final class JavaErrors {
@@ -10,6 +11,15 @@ final class JavaErrors {
 
   /** A Java source file cannot be read or parsed. */
   static final String UNPARSEABLE = "TOE-302";
+
+  /** The running Java has no system compiler (a JRE, not a JDK). */
+  static final String NO_COMPILER = "TOE-920";
+
+  /** The JUnit Platform cannot run on the test runtime class path. */
+  static final String NO_PLATFORM = "TOE-921";
+
+  /** The class output directory cannot be cleaned or written. */
+  static final String OUTPUT_FAILED = "TOE-922";
 
   private JavaErrors() {}
 
@@ -34,6 +44,30 @@ final class JavaErrors {
         UNPARSEABLE,
         "cannot parse " + file + ": " + problem,
         "fix the Java source so that it compiles",
+        cause);
+  }
+
+  static TestotterException noCompiler() {
+    return new TestotterException(
+        NO_COMPILER,
+        "the running Java has no system compiler (javax.tools)",
+        "run Gradle or the testotter CLI on a JDK 21+, not a JRE");
+  }
+
+  static TestotterException noPlatform(final String problem, final Throwable cause) {
+    return new TestotterException(
+        NO_PLATFORM,
+        "the JUnit Platform cannot run the generated tests: " + problem,
+        "put org.junit.platform:junit-platform-launcher and a JUnit engine of the same JUnit"
+            + " release on the test runtime class path",
+        cause);
+  }
+
+  static TestotterException outputFailed(final Path dir, final Throwable cause) {
+    return new TestotterException(
+        OUTPUT_FAILED,
+        "cannot clean or write the class output directory " + dir.toString().replace('\\', '/'),
+        "check that the directory is writable and no other process holds files in it",
         cause);
   }
 }

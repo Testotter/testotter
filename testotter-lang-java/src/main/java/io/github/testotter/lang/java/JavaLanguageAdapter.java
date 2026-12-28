@@ -176,14 +176,32 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     throw notYet("T9.4");
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Compiles the files with the support sources in process into {@link
+   * ProjectLayout#outputDir()}, which is emptied first (LLD §9.5).
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-920} without a system Java
+   *     compiler, {@code TOE-922} if the output directory cannot be cleaned or written
+   */
   @Override
   public CompileResult compile(final List<GeneratedFile> files, final ProjectLayout layout) {
-    throw notYet("T9.5");
+    return SourceCompiler.system().compile(files, layout);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Runs the tests with the JUnit Platform of the test runtime class path over the classes of
+   * the last {@link #compile}, in a class loader that is closed afterwards (LLD §9.5).
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-921} if the JUnit Platform
+   *     cannot be loaded or fails
+   */
   @Override
   public TestRunResult run(final List<String> testIds, final ProjectLayout layout) {
-    throw notYet("T9.5");
+    return new TestRunner(loader -> {}).run(testIds, layout);
   }
 
   private static UnsupportedOperationException notYet(final String task) {
