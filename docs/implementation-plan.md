@@ -507,7 +507,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** passes the contract with the fake script; documented `@Tag("live")` test.
 
 #### T10.4 Steering packs
-- **Status:** todo
+- **Status:** in review — PR #14
 - **Depends on:** T2.2 · **Modules:** `testotter-steering/*`
 - **Deliverables:** `junit-core` (naming `@DisplayName` with clause ID and title, AAA layout, one behaviour per test, no logic in tests), `assertj`, `awaitility` (eventual outcomes, bounded waits, poll intervals), `aws-integration` (driver/probe usage, idempotent setup, no shared mutable state).
 - **Acceptance:** each pack has lint counterparts where applicable and a test that loads it through the resolver.
