@@ -69,15 +69,36 @@ final class JavaFixture {
 
   static ProjectLayout layout(final List<Path> mainSources, final List<Path> classpath) {
     return new ProjectLayout(
-        Path.of("."), mainSources, List.of(), List.of(), List.of(), classpath, List.of());
+        projectDir(mainSources),
+        mainSources,
+        List.of(),
+        List.of(),
+        List.of(),
+        classpath,
+        List.of());
   }
 
   static ProjectLayout testLayout(final List<Path> managed, final List<Path> handWritten) {
     return new ProjectLayout(
-        Path.of("."), List.of(), List.of(), managed, handWritten, List.of(), List.of());
+        projectDir(managed), List.of(), List.of(), managed, handWritten, List.of(), List.of());
   }
 
   static ProjectLayout layout(final Path main) {
     return layout(List.of(main), List.of());
+  }
+
+  /**
+   * The project directory of a copied fixture: the directory above {@code src/<set>/java}. The
+   * working directory is not used, because on Windows it may be on another drive than the temporary
+   * directory, and paths on different drives cannot be made relative to each other.
+   */
+  private static Path projectDir(final List<Path> roots) {
+    if (!roots.isEmpty()) {
+      final Path root = roots.get(0).toAbsolutePath().normalize();
+      if (root.getNameCount() >= 3 && root.getParent().getParent().endsWith("src")) {
+        return root.getParent().getParent().getParent();
+      }
+    }
+    return Path.of(".");
   }
 }
