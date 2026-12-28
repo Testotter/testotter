@@ -70,7 +70,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 6/7 done |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
@@ -373,7 +373,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
 
 #### T7.6 Release 0.1
-- **Status:** in review — PR #10
+- **Status:** done — PR #10 (released as `v0.1.0`)
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
