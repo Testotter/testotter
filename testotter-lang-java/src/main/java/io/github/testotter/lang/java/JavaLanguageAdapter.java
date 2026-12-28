@@ -172,7 +172,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
 
   @Override
   public List<GuardrailRule> guardrailRules() {
-    throw notYet("T9.4");
+    return io.github.testotter.lang.java.guardrail.JavaGuardrails.rules();
   }
 
   /**
@@ -201,10 +201,6 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
   @Override
   public TestRunResult run(final List<String> testIds, final ProjectLayout layout) {
     return new TestRunner(loader -> {}).run(testIds, layout);
-  }
-
-  private static UnsupportedOperationException notYet(final String task) {
-    return new UnsupportedOperationException("not implemented yet (" + task + ")");
   }
 
   static String sha256(final String text) {

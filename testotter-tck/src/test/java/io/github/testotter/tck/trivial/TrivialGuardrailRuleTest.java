@@ -8,6 +8,7 @@ import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.guardrail.GuardrailViolation;
 import io.github.testotter.tck.GuardrailRuleContract;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** A trivial guardrail rule passes {@link GuardrailRuleContract}. */
@@ -31,7 +32,7 @@ class TrivialGuardrailRuleTest extends GuardrailRuleContract {
 
     @Override
     public String ruleId() {
-      return "T001";
+      return "X-TEST-001";
     }
 
     @Override
@@ -44,7 +45,10 @@ class TrivialGuardrailRuleTest extends GuardrailRuleContract {
         final GeneratedFileView file,
         final ClauseView clause,
         final EffectiveSteeringView steering) {
-      return List.of();
+      // Reading the Path value is not file system access, so the contract allows it.
+      return file.path().isAbsolute()
+          ? List.of(new GuardrailViolation(ruleId(), "the path is absolute", Optional.empty()))
+          : List.of();
     }
   }
 }

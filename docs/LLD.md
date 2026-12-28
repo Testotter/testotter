@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.55 |
+| Version | 2.56 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -98,7 +98,7 @@ Enforced by ArchUnit tests (`DeterministicPathHasNoAiDependencyTest`): no class 
 |--------|--------------|
 | testotter-model | `io.github.testotter.model` |
 | testotter-spi | `io.github.testotter.spi` (`.agent`, `.lang`, `.steering`, `.context`, `.guardrail`, `.policy`, `.audit`, `.credentials`, `.report`, `.generate`) |
-| testotter-core | `io.github.testotter.core` (`.spec`, `.lint`, `.steering`, `.hash`, `.lock`, `.verify`, `.coverage`, `.report`) |
+| testotter-core | `io.github.testotter.core` (`.spec`, `.lint`, `.steering`, `.hash`, `.lock`, `.verify`, `.coverage`, `.report`, `.guardrail`) |
 | testotter-engine | `io.github.testotter.engine` |
 | testotter-cli | `io.github.testotter.cli` |
 | testotter-tck | `io.github.testotter.tck` |
@@ -622,7 +622,7 @@ G001–G012 are built-in `GuardrailRule` implementations shipped by the language
 | G002 | No `@Disabled`, `@Ignore`, `assumeTrue/assumeFalse` |
 | G003 | No empty `catch` blocks; no `catch (Throwable|Exception)` without rethrow or assertion |
 | G004 | No `Thread.sleep` |
-| G005 | Awaitility / `@Timeout` bounds ≤ `testotter.guardrails.maxTimeoutSeconds` (default 30) |
+| G005 | Awaitility / `@Timeout` bounds ≤ `generate.maxTimeoutSeconds` (default 30) |
 | G006 | Every test method has ≥ 1 assertion call (AssertJ, JUnit `Assertions`, Awaitility `untilAsserted`, Mockito `verify`) |
 | G007 | Each target clause has exactly one method with `@TestotterClause(id)`; class has `@TestotterSpec(path)` |
 | G008 | No reflection on production classes (`setAccessible`, `getDeclaredField`) |
@@ -632,6 +632,23 @@ G001–G012 are built-in `GuardrailRule` implementations shipped by the language
 | G012 | Steering lint rules (`forbidImport`, `forbidCall`, `forbidAnnotation`, `requireImport`, `maxTimeoutSeconds`) |
 
 Violations are fed back to the agent on retry as a numbered list.
+
+Details (T9.4):
+- **Rules.** `JavaGuardrails.rules()` (package `io.github.testotter.lang.java.guardrail`) creates G001–G012; `guardrailRules()` returns them. Extension IDs are `java-g001` … `java-g012`, `spiRange` `[0.1,1.0)`, and every rule applies to both levels. They are not registered with `ServiceLoader`, so they never pass through the extension registry and cannot be disabled (§24).
+- **Name resolution.** The rules parse the source with JavaParser (level 21) and resolve names from the file alone, without a class path, so a result depends only on the source text. A simple type name is the type of a single-type import, a type or type parameter declared in the file, a public `java.lang` type of Java 21 (a fixed list), or else in the file's package or a package imported on demand: every candidate is kept, and a check that finds any matching candidate counts it. A dotted name that starts with an upper-case name is a type, resolved as above; one that starts with a lower-case name that is not a variable, field or parameter of the file is a qualified name up to its first upper-case name. The owner of an unqualified call is the type it is statically imported from (a single static import wins over on-demand ones), and none if the file declares a method of that name. A call on a variable or expression has no owner. Annotations match by simple name (§9.2) unless said otherwise.
+- **Unparseable source.** G001 reports `the source does not parse: <problem>` at the problem's line; the other rules report nothing for that file.
+- **G001.** `path` must be relative, below `managedRoot` (after normalising `.` and `..`), end in `.java` and equal `plannedPath`; the package must match the directories below `managedRoot` (none: the default package) and a top-level type must have the file's name.
+- **G002.** Annotations `@Ignore`, `@Disabled*` and `@Enabled*` (the JUnit conditions); calls named `assume*` or `assuming*` whose owner is in `org.junit.` or `org.assertj.`.
+- **G003.** An empty `catch` block (comments do not count); a `catch` of `Throwable`, `Exception` or `RuntimeException` (also in a multi-catch) whose block has no `throw` and no assertion call (G006).
+- **G004.** `sleep` calls owned by `java.lang.Thread` or by a `java.util.concurrent.TimeUnit` constant.
+- **G005.** Bounds: `@Timeout(n)` or `@Timeout(value = n, unit = …)` (default seconds); `assertTimeout` and `assertTimeoutPreemptively` of `org.junit.jupiter.api.Assertions`; `atMost`, `timeout`, `waitAtMost` and `setDefaultTimeout` with arguments, owned by `org.awaitility.` or `org.mockito.` or called on a chain that starts with such a call (`await().atMost(…)`). A bound is `(n, TimeUnit.X)`, a `Duration.ofNanos/ofMillis/ofSeconds/ofMinutes/ofHours/ofDays(n)` or `Duration.of(n, ChronoUnit.X)`, or for `timeout(n)` milliseconds (Mockito); `n` is an `int` or `long` literal. Any other bound cannot be verified and is a violation. The limit is the setting `maxTimeoutSeconds` (default 30), which the rule runner passes (§23.4). With a steering `maxTimeoutSeconds` lint (G012), the smaller limit applies in effect.
+- **G006.** In the test methods (§9.2) of the file, at least one call in the method's own body (lambdas included, helper methods not) whose name starts with `assert` or is `fail`, `verify`, `verifyNoInteractions`, `verifyNoMoreInteractions`, `then`, `until` or `untilAsserted`. A test method without a body fails.
+- **G007.** Exactly one method carries `@TestotterClause` with the target clause's ID as a string literal, and it is a test method; a top-level type carries `@TestotterSpec` with the clause's `specPath` as a string literal.
+- **G008.** Calls named `setAccessible`, `trySetAccessible`, `getDeclaredField(s)`, `getDeclaredMethod(s)` or `getDeclaredConstructor(s)` on any receiver, and imports from `java.lang.reflect` or `java.lang.invoke`.
+- **G009.** `assertedThenSteps` lists every step whose effective kind is `THEN` (`Then`, and `And`/`But` whose nearest preceding `Given`/`When`/`Then` is a `Then`; prose steps do not count) exactly once, and nothing else. These violations have no line.
+- **G010.** Imports (the type of a static import), type names, annotation names and type-qualified names (call scopes and field accesses) must resolve to an allowed name: one in `java.`, `javax.`, `org.junit.`, `org.opentest4j.`, `org.assertj.`, `org.mockito.`, `org.awaitility.`, `org.hamcrest.` or `io.github.testotter.junit.`, a type declared in the file, or an entry of `ClauseView.allowedTypes` or a member or nested type of one. An on-demand import of another package is a violation. Each unknown name is reported once, at its first use.
+- **G011.** The first non-blank line, stripped, matches `^// Generated by Testotter( .*)? DO NOT EDIT\.$`; the prompt templates ask for `// Generated by Testotter from <spec path>. DO NOT EDIT.`
+- **G012.** Each lint of the effective steering. A pattern matches a resolved fully qualified name; `*` matches any characters, dots included; every other character must match exactly. `forbidImport`: an import name (`a.b.C`, `a.b.C.member`, `a.b.*`) matches. `requireImport`: no import matches (violation without a line). `forbidAnnotation`: the annotation name matches. `forbidCall`: `<owner>.<method>` matches for an owner of the call. `maxTimeoutSeconds`: a literal bound (G005) exceeds the argument. Every violation has rule ID `G012`, and its message names the steering rule, such as `steering rule assertj.no-hamcrest forbids the import org.hamcrest.Matchers`.
 
 ### 10.5 Validation loop (per GenerationUnit)
 
@@ -1221,6 +1238,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-920` | the running Java has no system compiler (§9.5) |
 | `TOE-921` | the JUnit Platform cannot run on the test runtime class path (§9.5) |
 | `TOE-922` | the class output directory cannot be cleaned or written (§9.5) |
+| `TOE-930` | an extension guardrail rule failed (§23.4) |
 
 ---
 
@@ -1363,6 +1381,27 @@ public interface GuardrailRule extends TestotterExtension {
 ```
 
 Rules must be deterministic and side-effect free (TCK verifies repeated calls give equal results).
+
+Rule IDs are `G` and three digits for built-in rules and `X-<org>-NNN` (upper-case letters and digits, groups joined by `-`) for extension rules.
+
+Runner (T9.4, `io.github.testotter.core.guardrail`, used by the validation loop, §10.5):
+
+```java
+public record GuardrailTarget(ClauseView clause, EffectiveSteeringView steering) {}
+public final class GuardrailRunner {
+    public static final String RULE_FAILED = "TOE-930";
+    public static final String MAX_TIMEOUT_SETTING = "maxTimeoutSeconds";
+    public static GuardrailRunner create(List<GuardrailRule> builtIns, List<GuardrailRule> extensions,
+                                         int maxTimeoutSeconds);          // generate.maxTimeoutSeconds
+    public List<GuardrailViolation> check(GeneratedFileView file, List<GuardrailTarget> targets);
+    public static String feedback(List<GuardrailViolation> violations);
+}
+```
+
+- `create` initialises each built-in rule (`LanguageAdapter.guardrailRules()`) with `ExtensionContext(id, {maxTimeoutSeconds: n})`; extension rules come initialised from the registry (§24.1). Built-ins run first, in their order, then extensions by `order()`, then ID.
+- `check` runs, for each target clause in order, every rule whose `appliesTo` contains the clause level. Equal violations are kept once; the result is sorted by line (no line last), then rule ID, then message.
+- An extension rule that throws, or returns `null` or a `null` element, stops the unit with `TOE-930` (`guardrail rule <rule ID> of extension <id> failed: <message>`): the agent cannot fix it. A built-in rule that throws is an internal error and propagates.
+- `feedback` renders the numbered list for the agent: `<n>. <rule ID> (line <l>): <message>`, without the parentheses when there is no line, each line ending with `\n`.
 
 ### 23.5 `SteeringSource`
 
@@ -1525,7 +1564,7 @@ Every decision type has static factories: `FileDecision.allow()` / `deny(reason)
 2. **Enablement:** built-in extensions are enabled by default; any other extension runs only if its `id` is listed in `extensions.enabled`. An enabled ID that is not found → configuration error.
 3. **Compatibility:** the engine compares each extension's `spiRange()` with its own `testotter-spi` version; incompatible → configuration error naming the extension and both versions.
 4. **Settings:** `extensions.<id>.settings` (map) is passed to `init`.
-5. **Disabling built-ins:** `extensions.disabled` may switch off built-in agent adapters and sinks (e.g. a private distribution removing `anthropic`). The built-in `default` context policy and built-in guardrails cannot be disabled.
+5. **Disabling built-ins:** `extensions.disabled` may switch off built-in agent adapters and sinks (e.g. a private distribution removing `anthropic`). The built-in `default` context policy and built-in guardrails cannot be disabled; the guardrails come from `LanguageAdapter.guardrailRules()`, not from the registry (§10.4).
 6. **Versioning policy:** `testotter-spi` follows strict semver from 1.0. Additions are minor (default methods only); removals or signature changes are major and are preceded by one minor release with `@Deprecated(forRemoval = true)`.
 
 ### 24.1 `ExtensionRegistry` (`io.github.testotter.engine.extension`)
@@ -1542,7 +1581,7 @@ public final class ExtensionRegistry {
 }
 ```
 
-- **Built-in or not.** An extension is built in if the engine constructs it (`builtIns`, such as the report sinks of §23.6) or it is found through a built-in source. Built-in sources hold the distribution's own class path: in Gradle the plugin class path and `testotterGenerator`, in the CLI `lib/`. User extensions come from external sources: `testotterExtensions` and `--extensions-dir`. `mandatory` lists the IDs that cannot be disabled: the `default` context policy and the language adapter's guardrail rules.
+- **Built-in or not.** An extension is built in if the engine constructs it (`builtIns`, such as the report sinks of §23.6) or it is found through a built-in source. Built-in sources hold the distribution's own class path: in Gradle the plugin class path and `testotterGenerator`, in the CLI `lib/`. User extensions come from external sources: `testotterExtensions` and `--extensions-dir`. `mandatory` lists the IDs that cannot be disabled: the `default` context policy. The language adapter's guardrail rules are not discovered by the registry, so they cannot be disabled either (§10.4).
 - **Discovery.** For every SPI in `SPIS`, `builtIns` first, then `ServiceLoader` over every source in order. A provider class found more than once, for example through a parent and a child class loader, is taken once, from the first place. Discovery creates every provider to read its `id()`. Extensions that do not run are never checked or initialised.
 - **Selection.** An extension runs if its ID is not in `extensions.disabled`, and it is built in or listed in `extensions.enabled`. An extension implementing several SPIs appears under each of them.
 - **Checks**, in this order, each a `TestotterException`:
@@ -1606,13 +1645,13 @@ public final class TestotterVersion { static String current(); static String spi
 - Wrap every agent call with policy and audit (§28).
 
 Behaviour (T6.4):
-- **Creation.** `create` loads the registry (§24.1) with `spiVersion = TestotterVersion.spi()`, mandatory IDs `{default}` (the language adapter's guardrail IDs join with T9.4) and the built-ins it constructs: `report-json`, `report-cobertura` (if `coverage.cobertura`), `report-html` (if `coverage.html`), all with `outputDir`, and `audit-file`. The `env` credential provider comes from the built-in source (§23.7). The language adapter is the running `LanguageAdapter` whose ID is `language`; none is `TOE-701`. The layout is `env.layout()`, or else `layout` of the configuration resolved against the project, with `compileClasspath` from the environment.
+- **Creation.** `create` loads the registry (§24.1) with `spiVersion = TestotterVersion.spi()`, mandatory IDs `{default}` (the language adapter's guardrail rules are not registry extensions, §10.4) and the built-ins it constructs: `report-json`, `report-cobertura` (if `coverage.cobertura`), `report-html` (if `coverage.html`), all with `outputDir`, and `audit-file`. The `env` credential provider comes from the built-in source (§23.7). The language adapter is the running `LanguageAdapter` whose ID is `language`; none is `TOE-701`. The layout is `env.layout()`, or else `layout` of the configuration resolved against the project, with `compileClasspath` from the environment.
 - **Policy.** Every operation first calls `PolicyChain.checkConfig(<operation>, effective().view())` with the operation `lint`, `verify`, `coverage`, `baseline`, `lock`, `impact` or `config` (§28.3); the audit context uses the environment's clock and user, `TestotterVersion.current()`, and the project directory name as project ID.
 - **Project snapshot.** Each operation reads the project when it runs: specs under `<root>/**/*.md` for every `specs` root, steering (a `JarSteeringSource` over `steering.packs`, a `REPO` `DirectorySteeringSource` per `steering.dirs` entry in list order, then the `SteeringSource` extensions), discovery and hashes from the language adapter, lock files, and the current `clauseHash` and `inputsHash` components of every clause (§8; manual entries use the empty template ID, `pendingFlag` honours `verify.pending.enabled`). Read errors of the spec tree are `TOE-703`.
 - **Reports.** `lint`, `verify` and `coverage` publish `LINT`, `VERIFY` and `COVERAGE` through `ReportPublisher(reportSinks, extensions.required(), warnings)` (§23.6).
 - **lint.** With `fix`, the auto-fixes are written (`LintFixer.fix`), then the specs are parsed and linted again; the result holds the findings after fixing and the fixed spec paths. A spec that cannot be written is `TOE-703`.
 - **verify.** `Verifier.verify` on the snapshot with the baseline of `verify.orphans.baseline`, `verify.orphans.exclude` and `verify.pending.enabled`, then `VerifyReport.judge` with the policy of §12.3 (`inputsChanged: fail`, `orphans.failOnNew: false`) and the environment's clock.
-- **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` is empty until the guardrails G006 and G009 exist (T9.4), so no clause reaches L3 yet.
+- **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` stays empty, so no clause reaches L3 yet: G006 and G009 exist (T9.4), but G009 needs the `assertedThenSteps` of each test, which the engine does not read yet (a follow-up task).
 - **baseline.** `BaselineService(clock).create(discovered tests)` is written to `verify.orphans.baseline`; `added` and `removed` compare with the previous file.
 - **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and, for a `RENAME_PENDING` clause, the test of the old ID's lock entry must still exist (`the test of the renamed clause <old> is gone`). Renamed clauses are migrated (§12.5): after the refusal check the adapter rewrites their tests, the project is read again, and the old entry moves to the new ID. Locking is all or nothing: if any target is refused, nothing is written. Otherwise each other target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
 - **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
@@ -1834,9 +1873,9 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | Contract | Checks |
 |----------|--------|
 | `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials (hooks and checks in §14.2) |
-| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); renaming the clause of the first managed fixture test that claims one (`renameClause`, §12.5) makes it claim the new ID and changes only its `testHash`; guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
+| `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); renaming the clause of the first managed fixture test that claims one (`renameClause`, §12.5) makes it claim the new ID and changes only its `testHash`; every rule of `guardrailRules()` gives equal results on repeated checks of `GuardrailSample.defaults()`, also on new rule instances. The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content. Details (T9.2): every `admitFile` decision over `samplePaths()` × every `ContextPurpose` is the same when asked again, on the same and on a new instance; `transform` of each of `sampleContents()`, the empty string and a binary text (all 256 byte values as ISO-8859-1) is non-null and unchanged by a second pass, for every `ContentKind`; `review` answers an empty and a populated view. Both sample lists can be overridden |
-| `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
+| `GuardrailRuleContract` | `ruleId()` is `G` and three digits or `X-<org>-NNN` (§23.4); `appliesTo()` is non-empty; repeated checks, on the same and a new instance, give equal results; violations are not `null`, carry the rule's ID, a non-blank message and a line ≥ 1 if any; no file system or network access, checked two ways without a security manager or agent: statically, the classes that the rule class and the classes of its package it reaches refer to (constant-pool `CONSTANT_Class` entries) include no file, channel, network, ZIP/JAR or process API (`java.io.File*`, `RandomAccessFile`, `java.nio.file` except `Path`, `java.nio.channels`, `java.net` except `URI`, `URLEncoder`, `URLDecoder`, `ZipFile`, `JarFile`, `ProcessBuilder`), and at run time, JDK Flight Recorder records no `jdk.FileRead`, `jdk.FileWrite`, `jdk.SocketRead` or `jdk.SocketWrite` event on the test thread while the samples are checked a second time (the first run loads classes). Inputs: `samples()`, by default `GuardrailSample.defaults()` (a Java test class that passes the built-in rules and one that breaks most of them, for `REFUND-001` with the `assertj` steering lints); I/O on other threads is not seen |
 | `SteeringSourceContract` | `layer()` is set; every document parses with the core `SteeringParser`; rule-set IDs are unique within the source; loading twice returns equal documents. `context()` can be overridden to point at a fixture project (default: the working directory) |
 | `ReportSinkContract` | `accepts()` is non-null without null elements; `publish` succeeds for a valid document of every accepted kind. `document(kind)` provides it: by default an empty report as the core writes it (`{}` for `GENERATE` until T10); sinks that need a fixture override it. Sinks may throw on failure: `ReportPublisher` isolates failures (§23.6) |
 | `CredentialProviderContract` | unknown names return empty (`unknownName()`, default `testotter-tck.unknown-credential`); the secret of `knownName()` (optional, default empty) is in neither the credential's nor the provider's `toString()` |
@@ -1907,3 +1946,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.52 | 2026-12-28 | T9.1: `Planner` API, selection of every verifier state, filters, units, order (§10.1); `TOE-901` (§17) |
 | 2.54 | 2026-12-28 | T9.2: `default` context policy, `ContextPolicyChain`, `ContextBuilder`, `GenerationContext`, `Budget`, redaction format and blocking (§10.2); `contextAllowlist` default includes the support sources (§10.2, §26.1); escaped lists in `view()` and `EffectiveConfigView.list` (§23.10, §26.3); `ContextPolicyContract` checks (§29); `TOE-902` (§17) |
 | 2.55 | 2026-12-28 | T9.3: prompt template format, placeholders, user marker, output instruction, clause text, feedback, redaction, renderer and parser API, parsing rules, checksum manifest (§10.3); package-relative template resources (O5, §10.3); Java `planFile` (§9.1); `testotter-generate` uses Jackson (§3.1); `TOE-903` (§17) |
+| 2.56 | 2026-12-28 | T9.4: guardrail rule details and name resolution, `generate.maxTimeoutSeconds` (§10.4); rule ID format and `GuardrailRunner` in `core.guardrail` (§3.2, §23.4); built-in guardrails come from the language adapter, not the registry (§24, §24.1, §25.2); `strongTests` still empty (§25.2); `GuardrailRuleContract` checks and the `LanguageAdapterContract` guardrail check (§29); `TOE-930` (§17) |
