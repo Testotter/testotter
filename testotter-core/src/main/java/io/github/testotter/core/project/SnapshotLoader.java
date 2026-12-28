@@ -1,8 +1,9 @@
-package io.github.testotter.engine;
+package io.github.testotter.core.project;
 
 import io.github.testotter.core.lock.LockFile;
 import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.spec.ParsedSpec;
+import io.github.testotter.core.steering.LoadedSteering;
 import io.github.testotter.core.verify.CurrentSpec;
 import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Spec;
@@ -41,9 +42,11 @@ final class SnapshotLoader {
         fixtureHashes.computeIfAbsent(test.file(), adapter::fixtureHash);
       }
     }
+    final LoadedSteering steering =
+        ProjectSnapshot.loadSteering(layout.projectDir(), project.steeringSources());
     final ClauseHasher hasher =
         new ClauseHasher(
-            ProjectSnapshot.loadSteering(layout.projectDir(), project.steeringSources()),
+            steering,
             adapter,
             layout,
             adapter.indexSupport(layout).hash(),
@@ -66,6 +69,6 @@ final class SnapshotLoader {
       }
     }
     return new ProjectSnapshot(
-        parsed, discovery, testHashes, fixtureHashes, locks, specs, inputs, invalid);
+        parsed, discovery, testHashes, fixtureHashes, locks, specs, inputs, invalid, steering);
   }
 }

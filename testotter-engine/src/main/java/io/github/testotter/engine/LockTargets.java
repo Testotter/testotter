@@ -2,6 +2,7 @@ package io.github.testotter.engine;
 
 import io.github.testotter.core.lock.LockEntry;
 import io.github.testotter.core.lock.LockFile;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.spec.ParsedSpec;
 import io.github.testotter.core.verify.ClauseVerdict;
 import io.github.testotter.core.verify.VerifyState;

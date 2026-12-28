@@ -28,16 +28,22 @@ import java.util.function.Consumer;
  */
 final class TestRunner {
 
-  /** Default per-test timeout: the default of {@code testotter.guardrails.maxTimeoutSeconds}. */
-  static final String TIMEOUT = "30 s";
+  private static final String TIMEOUT_KEY = "junit.jupiter.execution.timeout.default";
 
-  /** JUnit configuration of every run (LLD §9.5): a timeout on a thread that can be abandoned. */
-  static final Map<String, String> CONFIG =
-      Map.of(
-          "junit.jupiter.execution.timeout.default",
-          TIMEOUT,
-          "junit.jupiter.execution.timeout.thread.mode.default",
-          "SEPARATE_THREAD");
+  /**
+   * JUnit configuration of a run (LLD §9.5): the per-test timeout, on a thread that can be
+   * abandoned.
+   *
+   * @param timeout the default timeout of each test
+   * @return the configuration parameters
+   */
+  static Map<String, String> config(final Duration timeout) {
+    return Map.of(
+        TIMEOUT_KEY,
+        timeout.toMillis() + " ms",
+        "junit.jupiter.execution.timeout.thread.mode.default",
+        "SEPARATE_THREAD");
+  }
 
   private static final String LAUNCHER = "org.junit.platform.launcher.core.LauncherFactory";
 
@@ -52,13 +58,14 @@ final class TestRunner {
     this.closed = closed;
   }
 
-  TestRunResult run(final List<String> testIds, final ProjectLayout layout) {
+  TestRunResult run(
+      final List<String> testIds, final ProjectLayout layout, final Duration timeout) {
     final List<Path> path = new ArrayList<>();
     path.add(layout.outputDir());
     path.addAll(layout.testRuntimeClasspath());
     final RunClassLoader loader = new RunClassLoader(urls(path));
     try (loader) {
-      return new TestRunResult(outcomes(withContext(loader, testIds)));
+      return new TestRunResult(outcomes(withContext(loader, testIds, config(timeout))));
     } catch (IOException e) {
       throw new UncheckedIOException("cannot close the test class loader", e);
     } finally {
@@ -69,19 +76,19 @@ final class TestRunner {
   // The context class loader is part of the JUnit Platform's contract (engines, configuration).
   @SuppressWarnings("PMD.DoNotUseThreads")
   private static List<Map<String, String>> withContext(
-      final RunClassLoader loader, final List<String> testIds) {
+      final RunClassLoader loader, final List<String> testIds, final Map<String, String> config) {
     final Thread thread = Thread.currentThread();
     final ClassLoader previous = thread.getContextClassLoader();
     thread.setContextClassLoader(loader);
     try {
-      return invoke(loader, testIds);
+      return invoke(loader, testIds, config);
     } finally {
       thread.setContextClassLoader(previous);
     }
   }
 
   private static List<Map<String, String>> invoke(
-      final RunClassLoader loader, final List<String> testIds) {
+      final RunClassLoader loader, final List<String> testIds, final Map<String, String> config) {
     final Method run;
     try {
       loader.loadClass(LAUNCHER);
@@ -96,7 +103,7 @@ final class TestRunner {
     try {
       @SuppressWarnings("unchecked")
       final List<Map<String, String>> results =
-          (List<Map<String, String>>) run.invoke(null, List.copyOf(testIds), CONFIG);
+          (List<Map<String, String>>) run.invoke(null, List.copyOf(testIds), config);
       return results;
     } catch (InvocationTargetException e) {
       throw JavaErrors.noPlatform(String.valueOf(e.getCause()), e.getCause());

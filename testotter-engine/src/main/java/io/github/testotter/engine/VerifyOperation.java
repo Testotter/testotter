@@ -1,5 +1,6 @@
 package io.github.testotter.engine;
 
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.verify.Outcome;
 import io.github.testotter.core.verify.VerifyJson;
 import io.github.testotter.core.verify.VerifyPolicy;

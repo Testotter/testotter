@@ -43,6 +43,8 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-901](#toe-901) | invalid generation request or setting |
 | [TOE-902](#toe-902) | a file of the generation context cannot be read |
 | [TOE-903](#toe-903) | a prompt template cannot be rendered |
+| [TOE-904](#toe-904) | no agent adapter can run the generation |
+| [TOE-908](#toe-908) | a file of the generation run cannot be written |
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
 | [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
@@ -228,6 +230,18 @@ A file the generation context needs cannot be read, such as the spec's managed t
 The language adapter's prompt template cannot be rendered: it has no `<!-- testotter:user -->` line, or a `{{placeholder}}` the renderer does not know (LLD §10.3).
 
 - Hint: the language adapter ships a broken template; report it to its maintainers (LLD §10.3).
+
+## TOE-904
+
+Generation needs an agent adapter: `agent.generate.adapter` is not set, or names an adapter that is not on the generation class path (`testotterGenerator` in Gradle, `lib/generate/` and `--extensions-dir` in the CLI) or is disabled (LLD §10.5, §24).
+
+- Hint: set agent.generate.adapter (and its settings) in testotter.yaml to an adapter on the generation class path, such as anthropic, bedrock, claude-code or scripted.
+
+## TOE-908
+
+A file of the generation run cannot be written or deleted: a managed test class, a lock file, a report, a debug prompt or the agent's work directory `build/testotter/generate/work` (LLD §10.5–§10.7).
+
+- Hint: check that the project and its build directory can be written.
 
 ## TOE-920
 

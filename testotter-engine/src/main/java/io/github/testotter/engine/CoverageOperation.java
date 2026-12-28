@@ -7,6 +7,7 @@ import io.github.testotter.core.coverage.CoverageReport;
 import io.github.testotter.core.coverage.CoverageThresholds;
 import io.github.testotter.core.coverage.TestResultReader;
 import io.github.testotter.core.coverage.TestResults;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.verify.CurrentSpec;
 import io.github.testotter.engine.config.TestotterConfig;
 import io.github.testotter.spi.lang.DiscoveredTest;

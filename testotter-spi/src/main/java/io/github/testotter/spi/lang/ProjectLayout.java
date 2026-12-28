@@ -1,5 +1,6 @@
 package io.github.testotter.spi.lang;
 
+import io.github.testotter.model.Level;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -10,7 +11,8 @@ import java.util.Objects;
  * @param projectDir the project directory
  * @param mainSources production source roots
  * @param supportSources developer-owned support source roots
- * @param managedTestSources managed (generated) test source roots
+ * @param managedTestSources managed (generated) test source roots: the unit root first, then the
+ *     integration root ({@link #managedRoot(Level)})
  * @param handWrittenTestSources hand-written test source roots
  * @param compileClasspath compile class path of the tests
  * @param testRuntimeClasspath runtime class path of the tests
@@ -49,7 +51,8 @@ public record ProjectLayout(
    * @param projectDir the project directory
    * @param mainSources production source roots
    * @param supportSources developer-owned support source roots
-   * @param managedTestSources managed (generated) test source roots
+   * @param managedTestSources managed (generated) test source roots: the unit root first, then the
+   *     integration root ({@link #managedRoot(Level)})
    * @param handWrittenTestSources hand-written test source roots
    * @param compileClasspath compile class path of the tests
    * @param testRuntimeClasspath runtime class path of the tests
@@ -71,5 +74,21 @@ public record ProjectLayout(
         compileClasspath,
         testRuntimeClasspath,
         Objects.requireNonNull(projectDir, "projectDir").resolve(DEFAULT_OUTPUT_DIR));
+  }
+
+  /**
+   * Returns the managed test source root of a level: the first root for {@code unit}, the second
+   * for {@code integration} (LLD §9.1).
+   *
+   * @param level the level of a spec
+   * @return the root
+   * @throws IllegalStateException if the layout has no managed root for the level
+   */
+  public Path managedRoot(final Level level) {
+    final int index = level == Level.UNIT ? 0 : 1;
+    if (managedTestSources.size() <= index) {
+      throw new IllegalStateException("the layout has no managed test source root for " + level);
+    }
+    return managedTestSources.get(index);
   }
 }

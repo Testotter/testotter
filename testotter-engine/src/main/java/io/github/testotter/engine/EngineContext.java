@@ -2,9 +2,9 @@ package io.github.testotter.engine;
 
 import io.github.testotter.core.lock.Baseline;
 import io.github.testotter.core.lock.BaselineStore;
+import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.report.ReportPublisher;
 import io.github.testotter.core.verify.Verifier;
-import io.github.testotter.core.verify.VerifyInput;
 import io.github.testotter.engine.config.TestotterConfig;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
@@ -63,14 +63,9 @@ record EngineContext(
   io.github.testotter.core.verify.VerifyResult verify(final ProjectSnapshot snapshot) {
     final Optional<Baseline> baseline = baselineStore().read();
     return Verifier.verify(
-        new VerifyInput(
+        snapshot.verifyInput(
             env.projectDir(),
-            snapshot.specs(),
-            snapshot.locks(),
             baseline,
-            snapshot.discovery().tests(),
-            snapshot.testHashes(),
-            snapshot.fixtureHashes(),
             config.verify().orphans().exclude(),
             config.verify().pendingEnabled()));
   }

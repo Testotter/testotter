@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.17 |
+| Version | 2.18 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -98,11 +98,9 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 **Progress 2026-12-28.** Wave 1 is merged: #13 (SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath`/`managedRoot`, `ClauseView.allowedTypes`, `ProjectLayout.outputDir`), T9.1 #15, T9.2 #18, T9.3 #20, T9.4 #19, T9.5 #16, T10.3 #17, T10.4 #14. Wave 2 is next: T9.6 → T9.7 → T9.8, T10.6 and T10.1, with at most two agents at a time and one PR merged at a time (each changelog row of the LLD conflicts with the next).
 
 **Pending items** (owner = repository owner, else the task that takes it):
-- Owner: delete the verification repositories `gradle-portal-verification-2K6GR5S6` and `tsigfqt4bk` (T7.6).
 - Owner: resolve S8569 in SonarQube Cloud so the quality gate of `main` passes (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; decide in T9.8 whether to report it as a configuration error.
-- T9.6: per-test timeout from `generate.guardrails.maxTimeoutSeconds` (T9.5 runs with a fixed 30 s); leave integration tests out of `run` unless `runIntegration`; steering resolved per clause (the prompt uses the first clause's resolution); a planned `testClass` against an existing managed class with another name; the redacted, allowlisted `workDir` for CLI agents.
 - T9.8/T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations; `--debug-prompts`; detect two specs that resolve to the same test class.
 - T10.2: default class name of an integration spec without `testClass`; release `junit-integration@1` in the template manifest.
 - T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012.
@@ -399,7 +397,6 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 
 #### T7.6 Release 0.1
 - **Status:** done — PR #10; `v0.1.0` released 2026-12-28 on Maven Central, the Gradle Plugin Portal (approved 2026-12-28) and GitHub Releases. The `Smoke test` job of the Release run (the acceptance test against the published plugin, libraries and CLI) passed on its re-run after the approval.
-- **Pending (owner):** delete the verification repositories `gradle-portal-verification-2K6GR5S6` (Plugin Portal ownership check) and `tsigfqt4bk` (Maven Central namespace).
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
@@ -477,15 +474,16 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** compile errors mapped to file/line; passing and failing tests reported correctly; class loader closed after run (no file locks on Windows).
 
 #### T9.6 Orchestrator and validation loop
-- **Status:** todo
+- **Status:** in review — PR #26
 - **Depends on:** T9.3, T9.4, T9.5, T8.2, T6.3 · **LLD refs:** §10.5, §10.8, §28
 - **Deliverables:** orchestrator with every agent call wrapped by `PolicyEnforcer.checkAgentCall` and `AuditSink.record`.
-- **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded and no file written; budget stop; TDD mode generates red only for pending clauses and adds `@TestotterPending` from the spec; removing a pending marker leads to annotation removal and relock without an agent call; policy denial → `denied` audit record and no agent call.
+- **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded; budget stop; TDD mode generates red only for pending clauses; policy denial → `denied` audit record and no agent call.
+- **Note:** the loop validates in memory; writing comes with T9.7, so the checks that need it (no file written, `@TestotterPending` added, pending marker removal) moved there.
 
 #### T9.7 Merge, write, lock update, report
 - **Status:** todo
 - **Depends on:** T9.6, T2.3 · **LLD refs:** §10.6, §10.7
-- **Acceptance:** regenerating one clause leaves all other methods byte-identical; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
+- **Acceptance:** regenerating one clause leaves all other methods byte-identical; ambiguity → no file written; TDD mode adds `@TestotterPending` from the spec to the accepted red test; removing a pending marker leads to annotation removal and relock without an agent call; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
 #### T9.8 `GenerationService` and engine integration
 - **Status:** todo
@@ -735,3 +733,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.15 | 2026-12-28 | M9/M10 wave 1 done (T9.1–T9.5, T10.3, T10.4); 55/65 tasks; progress and pending items (§3) |
 | 2.16 | 2026-12-28 | T10.9: green quality gate and README badges; 66 tasks |
 | 2.17 | 2026-12-28 | T7.6: Plugin Portal approved, release smoke test passed; owner items updated (§3) |
+| 2.18 | 2026-12-28 | T9.6: verification repositories deleted (T7.6, §3); T9.6 pending items done; the checks that need writing move from T9.6 to T9.7 |

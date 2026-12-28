@@ -1,4 +1,4 @@
-package io.github.testotter.engine;
+package io.github.testotter.core.project;
 
 import io.github.testotter.core.hash.InputsHash;
 
@@ -13,7 +13,7 @@ import io.github.testotter.core.hash.InputsHash;
  * @param templateId the adapter's current prompt template ID
  * @param pendingFlag the pending component
  */
-record ClauseInputs(
+public record ClauseInputs(
     String clauseHash,
     String steeringHash,
     String subjectHash,
@@ -22,7 +22,7 @@ record ClauseInputs(
     String pendingFlag) {
 
   /** The {@code inputsHash} of a generated entry, or of a manual one with an empty template. */
-  String inputsHash(final boolean manual) {
+  public String inputsHash(final boolean manual) {
     return InputsHash.of(
         steeringHash,
         subjectHash,

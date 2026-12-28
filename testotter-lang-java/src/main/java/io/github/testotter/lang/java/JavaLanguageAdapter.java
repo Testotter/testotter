@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -199,8 +200,9 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
    *     cannot be loaded or fails
    */
   @Override
-  public TestRunResult run(final List<String> testIds, final ProjectLayout layout) {
-    return new TestRunner(loader -> {}).run(testIds, layout);
+  public TestRunResult run(
+      final List<String> testIds, final ProjectLayout layout, final Duration timeout) {
+    return new TestRunner(loader -> {}).run(testIds, layout, timeout);
   }
 
   static String sha256(final String text) {

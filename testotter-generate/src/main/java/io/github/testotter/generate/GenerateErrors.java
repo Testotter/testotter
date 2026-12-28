@@ -64,4 +64,35 @@ public final class GenerateErrors {
         "prompt template " + templateId + " cannot be rendered: " + problem,
         "the language adapter ships a broken template; report it to its maintainers (LLD §10.3)");
   }
+
+  /**
+   * No agent adapter can run the generation: none is configured, or the configured one is not on
+   * the generation class path (LLD §10.5).
+   *
+   * @param message what is missing
+   * @return the exception, code {@code TOE-904}
+   */
+  public static TestotterException noAgent(final String message) {
+    return new TestotterException(
+        "TOE-904",
+        message,
+        "set agent.generate.adapter (and its settings) in testotter.yaml to an adapter on the"
+            + " generation class path, such as anthropic, bedrock, claude-code or scripted");
+  }
+
+  /**
+   * A file of the generation run cannot be written or deleted: a managed test class, a lock file, a
+   * report or the agent's work directory.
+   *
+   * @param file the file, relative to the project with {@code /} where possible
+   * @param cause the I/O error
+   * @return the exception, code {@code TOE-908}
+   */
+  public static TestotterException unwritable(final String file, final IOException cause) {
+    return new TestotterException(
+        "TOE-908",
+        "cannot write " + file + ": " + cause.getMessage(),
+        "check that the project and its build directory can be written",
+        cause);
+  }
 }

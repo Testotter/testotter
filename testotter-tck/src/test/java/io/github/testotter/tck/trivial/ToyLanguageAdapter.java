@@ -22,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -156,7 +157,8 @@ class ToyLanguageAdapter implements LanguageAdapter {
   }
 
   @Override
-  public TestRunResult run(final List<String> testIds, final ProjectLayout layout) {
+  public TestRunResult run(
+      final List<String> testIds, final ProjectLayout layout, final Duration timeout) {
     return new TestRunResult(List.of());
   }
 

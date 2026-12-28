@@ -34,6 +34,22 @@ public final class SteeringResolver {
       final LoadedSteering steering, final Spec spec, final Clause clause) {
     final List<RuleSet> sets = withOverrides(active(steering, spec));
     notes(spec, clause).ifPresent(sets::add);
+    return effective(sets);
+  }
+
+  /**
+   * Resolves the steering of a spec without any clause's {@code > impl:} notes (steps 1 to 4): the
+   * steering of a generation prompt, which shows each clause's notes with the clause (LLD §10.3).
+   *
+   * @param steering the rule sets of every layer
+   * @param spec the spec, for its level and {@code steering:} IDs
+   * @return the effective steering with its rendered markdown and hash
+   */
+  public static EffectiveSteering resolve(final LoadedSteering steering, final Spec spec) {
+    return effective(withOverrides(active(steering, spec)));
+  }
+
+  private static EffectiveSteering effective(final List<RuleSet> sets) {
     final String markdown = render(sets);
     final EffectiveSteering lintsOnly = new EffectiveSteering(sets, markdown, "");
     return new EffectiveSteering(
