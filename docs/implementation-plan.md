@@ -407,7 +407,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** tests against a local stub HTTP server; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.4 Amazon Bedrock adapter
-- **Status:** todo
+- **Status:** in review — PR #6
 - **Depends on:** T8.1, T8.5 · **Modules:** `testotter-agent-bedrock` · **LLD refs:** §14.1, §23.7
 - **Deliverables:** `BedrockRuntimeClient.converse` wrapper, region setting, credentials via `CredentialProvider`, usage + cost.
 - **Acceptance:** unit tests with a mocked client; passes the contract; `@Tag("live")` smoke test documented.

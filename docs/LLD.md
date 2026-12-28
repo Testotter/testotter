@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.44 |
+| Version | 2.45 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -80,7 +80,7 @@ testotter-core          → testotter-model, testotter-spi, commonmark-java, sna
 testotter-lang-java     → testotter-spi, javaparser, junit-platform-launcher (compileOnly), pitest (Phase 2)
 testotter-engine        → testotter-core, testotter-spi (testotter-generate loaded only through an isolated class loader)
 testotter-generate      → testotter-core, testotter-spi
-testotter-agent-*       → testotter-spi + own SDK (agent-scripted and agent-anthropic: + jackson, for their JSON)
+testotter-agent-*       → testotter-spi + own SDK (agent-scripted, agent-anthropic and agent-bedrock: + jackson, for their JSON; agent-bedrock: `bedrockruntime` without `netty-nio-client`, as it makes only synchronous calls)
 testotter-credentials-aws → testotter-spi, AWS SDK v2 `auth` (runtime: `sts`, `sso`, `ssooidc` for web identity and IAM Identity Center)
 testotter-cli           → testotter-engine, picocli
 testotter-gradle-plugin → testotter-engine
@@ -899,7 +899,7 @@ Adapters never read environment variables or credential files directly; they ask
 | Adapter | Transport | Settings | Notes |
 |---------|-----------|----------|-------|
 | `anthropic` | `java.net.http` → Messages API | `model` (required), `credential` (default `anthropic.apiKey`), `baseUrl`, `maxTokens`, `effort`, `temperature`, `inputUsdPerMTok`, `outputUsdPerMTok` | no sampling parameters unless `temperature` is set (current models reject them); JSON extracted from the first fenced/raw JSON object. See below |
-| `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model`, `region`, `credential` (default `aws.default`) | AWS credentials obtained through the provider chain; no sampling parameters unless `temperature` is set |
+| `bedrock` | AWS SDK v2 `BedrockRuntimeClient.converse` | `model` (required), `region` (required), `credential` (default `aws.default`), `endpoint`, `temperature`, `inputUsdPerMTok` and `outputUsdPerMTok` (required) | AWS keys obtained through the provider chain for every call; no sampling parameters unless `temperature` is set. See below |
 | `claude-code` | process: Claude Code CLI in non-interactive print mode | `command` (default `claude`), `extraArgs`, `allowedTools` | runs in a temp copy of the module (`workDir`); prompt instructs it to write the class to `expectedOutputFile`; Testotter reads only that file. Exact CLI flags are pinned in the adapter and covered by a contract test |
 | `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples. See below |
 
@@ -911,6 +911,13 @@ Adapters never read environment variables or credential files directly; they ask
 - **Credentials.** The `credential` name is resolved for every call; if no provider knows it, `generate` throws `AgentException` (`no credential <name> for the anthropic adapter: …`) before sending anything. The secret is sent only in `x-api-key`.
 - **Response.** HTTP 200: `stop_reason` `end_turn` or `stop_sequence` is accepted; `max_tokens` (`the answer was cut off at max_tokens`), `refusal` (`the model refused the request (<category>)`) and any other reason fail with `AgentException`. The `text` blocks are joined in order (thinking blocks are skipped), and `rawText` is the first `{` that starts a complete valid JSON object, exactly as written, or the whole text if there is none. `modelId` is the response's `model`. `Usage`: input tokens are `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`, output tokens `output_tokens`, cost = (input × input price + output × output price) / 10⁶. HTTP 429 and 5xx (including 529 overloaded) are retried (`RetryableStatusException`); other statuses fail with `the Messages API answered HTTP <status> <error.type>: <error.message>`.
 - **Live test.** `AnthropicLiveTest` (`@Tag("live")`) calls the real API with `ANTHROPIC_API_KEY` and `-Dtestotter.live.anthropicModel` (default `claude-opus-5-6`); `live` tests run only with `-Ptestotter.live=true` (§14.2).
+
+**`bedrock`** (T8.4, `BedrockAgentAdapterFactory`, ID `bedrock`, kind `MODEL`, registered in `META-INF/services`):
+- **Settings.** `model` (a Bedrock model or inference-profile ID, e.g. `global.anthropic.claude-opus-5-6`) and `region` are required. `endpoint` (e.g. a VPC endpoint) must be an `http` or `https` URL with a host; `temperature` a number; `inputUsdPerMTok` and `outputUsdPerMTok` non-negative numbers, set together. Bedrock prices depend on the region and the inference profile, so the adapter ships no price table: without the two price settings `create` fails with `TOE-802`; a missing or invalid setting fails with `TOE-801` (`the bedrock adapter <problem>`).
+- **Request.** `Converse` with `modelId` = `model`, one `user` message with `userPrompt`, the `system` block (left out when empty) and `inferenceConfig.maxTokens` = `request.maxOutputTokens`, plus `temperature` only when set. No streaming, no tools. The SDK client is built with the region, the optional endpoint override and `AwsRetryStrategy.doNotRetry()`, so only the retries above apply; each attempt's `apiCallTimeout` and `apiCallAttemptTimeout` are the time left until the deadline.
+- **Credentials.** The `credential` name is resolved for every call, and again whenever the SDK signs a request, so refreshed temporary keys are used; the secret is the JSON form of §23.7. A missing credential (`no credential <name> for the bedrock adapter: …`) or a secret that is not that JSON (`credential <name> is not AWS keys: …`, without the secret or the parser's message) fails `generate` with `AgentException` before anything is sent.
+- **Response.** Stop reason `end_turn` or `stop_sequence` is accepted; `max_tokens` (`the answer was cut off at max_tokens`) and any other reason (`unexpected stop reason "<reason>"`) fail with `AgentException`. `rawText` is the `text` content blocks joined in order (other blocks are skipped); `modelId` is the `model` setting. `Usage`: input tokens are `inputTokens` + `cacheReadInputTokens` + `cacheWriteInputTokens` (missing counts are zero), output tokens `outputTokens`, cost as for `anthropic`. A service error with HTTP 429 or 5xx (e.g. throttling) and an SDK client error (connection, attempt timeout) are retried; other service errors fail with `Amazon Bedrock answered HTTP <status> <error code>: <message>`.
+- **Live test.** `BedrockLiveTest` (`@Tag("live")`) calls the real API with `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_REGION` and `-Dtestotter.live.bedrockModel` (default `global.anthropic.claude-opus-5-6`).
 
 Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts. `AgentRequest.timeout` is the deadline of the whole `generate` call, retries and backoff included: no attempt starts after it, a backoff that would end after it is not started, and the call then fails with `AgentException`. Adapters use the helper in `testotter-spi` (T8.1); `Retry-After` headers are ignored (the schedule is fixed):
 
@@ -1784,3 +1791,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.42 | 2026-12-27 | T8.2: `metadata` keys `clauseIds` and `attempt` (§14); `scripted` adapter file names, envelope and errors (§14.1); `agent-scripted` and `agent-anthropic` may use Jackson (§3.1) |
 | 2.43 | 2026-12-27 | T8.5: `aws` credential provider: names, `order()` 100, JSON secret format, caching and lazy SDK loading (§23.7); runtime SDK modules `sts`, `sso`, `ssooidc` (§3.1) |
 | 2.44 | 2026-12-27 | T8.3: `anthropic` adapter settings, request, credentials, response, usage and cost (§14.1); no sampling parameters unless `temperature` is set, for `anthropic` and `bedrock` (§14.1); `live` tests run only with `-Ptestotter.live=true` (§14.2); `TOE-801`, `TOE-802` (§17) |
+| 2.45 | 2026-12-27 | T8.4: `bedrock` adapter settings (prices required, no price table), request, SDK retries off, credentials, response, usage and cost (§14.1); `agent-bedrock` may use Jackson and leaves out `netty-nio-client` (§3.1) |
