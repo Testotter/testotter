@@ -1,0 +1,155 @@
+package io.github.testotter.gradle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.GradleRunner;
+import org.gradle.testkit.runner.TaskOutcome;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * The 0.1 manual workflow of {@code docs/getting-started.md} on {@code examples/getting-started}
+ * (plan T7.6): the plugin applied by ID and version, {@code testotterLock}, {@code check}, then
+ * {@code testotter verify} from the CLI distribution. In {@code functionalTest} the artifacts come
+ * from the staging repository of this build; {@code releaseSmokeTest} uses the released plugin
+ * (Gradle Plugin Portal), libraries (Maven Central) and CLI.
+ */
+class ReleaseSmokeFunctionalTest {
+
+  private static final String PLUGIN_VERSION = "id(\"io.github.testotter\") version \"0.1.0\"";
+  private static final String PORTAL = "        gradlePluginPortal()\n";
+  private static final String CENTRAL = "        mavenCentral()\n";
+
+  @TempDir Path dir;
+
+  private Path project;
+  private Path cli;
+
+  @BeforeEach
+  void copySample() throws IOException {
+    dir = dir.toRealPath();
+    project = dir.resolve("getting-started");
+    copyTree(Path.of(System.getProperty("testotter.sample")), project);
+    final String version = System.getProperty("testotter.version");
+    replace(
+        "build.gradle.kts",
+        PLUGIN_VERSION,
+        "id(\"io.github.testotter\") version \"" + version + "\"");
+    if (!Boolean.getBoolean("testotter.smoke.public")) {
+      final String staging =
+          "        maven { url = uri(\""
+              + Path.of(System.getProperty("testotter.stagingRepo")).toUri()
+              + "\") }\n";
+      replace("settings.gradle.kts", PORTAL, staging + PORTAL);
+      replace("settings.gradle.kts", CENTRAL, staging + CENTRAL);
+    }
+    cli = unzip(Path.of(System.getProperty("testotter.cliZip")), dir.resolve("cli"));
+  }
+
+  @Test
+  void aLockedSampleProjectPassesCheckAndTheCliVerify() throws IOException, InterruptedException {
+    final BuildResult locked = gradle("testotterLock", "--spec=specs/refund.md");
+    final BuildResult checked = gradle("check");
+    final Cli verify = cli("verify", "--project-dir", project.toString());
+
+    assertThat(locked.getOutput())
+        .contains("locked REFUND-001\nlocked REFUND-002\n")
+        .contains("Testotter lock: specs/refund.md, 2 locked, 0 refused");
+    assertThat(checked.task(":testotterVerify").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(checked.task(":testotterCoverage").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(project.resolve("build/testotter/coverage/coverage.json")).exists();
+    assertThat(verify.exitCode()).as(verify.output()).isZero();
+    assertThat(verify.output()).contains("Testotter: no problems");
+  }
+
+  private BuildResult gradle(final String... tasks) {
+    final List<String> args = new ArrayList<>(List.of(tasks));
+    args.addAll(List.of("--configuration-cache", "--warning-mode=fail", "--stacktrace"));
+    return GradleRunner.create()
+        .withProjectDir(project.toFile())
+        .withArguments(args)
+        .forwardOutput()
+        .build();
+  }
+
+  /** The exit code and output of the CLI launcher of the distribution. */
+  private record Cli(int exitCode, String output) {}
+
+  private Cli cli(final String... args) throws IOException, InterruptedException {
+    final boolean windows =
+        System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+    final List<String> command = new ArrayList<>();
+    if (windows) {
+      command.addAll(List.of("cmd", "/c", cli.resolve("bin/testotter.bat").toString()));
+    } else {
+      command.addAll(List.of("sh", cli.resolve("bin/testotter").toString()));
+    }
+    command.addAll(List.of(args));
+    final ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+    builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+    final Process process = builder.start();
+    final String output;
+    try (InputStream in = process.getInputStream()) {
+      output = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
+    assertThat(process.waitFor(5, TimeUnit.MINUTES)).as("the CLI finishes").isTrue();
+    return new Cli(process.exitValue(), output);
+  }
+
+  private void replace(final String file, final String target, final String replacement) {
+    final Path path = project.resolve(file);
+    final String text = FunctionalProjects.read(path);
+    assertThat(text).contains(target);
+    FunctionalProjects.write(path, text.replace(target, replacement));
+  }
+
+  private static void copyTree(final Path from, final Path to) throws IOException {
+    try (Stream<Path> files = Files.walk(from)) {
+      for (final Path file : files.toList()) {
+        final Path target = to.resolve(from.relativize(file).toString());
+        if (Files.isDirectory(file)) {
+          Files.createDirectories(target);
+        } else {
+          Files.copy(file, target);
+        }
+      }
+    }
+  }
+
+  /** Extracts the distribution and returns its single top-level directory. */
+  private static Path unzip(final Path zip, final Path to) {
+    try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
+      for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+        final Path target = to.resolve(entry.getName()).normalize();
+        assertThat(target).startsWithRaw(to);
+        if (entry.isDirectory()) {
+          Files.createDirectories(target);
+        } else {
+          Files.createDirectories(target.getParent());
+          Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+      }
+      try (Stream<Path> top = Files.list(to)) {
+        return top.findFirst().orElseThrow();
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+}

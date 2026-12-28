@@ -10,11 +10,13 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
+import org.gradle.work.DisableCachingByDefault;
 
 /**
  * A task whose result depends on the evaluation date of pending clauses (LLD §5.5, §16.4): {@code
  * testotterVerify} and {@code testotterCoverage}, which verifies again.
  */
+@DisableCachingByDefault(because = "Abstract base class: each dated task declares its own caching")
 public abstract class TestotterDatedTask extends TestotterEngineTask {
 
   /** The Gradle property that sets the evaluation date (LLD §5.5). */

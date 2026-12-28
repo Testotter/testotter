@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter deterministic core: parser, lint, steering, lock, verifier, coverage, reporters."

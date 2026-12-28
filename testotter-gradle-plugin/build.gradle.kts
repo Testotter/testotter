@@ -1,6 +1,5 @@
 plugins {
-    id("testotter.java-library")
-    `java-gradle-plugin`
+    id("testotter.plugin-portal")
 }
 
 description = "Testotter Gradle plugin."
@@ -21,6 +20,7 @@ gradlePlugin {
             implementationClass = "io.github.testotter.gradle.TestotterPlugin"
             displayName = "Testotter"
             description = "Spec-based testing: managed test source sets, lint, verify and coverage."
+            tags = listOf("testing", "specification", "junit", "test-generation")
         }
     }
 }
@@ -35,9 +35,10 @@ tasks.processResources {
 }
 
 // Functional tests (LLD §20): Gradle TestKit builds of the projects under
-// src/functionalTest/resources/projects/. They resolve testotter-junit from a repository under
-// build/ and pinned third-party artifacts (JUnit) from Maven Central, like this build does.
-// Run with ./gradlew functionalTest (AGENTS.md); they are not part of `check`.
+// src/functionalTest/resources/projects/. They resolve testotter-junit from the staging repository
+// under build/ and pinned third-party artifacts (JUnit) from Maven Central, like this build does.
+// The release smoke test builds examples/getting-started against the published artifacts (plan
+// T7.6). Run with ./gradlew functionalTest (AGENTS.md); they are not part of `check`.
 val functionalTest: SourceSet = sourceSets.create("functionalTest")
 
 configurations.named(functionalTest.implementationConfigurationName) {
@@ -57,21 +58,58 @@ gradlePlugin {
     testSourceSets(functionalTest)
 }
 
-val functionalRepo = rootProject.layout.buildDirectory.dir("functional-repo")
+val stagingRepo = stagingRepository()
+// The modules released to Maven Central (plan T7.6), published with the plugin to the staging
+// repository before the functional tests.
+val releasedModules = listOf(
+    "testotter-model", "testotter-spi", "testotter-tck", "testotter-core", "testotter-engine",
+    "testotter-lang-java", "testotter-junit",
+)
+val sample = rootProject.layout.projectDirectory.dir("examples/getting-started")
+val cliZip = rootProject.layout.projectDirectory.file("testotter-cli/build/distributions/testotter-$version.zip")
 
 tasks.register<Test>("functionalTest") {
     description = "Runs the Gradle TestKit functional tests of the plugin."
     group = "verification"
     testClassesDirs = functionalTest.output.classesDirs
     classpath = functionalTest.runtimeClasspath
-    dependsOn(":testotter-junit:publishMavenPublicationToFunctionalTestRepository")
-    inputs.dir(functionalRepo).withPropertyName("functionalRepo").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("testotter.functionalRepo", functionalRepo.get().asFile.absolutePath)
+    releasedModules.forEach { dependsOn(":$it:publishMavenPublicationToStagingRepository") }
+    dependsOn("publishAllPublicationsToStagingRepository", ":testotter-cli:distZip")
+    inputs.dir(stagingRepo).withPropertyName("stagingRepo").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(cliZip).withPropertyName("cliZip").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("testotter.stagingRepo", stagingRepo.get().asFile.absolutePath)
+    systemProperty("testotter.sample", sample.asFile.absolutePath)
+    systemProperty("testotter.cliZip", cliZip.asFile.absolutePath)
     systemProperty("testotter.version", project.version.toString())
     // Versions for the build scripts of the fixture projects.
     systemProperty("testotter.junit", libs.versions.junit.asProvider().get())
     systemProperty("testotter.assertj", libs.versions.assertj.get())
     shouldRunAfter(tasks.test)
+}
+
+// The release smoke test against the published artifacts (plan T7.6 acceptance), run by
+// release.yml after the upload: ./gradlew releaseSmokeTest -Ptestotter.smoke.version=<v>
+// -Ptestotter.smoke.cliZip=<downloaded CLI zip>. The plugin comes from the Gradle Plugin Portal,
+// the libraries from Maven Central.
+tasks.register<Test>("releaseSmokeTest") {
+    description = "Builds examples/getting-started with a released plugin and CLI."
+    group = "verification"
+    testClassesDirs = functionalTest.output.classesDirs
+    classpath = functionalTest.runtimeClasspath
+    filter { includeTestsMatching("io.github.testotter.gradle.ReleaseSmokeFunctionalTest") }
+    inputs.dir(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.sample", sample.asFile.absolutePath)
+    systemProperty("testotter.smoke.public", "true")
+    val smokeVersion = providers.gradleProperty("testotter.smoke.version")
+    val smokeCli = providers.gradleProperty("testotter.smoke.cliZip")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "-Dtestotter.version=" + (smokeVersion.orNull ?: error("set -Ptestotter.smoke.version")),
+            "-Dtestotter.cliZip=" + (smokeCli.orNull ?: error("set -Ptestotter.smoke.cliZip")),
+        )
+    })
+    outputs.upToDateWhen { false }
 }
 
 // The fixture projects of the deterministic pipeline (plan T4.4), shared with testotter-core.

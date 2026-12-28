@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter compatibility kits (contract tests) for every SPI."

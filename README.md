@@ -4,7 +4,7 @@
 
 **Spec-driven test generation.** Describe behaviour as markdown specs, describe how tests should be written as steering, and let an LLM agent generate JUnit tests. A deterministic build-time gate then keeps specs and tests in sync and reports spec coverage per clause and per line (Cobertura-compatible).
 
-> Status: design phase. No release yet.
+> Status: release 0.1 (the manual, verify-only workflow) is being prepared. Generation with LLM agents follows in 0.2.
 
 ## How it works
 
@@ -28,6 +28,9 @@ Contributors and coding agents: see [AGENTS.md](AGENTS.md).
 
 ## Documentation
 
+- [Getting started](docs/getting-started.md)
+- [Writing an extension](docs/extensions.md)
+- [Changelog](CHANGELOG.md)
 - [High-level design](docs/HLD.md)
 - [Low-level design](docs/LLD.md)
 - [Implementation & distribution plan](docs/implementation-plan.md)

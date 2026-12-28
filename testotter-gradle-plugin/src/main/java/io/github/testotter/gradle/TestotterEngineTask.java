@@ -28,12 +28,14 @@ import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.work.DisableCachingByDefault;
 
 /**
  * A task that runs a deterministic engine operation (LLD §16.4, §25.1). The plugin class path is
  * the built-in extension source, {@code testotterExtensions} an external one; steering packs come
  * from {@code testotterSteering}; the layout comes from the source sets.
  */
+@DisableCachingByDefault(because = "Abstract base class: each engine task declares its own caching")
 public abstract class TestotterEngineTask extends DefaultTask {
 
   /** Creates the task; Gradle instantiates it. */

@@ -17,8 +17,8 @@ final class FunctionalProjects {
   private FunctionalProjects() {}
 
   /**
-   * Copies a project and writes its settings: {@code testotter-junit} comes from the repository of
-   * this build, JUnit from Maven Central (LLD §20).
+   * Copies a project and writes its settings: {@code testotter-junit} comes from the staging
+   * repository of this build, JUnit from Maven Central (LLD §20).
    */
   static Path copy(final String name, final Path dir) {
     try {
@@ -91,7 +91,7 @@ final class FunctionalProjects {
         }
         """
             .formatted(
-                name, Path.of(System.getProperty("testotter.functionalRepo")).toUri().toString()));
+                name, Path.of(System.getProperty("testotter.stagingRepo")).toUri().toString()));
     return dir;
   }
 

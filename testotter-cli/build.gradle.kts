@@ -21,6 +21,12 @@ application {
     applicationName = "testotter"
 }
 
+// testotter-<version>.zip and .tar.gz, attached to the GitHub Release (plan §8.1, T7.6).
+tasks.distTar {
+    compression = Compression.GZIP
+    archiveExtension = "tar.gz"
+}
+
 // CLI tests run on the fixture projects of the core pipeline tests (plan T4.4), like the engine's.
 tasks.test {
     val fixtures = layout.projectDirectory.dir("../testotter-core/src/integrationTest/resources")

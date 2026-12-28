@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter runtime annotations for user projects."
@@ -40,13 +40,3 @@ val verifyDependencies = tasks.register("verifyDependencies") {
 }
 
 tasks.check { dependsOn(verifyDependencies) }
-
-// The plugin's functional tests resolve testotter-junit from this repository (LLD §20).
-publishing {
-    repositories {
-        maven {
-            name = "functionalTest"
-            url = uri(rootProject.layout.buildDirectory.dir("functional-repo"))
-        }
-    }
-}

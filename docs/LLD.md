@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.47 |
+| Version | 2.48 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -42,7 +42,9 @@ testotter/
 ├── build-logic/                             # convention plugins
 │   └── src/main/kotlin/
 │       ├── testotter.java-library.gradle.kts   # toolchain 21, spotless, errorprone
-│       └── testotter.publishing.gradle.kts
+│       ├── testotter.publishing.gradle.kts     # Maven publication of modules not released yet
+│       ├── testotter.maven-central.gradle.kts  # released modules: signed Maven Central upload
+│       └── testotter.plugin-portal.gradle.kts  # the Gradle plugin: Plugin Portal upload
 ├── testotter-model/                         # pure data types, no dependencies
 ├── testotter-spi/                           # ALL extension interfaces (agent, language, steering source, context policy,
 │                                            #   guardrail, policy enforcer, audit, credentials, report sink), versioned
@@ -65,6 +67,7 @@ testotter/
 │   ├── awaitility/
 │   └── aws-integration/
 ├── examples/
+│   ├── getting-started/                     # docs/getting-started.md sample, release smoke test
 │   ├── payments-unit/                       # end-to-end sample: unit level
 │   └── payments-integration/                # end-to-end sample: drivers/probes + LocalStack
 └── docs/
@@ -1154,10 +1157,11 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
-| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve `testotter-junit` from a repository under the root `build/` directory and pinned third-party artifacts (JUnit) from Maven Central, the only network use in tests; ProjectBuilder unit tests cover the plugin code for the coverage gate |
+| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve Testotter artifacts from the staging repository `build/staging-repo/`, to which the released modules and the plugin publish first, and pinned third-party artifacts (JUnit) from Maven Central and the Gradle Plugin Portal, the only network use in tests. `ReleaseSmokeFunctionalTest` builds `examples/getting-started` with the plugin applied by ID and version (`testotterLock`, then `check`) and runs `testotter verify` from the CLI zip; ProjectBuilder unit tests cover the plugin code for the coverage gate |
 | Architecture | ArchUnit rules (§3.1) |
 | SPIs | Every built-in extension (agent adapters, Java adapter, default context policy, built-in guardrails, default audit/report sinks, env/AWS credential providers) runs its TCK (§29) |
 | Engine and CLI | Engine API tests with fixture projects; CLI tests comparing output and exit codes with the Gradle tasks on the same fixtures |
+| Release | `.github/workflows/release.yml` on a tag `v<major>.<minor>.<patch>` on `main`, in the GitHub environment `release` (owner approval, secrets): checks the tag and the `CHANGELOG.md` section `## [<version>] - <date>`, runs `build functionalTest` with `-Pversion=<version>`, then uploads the signed libraries to Maven Central (`publishAndReleaseToMavenCentral`), the plugin to the Gradle Plugin Portal (`publishPlugins`) and the CLI zip and tar.gz to a GitHub Release with the changelog section as notes. A second job waits until Maven Central and the Plugin Portal serve the version and runs `releaseSmokeTest`: the same smoke test against the published plugin, libraries and CLI. The version comes only from the tag; `gradle.properties` keeps the next `-SNAPSHOT` |
 | Live adapters | `@Tag("live")`, manual or nightly with secrets |
 | End-to-end | `examples/payments-unit` built in CI with the `scripted` adapter |
 
@@ -1794,3 +1798,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.45 | 2026-12-27 | T8.4: `bedrock` adapter settings (prices required, no price table), request, SDK retries off, credentials, response, usage and cost (§14.1); `agent-bedrock` may use Jackson and leaves out `netty-nio-client` (§3.1) |
 | 2.46 | 2026-12-28 | T7.7: SonarQube Cloud analysis in CI, required quality gate, PMD rules kept, dependency verification not used (§20, §21) |
 | 2.47 | 2026-12-28 | `bedrock`: the `TOE-802` hint says where to find the prices (§14.1) |
+| 2.48 | 2026-12-28 | T7.6: publishing conventions (§2), staging repository, release smoke test and release workflow (§20) |
