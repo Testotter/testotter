@@ -44,6 +44,16 @@ class SupportIndexTest {
 
     assertThat(index.canonicalText()).isEqualTo(golden("index.txt"));
     assertThat(index.hash()).isEqualTo(JavaLanguageAdapter.sha256(index.canonicalText()));
+    assertThat(index.files())
+        .containsExactly(
+            supportFile("com/acme/support/LedgerProbe.java"),
+            supportFile("com/acme/support/Money.java"),
+            supportFile("com/acme/support/PaymentsDriver.java"),
+            supportFile("com/acme/tools/Fixtures.java"));
+  }
+
+  private static Path supportFile(final String name) {
+    return Path.of("src/testotterSupport/java/" + name);
   }
 
   @Test
@@ -72,6 +82,7 @@ class SupportIndexTest {
 
     assertThat(index.canonicalText()).isEmpty();
     assertThat(index.hash()).isEqualTo(JavaLanguageAdapter.sha256(""));
+    assertThat(index.files()).isEmpty();
   }
 
   @Test
@@ -82,6 +93,10 @@ class SupportIndexTest {
 
     assertThat(subject.canonicalText()).isEqualTo(golden("payments-ledger.txt"));
     assertThat(subject.hash()).isEqualTo(JavaLanguageAdapter.sha256(subject.canonicalText()));
+    assertThat(subject.files())
+        .containsExactly(
+            supportFile("com/acme/support/PaymentsDriver.java"),
+            supportFile("com/acme/support/LedgerProbe.java"));
   }
 
   @Test
