@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.40 |
+| Version | 2.41 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-27 |
@@ -901,10 +901,35 @@ Adapters never read environment variables or credential files directly; they ask
 | `claude-code` | process: Claude Code CLI in non-interactive print mode | `command` (default `claude`), `extraArgs`, `allowedTools` | runs in a temp copy of the module (`workDir`); prompt instructs it to write the class to `expectedOutputFile`; Testotter reads only that file. Exact CLI flags are pinned in the adapter and covered by a contract test |
 | `scripted` | reads canned responses from `src/test/resources/scripted/*.json` | `dir` | deterministic; used by Testotter's own tests and the examples |
 
-Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts.
+Retries: transport errors and HTTP 429/5xx retried 3× with exponential backoff (1s, 4s, 16s); counted separately from validation attempts. `AgentRequest.timeout` is the deadline of the whole `generate` call, retries and backoff included: no attempt starts after it, a backoff that would end after it is not started, and the call then fails with `AgentException`. Adapters use the helper in `testotter-spi` (T8.1); `Retry-After` headers are ignored (the schedule is fixed):
+
+```java
+// io.github.testotter.spi.agent
+public final class TransportRetry {
+    public static final List<Duration> BACKOFF;                  // 1s, 4s, 16s
+    public TransportRetry();                                     // Thread.sleep, system clock
+    public TransportRetry(Sleeper sleeper, Clock clock);         // tests
+    public static boolean isRetryable(int status);              // 429 or 500–599
+    public <T> T call(Duration timeout, Attempt<T> attempt) throws AgentException;
+    @FunctionalInterface public interface Attempt<T> { T run(Duration remaining) throws IOException, AgentException; }
+    @FunctionalInterface public interface Sleeper { void sleep(Duration d) throws InterruptedException; }
+}
+public class RetryableStatusException extends IOException {      // thrown by an attempt for 429/5xx
+    public RetryableStatusException(int status, String message); public int status(); }
+```
+
+`call` retries an `IOException` (including `RetryableStatusException`; any other status is the adapter's non-retried `AgentException`) and passes each attempt the time left. After the fourth failure it throws `AgentException("agent call failed after 4 attempts: <message>")`; when the deadline stops it, `agent call timed out after <timeout>[: <last message>]`; an interrupted backoff throws `agent call interrupted` and keeps the thread's interrupt flag. An `AgentException` or `RuntimeException` from an attempt is never retried. Messages of attempt failures must not contain credentials.
+
+Adapters log through `System.Logger` (no logging library, §21), never with credential values; `close()` is idempotent and `generate` on a closed adapter throws `IllegalStateException`.
 
 ### 14.2 Contract tests
 `testotter-tck` ships `AgentAdapterContract` (JUnit abstract test, §29): given a fixed request, adapter returns a response with non-null usage, honours timeout, and closes resources. Real-provider runs are tagged `@Tag("live")` and excluded from CI by default.
+
+The implementing test overrides `extension()` and, as needed, these hooks: `settings()` (adapter settings under which the fixed request succeeds, e.g. a local stub server URL; default empty), `unresponsiveSettings()` (settings under which the backend never answers; default empty, which skips the timeout check), `credentials()` (default: every name resolves to a random canary secret), `secrets()` (default: the canary), `request(dir)` (default: a short request for `clauseIds` `TCK-001`, `attempt` `1`, 256 output tokens, 30 s timeout) and `assertResourcesReleased(adapter)` (default: no check). The checks:
+- `generateReturnsUsage`: the fixed request returns non-null usage and a non-blank model ID.
+- `generateHonoursTimeout`: with `unresponsiveSettings()` and a 1 s timeout, `generate` throws `AgentException` within 6 s.
+- `closeReleasesResources`: after one request and `close()`, a second `close()` does not throw, `assertResourcesReleased` passes, and `generate` throws `IllegalStateException`.
+- `credentialsAreNeverLogged`: while every `java.util.logging` record (the default `System.Logger` backend) is captured at level `ALL`, a successful and an unresponsive call run; no secret appears in the logs, in the failure's messages (with causes and suppressed exceptions), in the response or in the adapter's `toString()`.
 
 ---
 
@@ -1093,6 +1118,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 ## 19. Observability
 
 - Gradle log levels: lifecycle summary, info per clause, debug per agent call.
+- Agent adapters log through `System.Logger` and never log credentials (§14.1, checked by `AgentAdapterContract`).
 - `build/testotter/generate/report.json` includes timing per phase (context, agent, compile, run), tokens, cost.
 - Coverage JSON is the integration point for dashboards and the SpecGate join (Phase 3).
 
@@ -1305,6 +1331,7 @@ public enum TestStatus { PASSED, FAILED, SKIPPED }
 // io.github.testotter.spi.agent
 public enum AgentKind { MODEL, CLI_AGENT }
 public class AgentException extends Exception {}         // checked; message and optional cause
+// TransportRetry and RetryableStatusException: §14.1
 // Usage.ZERO; negative token counts or cost are rejected
 
 // io.github.testotter.spi.context
@@ -1674,7 +1701,7 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 
 | Contract | Checks |
 |----------|--------|
-| `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials |
+| `AgentAdapterContract` | returns usage; honours timeout; closes resources; never logs credentials (hooks and checks in §14.2) |
 | `LanguageAdapterContract` | discovery on the shared fixture project; `testHash` and `fixtureHash` stability (formatting-only edits keep them, token edits change them); renaming the clause of the first managed fixture test that claims one (`renameClause`, §12.5) makes it claim the new ID and changes only its `testHash`; guardrail rules deterministic (added with T9.4). The implementing test provides the fixture: `fixtureProject(dir)` copies it and returns its layout, `fixtureTestIds()`, and three lists of `SourceEdit(file, target, replacement, testId)`: `formattingEdits()` (no hash changes), `testEdits()` (only `testId`'s `testHash` changes) and `fixtureEdits()` (only the file's `fixtureHash` changes). Each edit is applied to a fresh copy, and its target must occur exactly once |
 | `ContextPolicyContract` | `transform` idempotent; never widens an earlier denial; handles empty and binary content |
 | `GuardrailRuleContract` | deterministic; no file system or network access (security manager-free check via instrumentation of `java.io`/`java.net` calls) |
@@ -1734,3 +1761,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.38 | 2026-12-27 | T7.3: `testotterLint` and `testotterVerify`: engine setup, layout from source sets, inputs, `-Ptestotter.evaluationDate`, failure messages (§16.4); steering pack coordinates fill `testotterSteering` (§16.2) |
 | 2.39 | 2026-12-27 | T7.4: `testotterCoverage` report directories, ordering and pending dependency; `testotterBaseline` and `testotterImpact` output (§16.4) |
 | 2.40 | 2026-12-27 | T7.5: `LanguageAdapter.renameClause` (§9.1); `lock` migrates clause renames (§12.5, §25.2); `testotterLock` options and output (§16.4); TCK rename check (§29) |
+| 2.41 | 2026-12-27 | T8.1: `AgentRequest.timeout` is the deadline of the whole call; `TransportRetry` and `RetryableStatusException`; adapters log through `System.Logger`, idempotent `close()` (§14.1, §19, §23.10); `AgentAdapterContract` hooks and checks (§14.2, §29) |

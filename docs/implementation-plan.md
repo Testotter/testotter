@@ -389,7 +389,7 @@ M0 ───────────┴→ M8 ───────────�
 ### M8 — Agent Adapters
 
 #### T8.1 Agent contract and retry helper
-- **Status:** todo
+- **Status:** in review — PR #1
 - **Depends on:** T0.5 · **Modules:** `testotter-spi`, `testotter-tck` · **LLD refs:** §14, §14.2
 - **Deliverables:** complete `AgentAdapterContract` (usage, timeout, resource closing, no credentials in logs); transport retry helper (429/5xx, backoff 1s/4s/16s).
 - **Acceptance:** contract runs against a trivial in-test adapter.
