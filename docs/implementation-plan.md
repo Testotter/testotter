@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.13 |
+| Version | 2.14 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -70,11 +70,11 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 (Plugin Portal approval pending) |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 36/65 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 48/65 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -84,6 +84,16 @@ M0 → M1 → M2 ─┬→ M4 ─┬→ M6 → M7 (0.1) → M9 (0.2) → M10 (0.
               ├→ M5 ────────┘               │
 M0 ───────────┴→ M8 ────────────────────────┘
 ```
+
+**M9 and M10 in parallel streams.** The streams follow the `Depends on` lines. A task starts only when its dependencies are merged into `main`. Inside a stream the tasks are stacked PRs.
+
+| Wave | Stream A (`testotter-generate`) | Stream B (guardrails) | Stream C (Java compile/run, integration) | Stream D (Claude Code CLI) | Stream E (steering packs) |
+|---|---|---|---|---|---|
+| 1 (ready now) | T9.1 → T9.2 → T9.3 | T9.4 | T9.5 | T10.3 | T10.4 |
+| 2 | T9.6 → T9.7 → T9.8 (after T9.3, T9.4, T9.5) | T10.6 (after T9.4) | T10.1 (after T9.2), then T10.2 (after T9.6) | — | — |
+| 3 | T9.9 release 0.2 (owner's go-ahead) | T10.5 (after T10.2, T10.4) | T10.7 (after T10.5, T10.6) | — | T10.8 release 0.3 |
+
+New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, B `TOE-930`–`939`, C `TOE-920`–`929`, D `TOE-803`–`809`, E `TOE-203`–`209`.
 
 ---
 
@@ -373,7 +383,11 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** TestKit: handwritten managed test → `testotterVerify` fails (`TEST_EDITED`, no lock) → `testotterLock` → `testotterVerify` passes; editing the test afterwards fails again; a renamed clause goes `RENAME_PENDING` → `testotterLock` → `IN_SYNC` with `previousIds` recorded.
 
 #### T7.6 Release 0.1
-- **Status:** done — PR #10 (released as `v0.1.0`)
+- **Status:** done — PR #10; `v0.1.0` released 2026-12-28 (Maven Central and the GitHub Release are live)
+- **Pending (owner):**
+  - The Gradle Plugin Portal is reviewing the first version of `io.github.testotter`. Its ownership check for `github.com/Testotter` is answered with the public repository `Testotter/gradle-portal-verification-2K6GR5S6`.
+  - After the approval, re-run the `Smoke test` job of the `v0.1.0` Release run, the acceptance test against the published plugin, libraries and CLI.
+  - Then delete the verification repositories `gradle-portal-verification-2K6GR5S6` and `tsigfqt4bk` (Maven Central namespace).
 - **Depends on:** T7.4, T7.5, T6.6, T0.2
 - **Deliverables:** publishing to Maven Central (`testotter-model`, `testotter-spi`, `testotter-tck`, `testotter-core`, `testotter-engine`, `testotter-lang-java`, `testotter-junit`), Gradle Plugin Portal (`io.github.testotter`), CLI distribution on GitHub Releases of the `Testotter` organization (github.com/Testotter); release workflow `.github/workflows/release.yml` on tag `v*`; `docs/getting-started.md` (0.1 manual workflow, Gradle and CLI); `docs/extensions.md` (how to write and test an extension with the TCK); `CHANGELOG.md`.
 - **Acceptance:** a fresh sample project consumes the published plugin and runs `check`; the same project passes `testotter verify` with the downloaded CLI.
@@ -693,3 +707,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.11 | 2026-12-27 | §2.2: PR numbers up to T7.5 refer to the archived original repository |
 | 2.12 | 2026-12-28 | macOS/Windows builds once per milestone during Phase 1; E2.10 runs them on every PR afterwards |
 | 2.13 | 2026-12-28 | §8.1: artifacts per release (0.1: seven modules and the plugin; no Maven Central plugin marker) |
+| 2.14 | 2026-12-28 | Release 0.1 done, Plugin Portal approval pending (T7.6); 48/65 tasks; M9/M10 parallel streams and error-code ranges (§3) |
