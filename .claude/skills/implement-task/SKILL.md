@@ -75,7 +75,7 @@ If `CLAUDE.local.md` describes how to run `gh` or `git` on this machine (for exa
    - **Coverage**: line and branch coverage per changed module (from `build/reports/jacoco/test/jacocoTestReport.xml`), and any uncovered code with its reason;
    - **Notes**: deviations, follow-ups, modules touched outside the card.
 5. Watch CI with `gh pr checks <n> --watch`, run in the background.
-   - PR CI runs Linux only (macOS/Windows minutes are costly). If the change writes files, builds paths, handles line endings or starts processes, also run the cross-platform job on the branch: `gh workflow run ci.yml --ref <branch>` (a stack: the top branch once), then watch it with `gh run watch <id>`. Report its result with the PR. Locally, `-Dline.separator=\r\n` on the test JVM reproduces most Windows line-ending failures.
+   - PR CI runs Linux only during Phase 1. Once per milestone, on the branch of the PR that completes it (in a stack, the top branch), also run the cross-platform job before the merge: `gh workflow run ci.yml --ref <branch>`, then watch it with `gh run watch <id>`. Report its result with the PR; a macOS job that GitHub never starts ("not acquired by Runner") is a capacity problem: rerun it once with `gh run rerun <id> --failed` and report it if it fails again. Locally, `-Dline.separator=\r\n` on the test JVM reproduces most Windows line-ending failures.
    - The SonarQube Cloud quality gate is a required check: fix its new issues and coverage findings the same way as build failures. If any check fails, fix it, amend the single commit (`git commit --amend`), and run `git push --force-with-lease`.
 6. Report the PR URL and CI status to the user, then stop. Never merge a PR yourself.
 

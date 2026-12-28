@@ -4,9 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "17 3 * * *"   # nightly; runs the macOS/Windows builds if main changed in the last 24 h
-  workflow_dispatch:
+  workflow_dispatch:   # also runs the macOS/Windows builds (once per milestone, see AGENTS.md)
 
 permissions:
   contents: read
@@ -112,32 +110,12 @@ jobs:
             **/build/test-results/
           retention-days: 7
 
-  recent-changes:
-    name: Changes in the last 24 h
-    # The nightly macOS/Windows build only runs if main changed since the previous night.
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      changed: ${{ steps.check.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 50
-      - id: check
-        run: |
-          if [ -n "$(git log --since='24 hours ago' --format=%H -1)" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"
-          else echo "changed=false" >> "$GITHUB_OUTPUT"; echo "::notice::No commits in the last 24 h; macOS/Windows builds skipped."; fi
-
   build-cross-platform:
     name: Build (${{ matrix.os }})
-    # macOS and Windows minutes cost 10x and 2x on private repositories: run them only when
-    # started by hand (`gh workflow run ci.yml --ref <branch>`, once per stack) and nightly when
-    # main changed, not on pull requests or on every push to main.
-    needs: recent-changes
-    if: >-
-      always() && (github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'schedule' && needs.recent-changes.outputs.changed == 'true'))
+    # During Phase 1 only when started by hand, once per milestone on the branch of the PR that
+    # completes it (`gh workflow run ci.yml --ref <branch>`, AGENTS.md); every PR after Phase 1
+    # (plan E2.10).
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:

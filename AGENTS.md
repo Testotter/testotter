@@ -19,7 +19,7 @@
 
 ## Definition of done
 - ./gradlew build passes (and ./gradlew functionalTest when the task touches the plugin).
-- The cross-platform build (macOS, Windows) passes on the branch when the change writes files, builds paths, handles line endings or starts processes. PR CI runs Linux only.
+- The cross-platform build (macOS, Windows) passes on the branch of the PR that completes a milestone (the top branch of a stack), before it is merged. PR CI runs Linux only during Phase 1 (plan E2.10).
 - Every acceptance criterion in the task card has a test that would fail without the change.
 - Every line and branch you add is covered; the JaCoCo gate (≥85% line on testotter-core and testotter-engine, ≥80% elsewhere) passes.
 - Checkstyle, PMD and CPD pass locally, and the SonarQube Cloud quality gate passes on the PR.

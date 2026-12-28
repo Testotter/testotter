@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.11 |
+| Version | 2.12 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
-| Last Updated | 2026-12-27 |
+| Last Updated | 2026-12-28 |
 
 ---
 
@@ -70,7 +70,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M4 Verifier and baseline | T4.1–T4.4 | 1 week | — | done 2026-12-26 |
 | M5 Coverage and reports | T5.1–T5.5 | 1.5 weeks | — | done 2026-12-26 |
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
-| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 5/7 done |
+| M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | 6/7 done |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | todo |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.8 | 3 weeks | **0.3** | todo |
@@ -380,7 +380,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Prerequisites (repository owner):** repository public (see T7.7); a Maven Central (Sonatype Central Portal) account with the `io.github.testotter` namespace verified, a user token and a GPG signing key; a Gradle Plugin Portal account with API key and secret; repository secrets for all of them, used only by `release.yml`. The implementer stops and asks if any are missing, and never publishes or tags a release without the owner's go-ahead.
 
 #### T7.7 SonarQube Cloud
-- **Status:** in review — PR #5
+- **Status:** done — PR #5
 - **Goal:** continuous static analysis, dashboard and a quality gate on every PR, once the repository is public.
 - **Depends on:** T0.6, T0.8, repository made public (needed for release 0.1 anyway; SonarQube Cloud is free only for public projects) · **Modules:** root build, `.github/workflows`, `config/pmd` · **LLD refs:** §20, §21
 - **Prerequisites (repository owner):** repository public; a SonarQube Cloud organization bound to the GitHub organization `Testotter`, project key `Testotter_testotter`, automatic analysis off, and a repository secret `SONAR_TOKEN`. The implementer stops and asks if any are missing.
@@ -536,6 +536,7 @@ M0 ───────────┴→ M8 ───────────�
 | E2.7 IntelliJ plugin | gutter links spec ↔ test, state badges, quick actions | — |
 | E2.8 More agents | Kiro CLI, Copilot CLI, Codex CLI, OpenAI, Ollama | §14 |
 | E2.9 SPI 1.0 | freeze `testotter-spi` and `testotter-tck` at 1.0; strict semver from then on | §24 |
+| E2.10 Cross-platform CI on every PR | first task after Phase 1 (Release 0.3): macOS and Windows builds on every pull request and push to `main` instead of once per milestone (AGENTS.md); Windows a required check, macOS not (runner capacity) | §20 |
 | E3.1 Other languages | Python/pytest, TypeScript (Vitest/Jest), Rust adapters | §9.1 |
 | E3.2 Native CLI | GraalVM native image for non-JVM builds | O1, §27 |
 | E3.3 SpecGate join | combined endpoint/clause report | §11.3 |
@@ -690,3 +691,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.9 | 2026-12-26 | T5.1 reads Open Test Reporting XML instead of JUnit XML (LLD 2.25 §13); T7.1 enables it on the test tasks |
 | 2.10 | 2026-12-26 | T5.5 names the module (`testotter-core`, `.report`) and `ReportPublisher` (LLD 2.29 §23.6) |
 | 2.11 | 2026-12-27 | §2.2: PR numbers up to T7.5 refer to the archived original repository |
+| 2.12 | 2026-12-28 | macOS/Windows builds once per milestone during Phase 1; E2.10 runs them on every PR afterwards |
