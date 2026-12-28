@@ -91,7 +91,7 @@ class OrchestratorTest {
         GOOD.replace("class RefundSpecTest", "class OldRefundTest"));
 
     final OrchestrationResult result =
-        fixture.run(new GenerateRequest(List.of(), List.of(), true, false, false, false));
+        fixture.run(new GenerateRequest(List.of(), List.of(), true, false, false, false, false));
 
     final List<ClauseResult> units = result.units().get(0).results();
     assertThat(units).extracting(ClauseResult::status).containsOnly(ClauseStatus.SKIPPED);
@@ -133,7 +133,8 @@ class OrchestratorTest {
             planned.specPath(), planned.spec(), List.of(), List.of(), List.of(), Optional.empty());
 
     final OrchestrationResult result =
-        orchestrator.run(request, settings, snapshot, new Plan(List.of(removalsOnly), List.of()));
+        orchestrator.run(
+            request, settings, snapshot, new Plan(List.of(removalsOnly), List.of()), unit -> {});
 
     assertThat(result.units())
         .singleElement()

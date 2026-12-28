@@ -2,10 +2,12 @@ package io.github.testotter.generate.orchestrate;
 
 import static io.github.testotter.generate.orchestrate.Answers.BOTH;
 import static io.github.testotter.generate.orchestrate.Answers.GOOD;
+import static io.github.testotter.generate.orchestrate.Answers.TEST_CLASS;
 import static io.github.testotter.generate.orchestrate.Answers.okAnswer;
 import static io.github.testotter.generate.orchestrate.Answers.source;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.spi.agent.Usage;
 import io.github.testotter.spi.generate.ClauseResult;
 import io.github.testotter.spi.generate.ClauseStatus;
@@ -67,9 +69,11 @@ class ValidationLoopTest {
     final UnitOutcome unit = result.units().get(0);
     assertThat(unit.attempts()).isEqualTo(1);
     final AcceptedUnit accepted = unit.accepted().orElseThrow();
-    assertThat(accepted.file().path())
+    assertThat(accepted.file().file())
         .isEqualTo(Path.of("src/testotterTest/java/com/acme/RefundSpecTest.java"));
-    assertThat(accepted.file().source()).isEqualTo(GOOD);
+    assertThat(accepted.file().source()).contains(GOOD);
+    assertThat(accepted.file().tests())
+        .containsEntry(new ClauseId("REFUND-001"), TEST_CLASS + "#fullRefundInsideTheWindow");
     assertThat(accepted.modelId()).isEqualTo("scripted-model");
     assertThat(accepted.adapterId()).isEqualTo("scripted");
     assertThat(accepted.templateId()).isEqualTo("junit-unit@1");
@@ -93,7 +97,7 @@ class ValidationLoopTest {
         .containsEntry("clauseIds", "REFUND-001,REFUND-002")
         .containsEntry("attempt", "1");
     assertThat(fixture.agents.requests.get(0).workDir()).isEqualTo(dir);
-    assertThat(dir.resolve(accepted.file().path())).doesNotExist();
+    assertThat(dir.resolve(accepted.file().file())).doesNotExist();
   }
 
   @Test

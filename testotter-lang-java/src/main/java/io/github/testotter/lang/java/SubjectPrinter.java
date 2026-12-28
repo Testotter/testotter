@@ -20,6 +20,9 @@ import com.github.javaparser.printer.DefaultPrettyPrinter;
 import com.github.javaparser.printer.configuration.DefaultConfigurationOption;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.ConfigOption;
+import io.github.testotter.model.Spec;
+import io.github.testotter.spi.lang.ProjectLayout;
+import io.github.testotter.spi.lang.SubjectModel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -40,6 +43,26 @@ final class SubjectPrinter {
 
   SubjectPrinter() {
     this.printer = printer();
+  }
+
+  /** The unit-level subject model of a spec: its subject class (LLD §9.4). */
+  static SubjectModel unitSubject(final Spec spec, final ProjectLayout layout) {
+    final String subject =
+        spec.subject()
+            .orElseThrow(() -> JavaErrors.subjectNotFound(spec.path() + " has no 'subject'"));
+    final JavaSources.Located located =
+        JavaSources.find(layout.mainSources(), subject)
+            .orElseThrow(() ->
+                JavaErrors.subjectNotFound(
+                    "subject " + subject + " of " + spec.path() + " is not in the main sources"));
+    final String text =
+        spec.contextBodies()
+            ? located.text()
+            : new SubjectPrinter().print(located.unit(), located.type());
+    return new SubjectModel(
+        text,
+        JavaLanguageAdapter.sha256(text),
+        List.of(JavaLanguageAdapter.relative(layout.projectDir(), located.file())));
   }
 
   /**

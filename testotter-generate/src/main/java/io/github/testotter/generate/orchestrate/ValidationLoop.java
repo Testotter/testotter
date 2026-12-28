@@ -14,6 +14,7 @@ import io.github.testotter.spi.generate.AgentCallOutcome;
 import io.github.testotter.spi.generate.ClauseResult;
 import io.github.testotter.spi.generate.ClauseStatus;
 import io.github.testotter.spi.policy.AgentCallView;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,18 +30,21 @@ final class ValidationLoop {
   private final BudgetTracker budget;
   private final AttemptValidator validator;
   private final GenerationSettings settings;
+  private final PromptDump dump;
 
   ValidationLoop(
       final Prompts prompts,
       final AgentSession session,
       final BudgetTracker budget,
       final AttemptValidator validator,
-      final GenerationSettings settings) {
+      final GenerationSettings settings,
+      final PromptDump dump) {
     this.prompts = prompts;
     this.session = session;
     this.budget = budget;
     this.validator = validator;
     this.settings = settings;
+    this.dump = dump;
   }
 
   UnitOutcome run(final UnitFrame frame, final GenerationContext context, final PhaseClock clock) {
@@ -76,6 +80,7 @@ final class ValidationLoop {
               : end(failed(refusal.get() + "; " + lastProblem()));
         }
         made++;
+        dump.prompt(frame.unit().specPath(), made, prompt);
         final int redactions = context.redactions() + prompt.redactions();
         final AgentCallView view =
             session.view(
@@ -97,6 +102,7 @@ final class ValidationLoop {
         } finally {
           clock.stop(PhaseClock.Phase.AGENT, calling);
         }
+        dump.response(frame.unit().specPath(), made, response.rawText());
         budget.spend(response.usage());
         usage = add(usage, response.usage());
         final Optional<UnitOutcome> outcome = judge(new Call(response, view, redactions));
@@ -142,7 +148,7 @@ final class ValidationLoop {
               results.accepted(passed.ran()),
               Optional.of(
                   new AcceptedUnit(
-                      AttemptValidator.file(frame, answer),
+                      passed.merged(),
                       answer,
                       session.adapterId(),
                       call.response().modelId(),
@@ -176,13 +182,21 @@ final class ValidationLoop {
     private UnitOutcome end(final List<ClauseResult> clauses) {
       return new UnitOutcome(
           frame.unit(),
-          clauses,
+          withResolved(clauses),
           Optional.empty(),
           List.of(),
           feedback,
           made,
           usage,
-          clock.timings());
+          clock.timings(),
+          frame.prepared().write(),
+          frame.prepared().resolved());
+    }
+
+    private List<ClauseResult> withResolved(final List<ClauseResult> clauses) {
+      final List<ClauseResult> all = new ArrayList<>(frame.prepared().results());
+      all.addAll(clauses);
+      return all;
     }
 
     private UnitOutcome outcome(
@@ -191,13 +205,15 @@ final class ValidationLoop {
         final AgentAnswer answer) {
       return new UnitOutcome(
           frame.unit(),
-          clauses,
+          withResolved(clauses),
           accepted,
           answer.questions(),
           List.of(),
           made,
           usage,
-          clock.timings());
+          clock.timings(),
+          accepted.map(AcceptedUnit::file).or(() -> frame.prepared().write()),
+          frame.prepared().resolved());
     }
   }
 

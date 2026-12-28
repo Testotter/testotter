@@ -70,12 +70,13 @@ class OtherValuesTest {
                 List.of(new SteeringLint("assertj.no-hamcrest", "forbidImport", "org.hamcrest.*"))),
             new ReportDocument("{}"),
             new AgentCallView("generate", "anthropic", "model-1", Map.of(), List.of(), 120),
-            new GenerateRequest(List.of(), List.of(REFUND_003), false, false, false, true),
+            new GenerateRequest(List.of(), List.of(REFUND_003), false, false, false, true, false),
             new GenerateResult(
                 List.of(
                     new ClauseResult(
                         "specs/refund.md", REFUND_003, ClauseStatus.ACCEPTED, Optional.empty())),
-                Usage.ZERO));
+                Usage.ZERO,
+                new ReportDocument("{}")));
 
     assertThat(values).doesNotContainNull().hasSize(12);
   }

@@ -2,6 +2,7 @@ package io.github.testotter.generate;
 
 import io.github.testotter.model.TestotterException;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 
 /** The errors of the generation pipeline ({@code TOE-901}–{@code TOE-919}, LLD §17). */
 public final class GenerateErrors {
@@ -89,9 +90,25 @@ public final class GenerateErrors {
    * @return the exception, code {@code TOE-908}
    */
   public static TestotterException unwritable(final String file, final IOException cause) {
+    return unwritable(file, cause.getMessage(), cause);
+  }
+
+  /**
+   * A file of the generation run cannot be written, as reported by shared code.
+   *
+   * @param file the file, relative to the project with {@code /} where possible
+   * @param cause the wrapped I/O error
+   * @return the exception, code {@code TOE-908}
+   */
+  public static TestotterException unwritable(final String file, final UncheckedIOException cause) {
+    return unwritable(file, cause.getCause().getMessage(), cause);
+  }
+
+  private static TestotterException unwritable(
+      final String file, final String problem, final Exception cause) {
     return new TestotterException(
         "TOE-908",
-        "cannot write " + file + ": " + cause.getMessage(),
+        "cannot write " + file + ": " + problem,
         "check that the project and its build directory can be written",
         cause);
   }

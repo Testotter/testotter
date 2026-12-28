@@ -3,7 +3,7 @@ package io.github.testotter.generate.orchestrate;
 import io.github.testotter.core.guardrail.GuardrailRunner;
 import io.github.testotter.core.guardrail.GuardrailTarget;
 import io.github.testotter.generate.prompt.AgentAnswer;
-import io.github.testotter.generate.prompt.ClauseAnswer;
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Level;
 import io.github.testotter.spi.guardrail.ClauseView;
 import io.github.testotter.spi.guardrail.GeneratedFileView;
@@ -11,11 +11,12 @@ import io.github.testotter.spi.guardrail.GuardrailViolation;
 import io.github.testotter.spi.lang.CompileError;
 import io.github.testotter.spi.lang.GeneratedFile;
 import io.github.testotter.spi.lang.LanguageAdapter;
+import io.github.testotter.spi.lang.MergeResult;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.TestOutcome;
-import io.github.testotter.spi.lang.TestStatus;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Validates one valid {@code ok} answer (LLD §10.5): guardrails, compile, then run the tests of the
@@ -24,15 +25,11 @@ import java.util.List;
  */
 final class AttemptValidator {
 
-  /** The detail of a pending clause whose test passes in TDD mode. */
-  static final String ALREADY_PASSES =
-      "the pending clause already passes; remove its pending marker";
-
   private final LanguageAdapter language;
   private final ProjectLayout layout;
   private final GuardrailRunner guardrails;
   private final GenerationSettings settings;
-  private final StrengthCheck strength;
+  private final OutcomeJudge judge;
 
   AttemptValidator(
       final LanguageAdapter language,
@@ -44,7 +41,7 @@ final class AttemptValidator {
     this.layout = layout;
     this.guardrails = guardrails;
     this.settings = settings;
-    this.strength = strength;
+    this.judge = new OutcomeJudge(strength);
   }
 
   /** The generated file of an answer: the planned file with the answer's source. */
@@ -52,6 +49,11 @@ final class AttemptValidator {
     return new GeneratedFile(frame.plannedPath(), answer.source().orElseThrow());
   }
 
+  /**
+   * Validates an answer: guardrails on the agent's class, then merge it into the managed class,
+   * compile the merged class and run the target tests, or every clause test when the agent changed
+   * fixture code (LLD §10.5, §10.6).
+   */
   Verdict validate(final UnitFrame frame, final AgentAnswer answer, final PhaseClock clock) {
     final GeneratedFile file = file(frame, answer);
     final List<GuardrailViolation> violations =
@@ -62,52 +64,41 @@ final class AttemptValidator {
     if (!violations.isEmpty()) {
       return new Verdict.Retry(violations.stream().map(AttemptValidator::violation).toList());
     }
+    final MergeResult result = language.merge(frame.merge(file.source()));
+    if (!result.problems().isEmpty()) {
+      return new Verdict.Retry(result.problems());
+    }
+    final MergedFile merged =
+        new MergedFile(frame.file(), result.source(), result.fixtureChanged(), result.tests());
     final long compiling = clock.start();
-    final List<CompileError> errors = language.compile(List.of(file), layout).errors();
+    final List<CompileError> errors =
+        language
+            .compile(
+                List.of(new GeneratedFile(frame.file(), result.source().orElseThrow())), layout)
+            .errors();
     clock.stop(PhaseClock.Phase.COMPILE, compiling);
     if (!errors.isEmpty()) {
       return new Verdict.Retry(errors.stream().map(AttemptValidator::compileError).toList());
     }
     if (frame.unit().spec().level() == Level.INTEGRATION && !settings.runIntegration()) {
-      return new Verdict.Passed(List.of(), false);
+      return new Verdict.Passed(List.of(), false, merged);
     }
-    final List<String> ids =
-        answer.clauses().stream().map(clause -> frame.testId(clause.method())).toList();
+    final Map<String, ClauseId> tests = new LinkedHashMap<>();
+    frame.clauseIds().forEach(id -> tests.put(result.tests().get(id), id));
+    if (result.fixtureChanged()) {
+      result
+          .tests()
+          .forEach((id, test) -> {
+            if (!frame.redAllowed().contains(id)) {
+              tests.putIfAbsent(test, id);
+            }
+          });
+    }
     final long running = clock.start();
-    final List<TestOutcome> outcomes = language.run(ids, layout, settings.testTimeout()).outcomes();
+    final List<TestOutcome> outcomes =
+        language.run(List.copyOf(tests.keySet()), layout, settings.testTimeout()).outcomes();
     clock.stop(PhaseClock.Phase.RUN, running);
-    return judge(frame, answer, file, outcomes);
-  }
-
-  /** Compares the outcomes with the expectation: pass, or fail for a pending clause in TDD. */
-  private Verdict judge(
-      final UnitFrame frame,
-      final AgentAnswer answer,
-      final GeneratedFile file,
-      final List<TestOutcome> outcomes) {
-    final List<String> feedback = new ArrayList<>();
-    for (int i = 0; i < outcomes.size(); i++) {
-      final ClauseAnswer clause = answer.clauses().get(i);
-      final TestOutcome outcome = outcomes.get(i);
-      if (!frame.expectsRed(clause.id())) {
-        if (outcome.status() != TestStatus.PASSED) {
-          feedback.add(outcome.testId() + " " + outcome.status() + reason(outcome));
-        }
-      } else if (outcome.status() == TestStatus.PASSED) {
-        return new Verdict.Rejected(clause.id(), ALREADY_PASSES);
-      } else if (outcome.status() == TestStatus.SKIPPED) {
-        feedback.add(
-            outcome.testId()
-                + " was skipped, but the pending clause "
-                + clause.id().value()
-                + " needs a test that runs and fails against the current implementation"
-                + reason(outcome));
-      }
-    }
-    if (feedback.isEmpty()) {
-      feedback.addAll(strength.check(file, outcomes.stream().map(TestOutcome::testId).toList()));
-    }
-    return feedback.isEmpty() ? new Verdict.Passed(outcomes, true) : new Verdict.Retry(feedback);
+    return judge.judge(frame, tests, merged, outcomes);
   }
 
   private static List<GuardrailTarget> targets(final UnitFrame frame, final AgentAnswer answer) {
@@ -138,14 +129,5 @@ final class AttemptValidator {
         + error.line()
         + ": "
         + error.message();
-  }
-
-  private static String reason(final TestOutcome outcome) {
-    final StringBuilder text = new StringBuilder();
-    outcome.failureMessage().ifPresent(message -> text.append(": ").append(message));
-    outcome
-        .stackTrace()
-        .ifPresent(trace -> text.append('\n').append(trace.indent(3).stripTrailing()));
-    return text.toString();
   }
 }

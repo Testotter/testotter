@@ -78,4 +78,19 @@ public final class LockStore {
       throw LockErrors.io(relative, e);
     }
   }
+
+  /**
+   * Deletes the lock file of a spec, if it exists.
+   *
+   * @param specPath the spec path, relative to the project with {@code /}
+   * @throws io.github.testotter.model.TestotterException {@code TOE-103} if it cannot be deleted
+   */
+  public void delete(final String specPath) {
+    final String relative = lockPath(specPath);
+    try {
+      Files.deleteIfExists(projectDir.resolve(relative));
+    } catch (IOException e) {
+      throw LockErrors.io(relative, e);
+    }
+  }
 }

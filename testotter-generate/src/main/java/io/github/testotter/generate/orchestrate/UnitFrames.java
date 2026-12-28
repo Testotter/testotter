@@ -1,12 +1,15 @@
 package io.github.testotter.generate.orchestrate;
 
+import io.github.testotter.core.hash.InputsHash;
 import io.github.testotter.core.steering.EffectiveSteering;
 import io.github.testotter.core.steering.LoadedSteering;
 import io.github.testotter.core.steering.SteeringResolver;
+import io.github.testotter.core.verify.VerifyState;
 import io.github.testotter.generate.context.GenerationContext;
 import io.github.testotter.generate.plan.GenerationUnit;
 import io.github.testotter.generate.plan.PlannedClause;
 import io.github.testotter.model.ClauseId;
+import io.github.testotter.model.Pending;
 import io.github.testotter.spi.lang.GeneratedFilePlan;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.PromptTemplate;
@@ -24,17 +27,21 @@ final class UnitFrames {
 
   private final ProjectLayout layout;
   private final LoadedSteering steering;
+  private final boolean pendingEnabled;
 
-  UnitFrames(final ProjectLayout layout, final LoadedSteering steering) {
+  UnitFrames(
+      final ProjectLayout layout, final LoadedSteering steering, final boolean pendingEnabled) {
     this.layout = layout;
     this.steering = steering;
+    this.pendingEnabled = pendingEnabled;
   }
 
   UnitFrame frame(
-      final GenerationUnit unit,
+      final Prepared prepared,
       final GeneratedFilePlan file,
       final GenerationContext context,
       final PromptTemplate template) {
+    final GenerationUnit unit = prepared.unit();
     final Path managedRoot = relative(layout.managedRoot(unit.spec().level()));
     final Map<ClauseId, EffectiveSteering> clauses = new LinkedHashMap<>();
     for (final PlannedClause target : unit.targets()) {
@@ -47,14 +54,37 @@ final class UnitFrames {
     roots.addAll(layout.supportSources());
     context.subject().files().forEach(path -> typeName(roots, path).ifPresent(types::add));
     context.support().files().forEach(path -> typeName(roots, path).ifPresent(types::add));
+    final Map<ClauseId, Pending> pending = new LinkedHashMap<>();
+    unit.targets().stream()
+        .filter(target -> target.state() == VerifyState.PENDING)
+        .forEach(target ->
+            target.pending().ifPresent(marker -> pending.put(target.clause().id(), marker)));
+    final Set<ClauseId> red = new LinkedHashSet<>();
+    if (pendingEnabled) {
+      unit.spec().clauses().stream()
+          .filter(clause -> InputsHash.effectivePending(unit.spec(), clause).isPresent())
+          .forEach(clause -> red.add(clause.id()));
+    }
+    final Path planned = managedRoot.resolve(file.path());
     return new UnitFrame(
         unit,
         file.className(),
-        managedRoot.resolve(file.path()),
+        planned,
         managedRoot,
         clauses,
         types,
-        template);
+        template,
+        file(unit, file),
+        prepared,
+        pending,
+        red);
+  }
+
+  /** Where a unit's class is written, relative to the project (LLD §10.6). */
+  Path file(final GenerationUnit unit, final GeneratedFilePlan file) {
+    return unit.existingClass()
+        .map(this::relative)
+        .orElseGet(() -> relative(layout.managedRoot(unit.spec().level())).resolve(file.path()));
   }
 
   /** The type a source file declares: its path below a source root, without the extension. */

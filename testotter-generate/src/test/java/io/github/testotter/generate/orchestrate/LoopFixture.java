@@ -139,6 +139,6 @@ final class LoopFixture {
     final GenerationSettings settings = GenerationSettings.of(new EffectiveConfigView(config));
     final ProjectSnapshot snapshot = orchestrator.snapshot(settings);
     final Plan plan = orchestrator.plan(request, settings, snapshot);
-    return orchestrator.run(request, settings, snapshot, plan);
+    return orchestrator.run(request, settings, snapshot, plan, outcome -> {});
   }
 }

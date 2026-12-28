@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.18 |
+| Version | 2.19 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -481,7 +481,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Note:** the loop validates in memory; writing comes with T9.7, so the checks that need it (no file written, `@TestotterPending` added, pending marker removal) moved there.
 
 #### T9.7 Merge, write, lock update, report
-- **Status:** todo
+- **Status:** in review — PR #27
 - **Depends on:** T9.6, T2.3 · **LLD refs:** §10.6, §10.7
 - **Acceptance:** regenerating one clause leaves all other methods byte-identical; ambiguity → no file written; TDD mode adds `@TestotterPending` from the spec to the accepted red test; removing a pending marker leads to annotation removal and relock without an agent call; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
@@ -494,8 +494,8 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 #### T9.9 `testotterGenerate` task + release 0.2
 - **Status:** todo
 - **Depends on:** T9.8, T7.2, T8.3, T8.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.4, §16.5
-- **Deliverables:** `TestotterGenerateTask` with options; Worker API class-loader isolation over `testotterGenerator`; publish `testotter-generate`, `testotter-agent-*`, `testotter-credentials-aws`; CLI distribution with `lib/generate/`; `docs/generating-tests.md`.
-- **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes; `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
+- **Deliverables:** `TestotterGenerateTask` with options; Worker API `processIsolation` over `testotterGenerator`, with the formatter's `jdk.compiler` exports as `jvmArgs` (LLD §10.6, §16.5; the merge formats in process); publish `testotter-generate`, `testotter-agent-*`, `testotter-credentials-aws`; CLI distribution with `lib/generate/`; `docs/generating-tests.md`.
+- **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes (the worker JVM has the formatter flags, no `TOE-907`); `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
 
 ### M10 — Integration Level, CLI Agent, Packs, Examples, Release 0.3
 
@@ -734,3 +734,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.16 | 2026-12-28 | T10.9: green quality gate and README badges; 66 tasks |
 | 2.17 | 2026-12-28 | T7.6: Plugin Portal approved, release smoke test passed; owner items updated (§3) |
 | 2.18 | 2026-12-28 | T9.6: verification repositories deleted (T7.6, §3); T9.6 pending items done; the checks that need writing move from T9.6 to T9.7 |
+| 2.19 | 2026-12-28 | T9.7: merge in the language adapter with google-java-format in process; T9.9 uses `processIsolation` with the formatter's JVM flags |

@@ -9,6 +9,8 @@ import io.github.testotter.spi.lang.DiscoveredTest;
 import io.github.testotter.spi.lang.GeneratedFile;
 import io.github.testotter.spi.lang.GeneratedFilePlan;
 import io.github.testotter.spi.lang.LanguageAdapter;
+import io.github.testotter.spi.lang.MergeRequest;
+import io.github.testotter.spi.lang.MergeResult;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.PromptTemplate;
 import io.github.testotter.spi.lang.SubjectModel;
@@ -16,17 +18,9 @@ import io.github.testotter.spi.lang.SupportIndex;
 import io.github.testotter.spi.lang.SymbolLookup;
 import io.github.testotter.spi.lang.TestDiscovery;
 import io.github.testotter.spi.lang.TestRunResult;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The Java language adapter (LLD §9), registered for {@code ServiceLoader}. Methods of later tasks
@@ -66,20 +60,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     if (spec.level() == Level.INTEGRATION) {
       return SupportCode.scan(layout).integrationSubject(spec);
     }
-    final String subject =
-        spec.subject()
-            .orElseThrow(() -> JavaErrors.subjectNotFound(spec.path() + " has no 'subject'"));
-    final JavaSources.Located located =
-        JavaSources.find(layout.mainSources(), subject)
-            .orElseThrow(() ->
-                JavaErrors.subjectNotFound(
-                    "subject " + subject + " of " + spec.path() + " is not in the main sources"));
-    final String text =
-        spec.contextBodies()
-            ? located.text()
-            : new SubjectPrinter().print(located.unit(), located.type());
-    return new SubjectModel(
-        text, sha256(text), List.of(relative(layout.projectDir(), located.file())));
+    return SubjectPrinter.unitSubject(spec, layout);
   }
 
   /** A file relative to the project directory (LLD §9.1). */
@@ -94,12 +75,7 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
 
   @Override
   public PromptTemplate promptTemplate(final Level level) {
-    final String id = "junit-" + level.name().toLowerCase(Locale.ROOT) + "@1";
-    try (InputStream in = JavaLanguageAdapter.class.getResourceAsStream("prompts/" + id + ".md")) {
-      return new PromptTemplate(id, new String(in.readAllBytes(), StandardCharsets.UTF_8));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    return PromptTemplates.load(level);
   }
 
   /**
@@ -205,16 +181,12 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     return new TestRunner(loader -> {}).run(testIds, layout, timeout);
   }
 
+  @Override
+  public MergeResult merge(final MergeRequest request) {
+    return new ClassMerger(new JavaFormatter()).merge(request);
+  }
+
   static String sha256(final String text) {
-    try {
-      return "sha256:"
-          + HexFormat.of()
-              .formatHex(
-                  MessageDigest.getInstance("SHA-256")
-                      .digest(text.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException e) {
-      // Every Java platform must support SHA-256 (MessageDigest specification).
-      throw new IllegalStateException(e);
-    }
+    return Sha256.of(text);
   }
 }

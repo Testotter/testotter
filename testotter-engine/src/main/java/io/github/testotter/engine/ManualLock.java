@@ -6,6 +6,7 @@ import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.lock.Provenance;
 import io.github.testotter.core.project.ClauseInputs;
 import io.github.testotter.core.project.ProjectSnapshot;
+import io.github.testotter.core.project.RenameMigration;
 import io.github.testotter.core.spec.Steps;
 import io.github.testotter.core.verify.ClauseVerdict;
 import io.github.testotter.model.Clause;
@@ -13,14 +14,9 @@ import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.StepKind;
 import io.github.testotter.spi.lang.DiscoveredTest;
 import io.github.testotter.spi.lang.LanguageAdapter;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +81,8 @@ final class ManualLock {
             final ClauseId old = LockTargets.oldId(clause);
             entries.put(
                 clause.id(),
-                migrated(entries.remove(old), old, current.testHashes().get(test.id())));
+                RenameMigration.migrated(
+                    entries.remove(old), old, current.testHashes().get(test.id())));
           } else {
             entries.put(clause.id(), entry(current, options.spec(), clause, test, existing));
           }
@@ -105,31 +102,9 @@ final class ManualLock {
   /** Rewrites the clause IDs of the renamed tests and reads the project again. */
   private ProjectSnapshot rename(final LockTargets targets) {
     for (final Clause clause : targets.renamed()) {
-      final DiscoveredTest test = targets.tests().get(clause);
-      final String text = adapter.renameClause(test, clause.id());
-      try {
-        Files.writeString(test.file(), text, StandardCharsets.UTF_8);
-      } catch (IOException e) {
-        throw new UncheckedIOException("cannot write " + test.file(), e);
-      }
+      RenameMigration.rewrite(adapter, targets.tests().get(clause), clause.id());
     }
     return reload.get();
-  }
-
-  /** The old entry under the new ID: {@code previousIds} gains the old ID, the test a new hash. */
-  private static LockEntry migrated(
-      final LockEntry old, final ClauseId oldId, final String testHash) {
-    final List<ClauseId> previousIds = new ArrayList<>(old.previousIds());
-    previousIds.add(oldId);
-    return new LockEntry(
-        old.clauseHash(),
-        old.inputsHash(),
-        old.test(),
-        testHash,
-        old.assertedThenSteps(),
-        previousIds,
-        old.provenance(),
-        old.review());
   }
 
   private LockEntry entry(

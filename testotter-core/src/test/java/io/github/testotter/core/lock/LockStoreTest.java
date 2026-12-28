@@ -77,4 +77,20 @@ class LockStoreTest {
                 .code())
         .isEqualTo("TOE-103");
   }
+
+  @Test
+  void deleteRemovesTheLockFileIfItExists() throws IOException {
+    final LockStore store = new LockStore(project);
+    store.write(LockFixture.lock());
+
+    store.delete(LockFixture.SPEC);
+    store.delete(LockFixture.SPEC);
+
+    assertThat(store.read(LockFixture.SPEC)).isEmpty();
+    Files.createDirectories(project.resolve(LockStore.lockPath("specs/full.md")).resolve("x"));
+    assertThat(
+            catchThrowableOfType(TestotterException.class, () -> store.delete("specs/full.md"))
+                .code())
+        .isEqualTo("TOE-103");
+  }
 }

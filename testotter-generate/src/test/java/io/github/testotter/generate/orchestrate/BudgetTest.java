@@ -88,4 +88,47 @@ class BudgetTest {
             "SECOND-002 SKIPPED");
     assertThat(detail(result, 2)).isEqualTo("budget: agent.budget.maxCostUsd 1 reached");
   }
+
+  private static void secondSpec(final LoopFixture fixture) {
+    fixture.write(
+        "specs/second.md",
+        fixture
+            .read(SPEC)
+            .replace("testClass: com.acme.RefundSpecTest", "testClass: com.acme.SecondSpecTest")
+            .replace("REFUND-", "SECOND-"));
+  }
+
+  @Test
+  void aBudgetThatStoppedTheRunSkipsTheLaterUnitsBeforeTheirContext() {
+    final LoopFixture fixture = new LoopFixture(dir);
+    fixture.config.put("agent.budget.maxTokens", "10");
+    secondSpec(fixture);
+
+    final OrchestrationResult result = fixture.run();
+
+    assertThat(statuses(result))
+        .containsExactly(
+            "REFUND-001 SKIPPED", "REFUND-002 SKIPPED", "SECOND-001 SKIPPED", "SECOND-002 SKIPPED");
+    assertThat(detail(result, 3)).isEqualTo(detail(result, 0));
+    assertThat(result.units().get(1).timings()).isEqualTo(Timings.ZERO);
+    assertThat(fixture.agents.requests).isEmpty();
+  }
+
+  @Test
+  void aUnitWithoutClausesLeftInTheLimitMakesNoCall() {
+    final LoopFixture fixture = new LoopFixture(dir).script(BOTH, 1, okAnswer(GOOD));
+    fixture.config.put("agent.budget.maxClauses", "2");
+    secondSpec(fixture);
+
+    final OrchestrationResult result = fixture.run();
+
+    assertThat(statuses(result))
+        .containsExactly(
+            "REFUND-001 ACCEPTED",
+            "REFUND-002 ACCEPTED",
+            "SECOND-001 SKIPPED",
+            "SECOND-002 SKIPPED");
+    assertThat(detail(result, 2)).isEqualTo("budget: agent.budget.maxClauses 2 reached");
+    assertThat(fixture.agents.requests).hasSize(1);
+  }
 }

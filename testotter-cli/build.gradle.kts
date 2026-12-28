@@ -19,6 +19,9 @@ dependencies {
 application {
     mainClass = "io.github.testotter.cli.TestotterCli"
     applicationName = "testotter"
+    // google-java-format formats managed test classes in process (LLD §10.6); the start scripts
+    // for Linux, macOS and Windows pass the jdk.compiler exports it needs.
+    applicationDefaultJvmArgs = FormatterExports.JVM_ARGS
 }
 
 // testotter-<version>.zip and .tar.gz, attached to the GitHub Release (plan §8.1, T7.6).

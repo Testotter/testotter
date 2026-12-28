@@ -11,7 +11,9 @@ import java.util.List;
  * @param force also regenerate {@code TEST_EDITED} clauses
  * @param tdd TDD mode: pending clauses may be generated red (LLD §5.5)
  * @param strict fail on ambiguous or failed clauses
- * @param dryRun plan only, call no agent
+ * @param dryRun plan only, call no agent and write no managed file
+ * @param debugPrompts also write each prompt and response under {@code
+ *     build/testotter/generate/prompts/} (LLD §10.7)
  */
 public record GenerateRequest(
     List<String> specs,
@@ -19,7 +21,8 @@ public record GenerateRequest(
     boolean force,
     boolean tdd,
     boolean strict,
-    boolean dryRun) {
+    boolean dryRun,
+    boolean debugPrompts) {
   /** Rejects missing components and copies the collections. */
   public GenerateRequest {
     specs = List.copyOf(specs);

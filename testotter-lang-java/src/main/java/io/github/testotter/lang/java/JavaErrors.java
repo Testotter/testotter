@@ -2,6 +2,7 @@ package io.github.testotter.lang.java;
 
 import io.github.testotter.model.TestotterException;
 import java.nio.file.Path;
+import java.util.List;
 
 /** Error codes of the Java adapter (LLD §17). */
 final class JavaErrors {
@@ -20,6 +21,9 @@ final class JavaErrors {
 
   /** The class output directory cannot be cleaned or written. */
   static final String OUTPUT_FAILED = "TOE-922";
+
+  /** google-java-format cannot run in this JVM: the {@code jdk.compiler} exports are missing. */
+  static final String FORMATTER_BLOCKED = "TOE-907";
 
   private JavaErrors() {}
 
@@ -68,6 +72,17 @@ final class JavaErrors {
         OUTPUT_FAILED,
         "cannot clean or write the class output directory " + dir.toString().replace('\\', '/'),
         "check that the directory is writable and no other process holds files in it",
+        cause);
+  }
+
+  static TestotterException formatterBlocked(final List<String> flags, final Throwable cause) {
+    return new TestotterException(
+        FORMATTER_BLOCKED,
+        "google-java-format cannot access the Java compiler; the JVM needs "
+            + String.join(" ", flags),
+        "start the JVM with these flags: the testotter start script sets them (add them to"
+            + " JAVA_OPTS if you start the CLI another way), a Gradle worker or test task takes"
+            + " them as jvmArgs, an embedding application on its java command line",
         cause);
   }
 }

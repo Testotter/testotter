@@ -2,8 +2,10 @@ package io.github.testotter.generate.orchestrate;
 
 import io.github.testotter.generate.plan.GenerationUnit;
 import io.github.testotter.generate.prompt.Question;
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.spi.agent.Usage;
 import io.github.testotter.spi.generate.ClauseResult;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,6 +21,8 @@ import java.util.Optional;
  * @param attempts the agent calls made
  * @param usage the usage of those calls
  * @param timings the time spent per phase
+ * @param write the managed class to write: the accepted class, else the deterministic edits
+ * @param resolved the clauses relocked after their pending marker was removed, without an agent
  */
 public record UnitOutcome(
     GenerationUnit unit,
@@ -28,7 +32,9 @@ public record UnitOutcome(
     List<String> feedback,
     int attempts,
     Usage usage,
-    Timings timings) {
+    Timings timings,
+    Optional<MergedFile> write,
+    List<ClauseId> resolved) {
 
   /** Rejects missing components and copies the lists. */
   public UnitOutcome {
@@ -39,16 +45,36 @@ public record UnitOutcome(
     feedback = List.copyOf(feedback);
     Objects.requireNonNull(usage, "usage");
     Objects.requireNonNull(timings, "timings");
+    Objects.requireNonNull(write, "write");
+    resolved = List.copyOf(resolved);
   }
 
   /**
-   * The outcome of a unit that needs no agent call: only removals and renames.
+   * The outcome of a unit that makes no agent call: its deterministic edits only.
    *
-   * @param unit the unit
-   * @return the outcome without results
+   * @param prepared the unit after its deterministic edits
+   * @param results the results of its targets
+   * @param feedback why the unit ended, if it was blocked
+   * @param timings the time spent per phase
+   * @return the outcome
    */
-  public static UnitOutcome withoutAgent(final GenerationUnit unit) {
+  static UnitOutcome withoutAgent(
+      final Prepared prepared,
+      final List<ClauseResult> results,
+      final List<String> feedback,
+      final Timings timings) {
+    final List<ClauseResult> all = new ArrayList<>(prepared.results());
+    all.addAll(results);
     return new UnitOutcome(
-        unit, List.of(), Optional.empty(), List.of(), List.of(), 0, Usage.ZERO, Timings.ZERO);
+        prepared.unit(),
+        all,
+        Optional.empty(),
+        List.of(),
+        feedback,
+        0,
+        Usage.ZERO,
+        timings,
+        prepared.write(),
+        prepared.resolved());
   }
 }

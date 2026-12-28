@@ -1,5 +1,6 @@
 plugins {
     id("testotter.maven-central")
+    id("testotter.formatter-exports")
 }
 
 description = "Testotter Java language adapter."
@@ -16,6 +17,8 @@ val junitOldest = configurations.create("junitOldest") {
 dependencies {
     api(project(":testotter-spi"))
     implementation(libs.javaparser.core)
+    // Formats managed test classes at the pinned version (LLD §10.6); needs FormatterExports.
+    implementation(libs.google.java.format)
     // Provided at run time by the user's test runtime class path (LLD §3.1, §9.5).
     compileOnly(libs.junit.platform.launcher.min)
     testImplementation(project(":testotter-tck"))
@@ -38,4 +41,8 @@ class JunitClasspaths(
 
 tasks.test {
     jvmArgumentProviders.add(JunitClasspaths(junitCurrent, junitOldest))
+    // The formatter version that managed files are written with is the catalog's (LLD §10.6).
+    systemProperty("testotter.googleJavaFormat", libs.versions.google.java.format.get())
+    // ... and the flags the build gives the JVMs that run it are those the adapter names (TOE-907).
+    systemProperty("testotter.formatterExports", FormatterExports.JVM_ARGS.joinToString(" "))
 }
