@@ -413,7 +413,7 @@ M0 ───────────┴→ M8 ───────────�
 - **Acceptance:** unit tests with a mocked client; passes the contract; `@Tag("live")` smoke test documented.
 
 #### T8.5 AWS credential provider
-- **Status:** todo
+- **Status:** in review — PR #3
 - **Depends on:** T6.3 · **Modules:** `testotter-credentials-aws` · **LLD refs:** §3.1, §23.7, §25.3
 - **Deliverables:** built-in `aws` `CredentialProvider` over the AWS SDK v2 default credential chain (`aws.default`, plus named profiles via `aws.profile.<name>`); registered via `ServiceLoader`, enabled by default, shipped on the generation class path only (`testotterGenerator`, CLI `lib/generate/`).
 - **Acceptance:** passes `CredentialProviderContract`; unknown names return empty; credential values never appear in `toString()` or logs; ArchUnit (T0.3) still passes, and `testotter verify` never loads `software.amazon.awssdk` classes (class-loading listener).
