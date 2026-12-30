@@ -3,9 +3,6 @@
 [![CI](https://github.com/Testotter/testotter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Testotter/testotter/actions/workflows/ci.yml?query=branch%3Amain)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Testotter_testotter)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=coverage)](https://sonarcloud.io/summary/overall?id=Testotter_testotter)
-[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=Testotter_testotter)
-[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=security_rating)](https://sonarcloud.io/summary/overall?id=Testotter_testotter)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=Testotter_testotter&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=Testotter_testotter)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.testotter/testotter-core)](https://central.sonatype.com/namespace/io.github.testotter)
 [![License](https://img.shields.io/github/license/Testotter/testotter)](LICENSE)
 [![Java 21](https://img.shields.io/badge/Java-21-blue)](docs/LLD.md)
@@ -14,17 +11,30 @@
 
 > Status: release 0.1, the manual, verify-only workflow. Generation with LLM agents follows in 0.2. See [Getting started](docs/getting-started.md).
 
+## Use it
+
+Requirements: JDK 21 or newer. With Gradle: Gradle 8.10 or newer, and Gradle itself must run on JDK 21 or newer, because the published modules target Java 21.
+
+```kotlin
+// build.gradle.kts (Gradle Plugin Portal)
+plugins {
+    id("io.github.testotter") version "0.1.0"
+}
+```
+
+The plugin adds JUnit Jupiter and `io.github.testotter:testotter-junit:0.1.0` to the managed test source sets. Without Gradle, add `testotter-junit` (Maven Central) to your tests yourself, and use the CLI from [GitHub Releases](https://github.com/Testotter/testotter/releases). See [Getting started](docs/getting-started.md) for the full workflow.
+
 ## How it works
 
 1. **Specs** (`specs/**/*.md`): behaviours as clauses with stable IDs (`REFUND-003`) in Given/When/Then style.
 2. **Steering** (`testotter/steering/*.md`): layered rules for how tests are written (frameworks, assertion style, patterns), with deterministic lint counterparts.
-3. **Generation** (`testotter generate` / `./gradlew testotterGenerate`): a pluggable agent writes one test per clause; guardrails, compilation and test runs validate it.
+3. **Generation** (from 0.2; `testotter generate` / `./gradlew testotterGenerate`): a pluggable agent writes one test per clause; guardrails, compilation and test runs validate it.
 4. **Verification** (`testotter verify` / `./gradlew check`): hash-locked tests; a hand-edited test, a changed spec or a new untraced test fails the build. **The build never calls an LLM.**
 5. **Coverage**: L0–L3 per clause, as HTML, JSON and Cobertura XML.
 
 Phase 1 targets Java + JUnit Jupiter + Gradle, with a CLI for other build systems. Python, TypeScript and Rust follow through language adapters.
 
-## Building
+## Building Testotter
 
 Requires JDK 21.
 
