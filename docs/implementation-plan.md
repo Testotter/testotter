@@ -504,6 +504,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes (the worker JVM has the formatter flags, no `TOE-907`); `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
 
 ### M10 — Integration Level, CLI Agent, Packs, Examples, Release 0.3
+- **After the release:** bump `version` in `gradle.properties` to `0.3.0-SNAPSHOT`, and update the README usage snippet to `0.2.0`.
 
 #### T10.1 Integration level in parser, lint and context
 - **Status:** todo
