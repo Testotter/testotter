@@ -65,11 +65,12 @@ class ClaudeCodeStopTest {
   @Test
   void closeStopsARunningCli() throws Exception {
     try (AgentAdapter adapter = h.factory().create(h.settings("hang"), h.credentials())) {
+      // Checked before the call starts: once it runs, the working copy may already exist.
+      assertThat(((ClaudeCodeAgentAdapter) adapter).released()).isTrue();
       final CompletableFuture<Throwable> call =
           CompletableFuture.supplyAsync(() ->
               catchThrowable(
                   () -> adapter.generate(h.request("", "x", "Out.json", Duration.ofSeconds(60)))));
-      assertThat(((ClaudeCodeAgentAdapter) adapter).released()).isTrue();
       h.awaitRecord();
       assertThat(((ClaudeCodeAgentAdapter) adapter).released()).isFalse();
 
