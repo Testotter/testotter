@@ -22,6 +22,7 @@ final class Rules {
         new Tol011UnknownSteering(),
         new Tol012CompletedRename(),
         new Tol013InvalidSyntax(),
+        new Tol014IneffectiveKey(),
         new Tol020InvalidPending());
   }
 }
