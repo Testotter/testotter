@@ -1,0 +1,5 @@
+{
+  "response": {"status": "cannot_implement", "notes": "The sample project only shows what the extensions do."},
+  "usage": {"inputTokens": 100, "outputTokens": 20, "costUsd": 0.01},
+  "modelId": "acme-approved-model"
+}

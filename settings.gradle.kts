@@ -36,3 +36,7 @@ include(
 "testotter-steering:awaitility",
 "testotter-steering:aws-integration",
 )
+
+// The sample private extension (plan T10.6): built and tested with the repository, never published.
+include("sample-extension")
+project(":sample-extension").projectDir = file("examples/sample-extension")
