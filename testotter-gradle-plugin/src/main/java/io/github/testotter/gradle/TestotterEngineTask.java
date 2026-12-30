@@ -1,19 +1,14 @@
 package io.github.testotter.gradle;
 
-import io.github.testotter.engine.EngineEnvironment;
 import io.github.testotter.engine.TestotterEngine;
-import io.github.testotter.engine.extension.ExtensionSource;
-import io.github.testotter.model.TestotterException;
 import io.github.testotter.spi.lang.ProjectLayout;
 import java.io.File;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
@@ -160,43 +155,34 @@ public abstract class TestotterEngineTask extends DefaultTask {
 
   /** Runs an operation on a new engine and closes it, and the extension class loader. */
   <T> T run(final Function<TestotterEngine, T> operation) {
-    final Path projectDir = getProjectDir().get().getAsFile().toPath();
-    try (URLClassLoader extensions = EngineClassLoaders.extensions(getExtensionJars())) {
-      final EngineEnvironment env =
-          new EngineEnvironment(
-              projectDir,
-              Optional.of(layout(projectDir)),
-              compileClasspath(),
-              getOutputDir().get().getAsFile().toPath(),
-              List.of(
-                  ExtensionSource.builtIn(EngineClassLoaders.plugin()),
-                  ExtensionSource.external(extensions)),
-              clock(),
-              this::warn,
-              System.getProperty("user.name", "unknown"));
-      try (TestotterEngine engine =
-          TestotterEngine.create(
-              ProjectConfig.load(
-                  projectDir, getConfigFile(), getOverrides().get(), getSteeringPacks().getFiles()),
-              env)) {
-        return operation.apply(engine);
-      }
-    } catch (TestotterException e) {
-      throw TestotterConfigTask.failure(e);
-    } catch (IOException e) {
-      throw new UncheckedIOException("cannot close the extension class loader", e);
-    }
+    return request().run(UnaryOperator.identity(), operation);
   }
 
-  private ProjectLayout layout(final Path projectDir) {
-    return new ProjectLayout(
+  /** The engine request of this task, with its layout and compile class path. */
+  EngineRequest request() {
+    final Path projectDir = getProjectDir().get().getAsFile().toPath();
+    return new EngineRequest(
         projectDir,
-        files(getMainSources()),
-        files(getSupportSources()),
-        files(getManagedTestSources()),
-        files(getHandWrittenTestSources()),
-        compileClasspath(),
-        List.of());
+        file(getConfigFile()),
+        getOverrides().get(),
+        List.copyOf(getSteeringPacks().getFiles()),
+        List.copyOf(getExtensionJars().getFiles()),
+        new ProjectLayout(
+            projectDir,
+            files(getMainSources()),
+            files(getSupportSources()),
+            files(getManagedTestSources()),
+            files(getHandWrittenTestSources()),
+            compileClasspath(),
+            List.of()),
+        getOutputDir().get().getAsFile().toPath(),
+        clock(),
+        this::warn);
+  }
+
+  /** The file of a property, if it is set. */
+  static Optional<Path> file(final RegularFileProperty property) {
+    return Optional.ofNullable(property.getAsFile().getOrNull()).map(File::toPath);
   }
 
   static List<Path> files(final FileCollection files) {

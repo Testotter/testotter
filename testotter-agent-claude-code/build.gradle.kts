@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter agent adapter for the Claude Code CLI."

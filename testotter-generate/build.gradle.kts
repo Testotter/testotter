@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
     // The validation loop tests merge with the Java adapter, which formats in process.
     id("testotter.formatter-exports")
 }

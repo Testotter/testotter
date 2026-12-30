@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter deterministic scripted agent adapter for tests and demos."

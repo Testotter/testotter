@@ -59,7 +59,7 @@ public abstract class TestotterConfigTask extends DefaultTask {
   TestotterConfig load() {
     return ProjectConfig.load(
         getProjectDir().get().getAsFile().toPath(),
-        getConfigFile(),
+        TestotterEngineTask.file(getConfigFile()),
         getOverrides().get(),
         List.of());
   }

@@ -17,7 +17,6 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.gradle.api.Project;
 import org.gradle.api.file.RegularFile;
-import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.Provider;
 
 /**
@@ -126,7 +125,7 @@ final class ProjectConfig {
    */
   static TestotterConfig load(
       final Path projectDir,
-      final RegularFileProperty configFile,
+      final Optional<Path> configFile,
       final Map<String, Object> overrides,
       final Collection<File> packs) {
     final Map<String, Object> values = new TreeMap<>(overrides);
@@ -137,9 +136,7 @@ final class ProjectConfig {
     }
     try {
       return ConfigLoader.load(
-          projectDir,
-          Optional.ofNullable(configFile.getAsFile().getOrNull()).map(File::toPath),
-          new ConfigOverrides(DslOverrides.FRONT_END, values));
+          projectDir, configFile, new ConfigOverrides(DslOverrides.FRONT_END, values));
     } catch (TestotterException e) {
       throw TestotterConfigTask.failure(e);
     }

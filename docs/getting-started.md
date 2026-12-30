@@ -161,6 +161,7 @@ The CLI uses the same lock files as the plugin. The other commands are `lint`, `
 
 ## Next steps
 
+- Generating the managed tests with an agent, from release 0.2: [generating-tests.md](generating-tests.md).
 - `testotter.yaml` and the `testotter { }` DSL: [LLD §26](LLD.md#26-configuration-testotteryaml) and [§16.3](LLD.md#163-extension-dsl).
 - The spec format: [LLD §5](LLD.md#5-spec-format-normative). Steering, the rules for how tests are written: [LLD §7](LLD.md#7-steering-iogithubtestottercoresteering).
 - Writing an extension: [extensions.md](extensions.md).

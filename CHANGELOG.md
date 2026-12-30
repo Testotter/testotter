@@ -4,6 +4,25 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 The release workflow publishes the section of the tagged version as the release notes. Its heading must be `## [<version>] - <YYYY-MM-DD>`.
 
+## [Unreleased]
+
+Generation with agents (release 0.2). See [docs/generating-tests.md](docs/generating-tests.md).
+
+### Added
+
+- **Generation pipeline** (`testotter-generate`): context builder with allowlist and redaction, prompt templates, guardrails, the orchestrator and validation loop (compile and run in process), merge and write with google-java-format, lock entries with provenance, `report.md` and `report.json`, budgets, policy and audit of every agent call.
+- **Agent adapters:** `scripted`, `anthropic`, `bedrock` and `claude-code`; the `aws` credential provider.
+- **CLI:** `testotter generate` with `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run`, `--debug-prompts` and `--runtime-classpath`; the distribution holds the generation modules in `lib/generate/`, loaded only by `generate`.
+- **Gradle plugin:** `testotterGenerate` with the same options (`--plan` instead of `--dry-run`, which is Gradle's own option), in a worker JVM on the project's Java toolchain; the `testotterGenerator` configuration, resolved only by that task.
+- **Artifacts:** on Maven Central also `testotter-generate`, `testotter-agent-scripted`, `testotter-agent-anthropic`, `testotter-agent-bedrock`, `testotter-agent-claude-code` and `testotter-credentials-aws`.
+
+### Changed (SPI)
+
+- `ProjectLayout`: `outputDir` (compile output of generated classes) and `managedRoot(Level)`.
+- `LanguageAdapter`: `run` takes the per-test timeout; `merge` with `MergeRequest` and `MergeResult`.
+- Context views: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes`.
+- Generation: `GenerationService`, `GenerationEnvironment` with `gate`, `outputDir`, `testotterVersion` and `warnings`, `AgentCallGate` and `AgentCallOutcome`; agent requests carry the `metadata` keys `clauseIds` and `attempt`.
+
 ## [0.1.0] - 2026-12-28
 
 First release: the manual workflow, verify only, no AI. See [docs/getting-started.md](docs/getting-started.md).

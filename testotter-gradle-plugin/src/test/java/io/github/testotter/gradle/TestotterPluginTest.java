@@ -77,8 +77,12 @@ class TestotterPluginTest {
       final Configuration configuration = project.getConfigurations().getByName(name);
       assertThat(configuration.isCanBeResolved()).as(name).isTrue();
       assertThat(configuration.isCanBeConsumed()).as(name).isFalse();
-      assertThat(configuration.getDependencies()).as(name).isEmpty();
       assertThat(configuration.getDescription()).as(name).isNotBlank();
     }
+    // testotterGenerator has the generation modules (GenerateTaskTest); the others stay empty.
+    assertThat(project.getConfigurations().getByName("testotterSteering").getDependencies())
+        .isEmpty();
+    assertThat(project.getConfigurations().getByName("testotterExtensions").getDependencies())
+        .isEmpty();
   }
 }

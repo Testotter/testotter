@@ -1,0 +1,17 @@
+{
+  "response": {
+    "status": "ambiguous",
+    "questions": [
+      {
+        "clause": "REFUND-002",
+        "question": "Is day 31 inside?"
+      }
+    ]
+  },
+  "usage": {
+    "inputTokens": 100,
+    "outputTokens": 50,
+    "costUsd": 0.01
+  },
+  "modelId": "scripted-model"
+}

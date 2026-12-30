@@ -242,9 +242,9 @@ Generation needs an agent adapter: `agent.generate.adapter` is not set, or names
 
 ## TOE-905
 
-`generate` needs the generation pipeline, which is loaded only for generation, from its own class path (LLD §25.3). The CLI reads it from `lib/generate/` next to its own JARs (or the directory of the system property `testotter.generationClassPath`): the directory does not exist, or it holds no `GenerationService`. An application that embeds the engine passes the service with `EngineEnvironment.withGenerationService`; without one the engine reports this error.
+`generate` needs the generation pipeline, which is loaded only for generation, from its own class path (LLD §25.3). The CLI reads it from `lib/generate/` next to its own JARs (or the directory of the system property `testotter.generationClassPath`): the directory does not exist, or it holds no `GenerationService`. In Gradle, `testotterGenerate` runs in a worker JVM whose class path holds `testotterGenerator`; the plugin fills it with `testotter-generate`, so the error means that the configuration was changed, for example by a dependency substitution or exclusion. An application that embeds the engine passes the service with `EngineEnvironment.withGenerationService`; without one the engine reports this error.
 
-- Hint: use the testotter distribution, whose lib/generate/ holds testotter-generate and the agent adapters, or set -Dtestotter.generationClassPath to such a directory. An embedding application passes a GenerationService with EngineEnvironment.withGenerationService.
+- Hint: use the testotter distribution, whose lib/generate/ holds testotter-generate and the agent adapters, or set -Dtestotter.generationClassPath to such a directory. In Gradle, check that testotterGenerator resolves testotter-generate from your repositories (Maven Central). An embedding application passes a GenerationService with EngineEnvironment.withGenerationService.
 
 ## TOE-906
 

@@ -4,7 +4,7 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
-import org.gradle.api.file.FileCollection;
+import java.util.Collection;
 
 /**
  * The class loaders the engine discovers extensions in (LLD §28.1): the plugin's own class path,
@@ -25,8 +25,8 @@ final class EngineClassLoaders {
   }
 
   /** A class loader over extension JARs, below the plugin's; the caller closes it. */
-  static URLClassLoader extensions(final FileCollection jars) {
-    final URL[] urls = jars.getFiles().stream().map(EngineClassLoaders::url).toArray(URL[]::new);
+  static URLClassLoader extensions(final Collection<File> jars) {
+    final URL[] urls = jars.stream().map(EngineClassLoaders::url).toArray(URL[]::new);
     return new URLClassLoader(urls, plugin());
   }
 
