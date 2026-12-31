@@ -48,7 +48,10 @@ class ReportTasksTest {
     assertThat(coverage(project).getMustRunAfter().getDependencies(coverage(project)))
         .extracting(Task::getName)
         .containsExactlyInAnyOrder(
-            "testotterTest", "testotterIntegrationTest", "testotterPendingTest");
+            "testotterTest",
+            "testotterIntegrationTest",
+            "testotterPendingTest",
+            "testotterGenerate");
     assertThat(coverage(project).getTaskDependencies().getDependencies(coverage(project)))
         .extracting(Task::getName)
         .doesNotContain("testotterPendingTest");

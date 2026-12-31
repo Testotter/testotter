@@ -4,7 +4,6 @@ import io.github.testotter.engine.LockOptions;
 import io.github.testotter.engine.LockRefusal;
 import io.github.testotter.engine.LockResult;
 import io.github.testotter.model.ClauseId;
-import java.nio.file.Path;
 import java.util.Optional;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.provider.Property;
@@ -61,16 +60,10 @@ public abstract class TestotterLockTask extends TestotterEngineTask {
       throw new InvalidUserDataException(
           "testotterLock needs --spec=<path>, for example --spec=specs/refund.md");
     }
-    final Path dir = ProjectPaths.canonical(getProjectDir().get().getAsFile().toPath());
-    final Path spec = ProjectPaths.canonical(dir.resolve(getSpec().get()));
-    if (!spec.startsWith(dir)) {
-      throw new InvalidUserDataException(
-          "--spec " + getSpec().get() + " is outside the project directory");
-    }
+    final String spec =
+        ProjectPaths.spec(getProjectDir().get().getAsFile().toPath(), getSpec().get());
     try {
-      return new LockOptions(
-          dir.relativize(spec).toString().replace('\\', '/'),
-          Optional.ofNullable(getClause().getOrNull()).map(ClauseId::new));
+      return new LockOptions(spec, Optional.ofNullable(getClause().getOrNull()).map(ClauseId::new));
     } catch (IllegalArgumentException e) {
       throw new InvalidUserDataException("--clause: " + e.getMessage(), e);
     }

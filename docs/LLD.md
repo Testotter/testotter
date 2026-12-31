@@ -5,7 +5,7 @@
 | Version | 2.63 |
 | Status | Draft |
 | Based on | HLD.md |
-| Last Updated | 2026-12-28 |
+| Last Updated | 2026-12-30 |
 
 ---
 
@@ -1188,7 +1188,7 @@ The plugin is a **thin wrapper over `TestotterEngine`** (§25): it reads `testot
 Configurations:
 - `testotterSupportImplementation`, `testotterTestImplementation`, `testotterIntegrationTestImplementation` (standard).
 - `testotterSteering` — steering pack JARs.
-- `testotterGenerator` — resolvable, contains `testotter-generate`, the selected agent adapters and `testotter-credentials-aws`; populated by the plugin from the configuration; **only resolved by AI tasks**.
+- `testotterGenerator` — resolvable, contains `testotter-generate`, the selected agent adapter and `testotter-credentials-aws`; populated by the plugin from the configuration; **only resolved by AI tasks**. Details (T9.9): all three at the plugin's version; the adapter is `testotter-agent-<id>` when `agent.generate.adapter` names a built-in adapter (`scripted`, `anthropic`, `bedrock`, `claude-code`), else none (an organization adapter comes from `testotterExtensions`; none at all is `TOE-904`). The dependencies are added lazily from the configuration, so reading it happens only when the configuration is resolved; users may add more.
 - `testotterExtensions` — resolvable, organization extension JARs (policy, audit, credentials, context policies, guardrails, steering sources, report sinks). Extensions that only affect generation (agent adapters, context policies) are also added to `testotterGenerator`; deterministic extensions (report sinks, steering sources, policy) are loaded by the engine directly.
 
 The plugin adds `io.github.testotter:testotter-junit` (the plugin's version) to the three implementation configurations and JUnit Jupiter BOM if absent.
@@ -1196,7 +1196,7 @@ The plugin adds `io.github.testotter:testotter-junit` (the plugin's version) to 
 Wiring details (T7.1):
 - The plugin applies the `java` plugin. `testotterSupport` has `main`'s output on its compile and runtime class paths; `testotterTest` and `testotterIntegrationTest` have `testotterSupport`'s and `main`'s. Each `…Implementation` and `…RuntimeOnly` configuration extends the one of the source set it sees (`testotterSupport` extends `implementation`/`runtimeOnly`, the managed test source sets extend `testotterSupport`'s), like `test` extends `main`.
 - On `testotterTest` and `testotterIntegrationTest` only, each of these is added when the configuration is resolved, unless the configuration or one it extends already declares it: `platform("org.junit:junit-bom:<version the plugin was built with>")`, `org.junit.jupiter:junit-jupiter` (any `org.junit.jupiter` dependency counts) and `org.junit.platform:junit-platform-launcher` (runtime only). `org.junit.platform:junit-platform-reporting` is always added to their runtime-only configurations (§16.4). JUnit dependencies other than the BOM have no version, so the project's BOM, or the plugin's, decides it.
-- `testotterSteering`, `testotterGenerator` and `testotterExtensions` are resolvable, not consumable, and empty unless filled. Each `steering.packs` coordinate of the configuration (file or DSL) is a `testotterSteering` dependency; users add extension JARs to `testotterExtensions` themselves (§16.4).
+- `testotterSteering`, `testotterGenerator` and `testotterExtensions` are resolvable, not consumable, and empty unless filled (`testotterGenerator` always holds the generation modules, see above). Each `steering.packs` coordinate of the configuration (file or DSL) is a `testotterSteering` dependency; users add extension JARs to `testotterExtensions` themselves (§16.4).
 
 ### 16.3 Extension DSL
 
@@ -1253,7 +1253,7 @@ Merge with `testotter.yaml` (§26.2): the DSL values become `ConfigOverrides` of
 | `testotterCoverage` | `TestotterCoverageTask` (not cacheable) | same as verify, test reports (the engine verifies again, so clause states are never stale) | coverage JSON/Cobertura/HTML | `check` depends on it; mustRunAfter tests |
 | `testotterBaseline` | `TestotterBaselineTask` | hand-written tests | `testotter/baseline.json` | manual |
 | `testotterLock` | `TestotterLockTask` | specs, managed tests, steering | lock files | manual; `--spec`, `--clause`; accepts hand-written managed tests into the lock with `provenance.agent = "manual"` (release 0.1 workflow without AI); migrates clause renames (§12.5) |
-| `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run` |
+| `testotterGenerate` | `TestotterGenerateTask` (never cacheable, `doNotTrackState`) | everything + `testotterGenerator` classpath | working tree, `build/testotter/generate/` | manual; options `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--plan`, `--debug-prompts` |
 | `testotterImpact` | `TestotterImpactTask` | same as verify | report | manual (Phase 2 full; Phase 1 lists INPUTS_CHANGED by cause) |
 
 Test tasks: `testotterTest` and `testotterIntegrationTest` run the classes of their source set with JUnit Platform, excluding tag `testotter-pending`; `testotterPendingTest` runs the classes of both with only that tag. All three are in group `verification`.
@@ -1275,10 +1275,21 @@ Coverage, baseline and impact (T7.4):
 - **`testotterImpact`.** Untracked; logs `<spec> <clause>: <causes>` per clause and `Testotter impact: <n> clause(s)`, like `testotter impact`.
 - All three are in group `verification`.
 
+Generate (T9.9): `testotterGenerate [--spec=<path>]… [--clause=<id>]… [--force] [--tdd] [--strict] [--plan] [--debug-prompts]` is untracked (`@UntrackedTask`) and in group `verification`; it calls `engine.generate` (§25.2) in a worker JVM (§16.5).
+- **Options.** They mirror `testotter generate` (§27). `--spec` and `--clause` are repeatable and checked like those of `testotterLock` (`InvalidUserDataException`); the flags default to false. `--plan` is the engine's dry run (`GenerateOptions.dryRun`): Gradle parses `--dry-run` anywhere on the command line as its own option, so `./gradlew testotterGenerate --dry-run` would skip every task instead (only `./gradlew -- testotterGenerate --dry-run` would reach the task). The CLI keeps `--dry-run`.
+- **Class paths.** The generated tests compile against `main`'s classes plus `testotterTestCompileClasspath` and run on `main`'s classes plus `testotterTestRuntimeClasspath` (§9.5). The support sources are compiled from source by the language adapter, and the existing managed tests are not compiled first, so a stale managed class never blocks generation. Integration-level class paths come with T10.2.
+- **Ordering.** The compile tasks of `testotterTest` and `testotterIntegrationTest`, `testotterLint`, `testotterVerify`, `testotterCoverage`, `testotterBaseline`, `testotterImpact` and `testotterLock` `mustRunAfter` it, so `./gradlew testotterGenerate check` checks what it wrote.
+- **Output.** The text of `testotter generate` (§27.2) at lifecycle level; engine warnings as `warning: <message>`. With `--strict`, a failed result fails with `TestotterVerificationException` carrying that text; an engine error fails with `<message> [<code>]` and `hint: <hint>`. The task rethrows the failure of the work without Gradle's worker wrappers. The clock is the system clock in UTC, like `testotterLock` and the CLI; `-Ptestotter.evaluationDate` does not apply. Configuration-cache compatible; `testotterGenerator` is resolved only when the task is scheduled.
+
 Lock (T7.5): `testotterLock --spec=<path> [--clause=<id>]` is untracked and in group `verification`. `--spec` is resolved against the project directory and must stay inside it; `--clause` must be a valid clause ID; otherwise the build fails with `InvalidUserDataException`. It calls `engine.lock` (§25.2), logs the text of `testotter lock` (`locked <clause>`, `refused <clause>: <reason>`, `Testotter lock: <spec>, <n> locked, <m> refused`) and fails with `TestotterVerificationException` when a clause is refused.
 
 ### 16.5 Isolation
 AI tasks run their work via the Worker API with `processIsolation { classpath.from(testotterGenerator); forkOptions { jvmArgs(<the formatter flags of §10.6>) } }`, passing the `GenerationService` (§25.3) into the engine: the merge formats in process and needs the `jdk.compiler` exports, which a class-loader-isolated worker in the Gradle daemon cannot add (T9.9). The plugin's own classpath contains only `testotter-engine` and its deterministic dependencies (`testotter-core`, `testotter-model`, `testotter-spi`, `testotter-lang-java`). Deterministic tasks never resolve `testotterGenerator`.
+
+Details (T9.9):
+- **Worker class path.** Gradle puts the class path of the work action's class loader (the plugin's) into the worker after `testotterGenerator`, so the worker sees the engine and the generation modules in one class loader. That loader is the built-in extension source; its first `GenerationService` (`ServiceLoader`) is the engine's generation service (none: `TOE-905`). The worker JVM is the isolation of §25.3: the daemon never loads a generation class. `testotterExtensions` stays an external source over its own class loader, closed after the run.
+- **Worker JVM.** The launcher of the project's Java toolchain (`java.toolchain`, the Gradle JVM when none is set), so generated tests compile and run on the project's JDK like `testotterTest`; a toolchain below Java 21 fails with `InvalidUserDataException`. JVM arguments: the formatter flags (the plugin's constant, checked against the build's `testotter.formatter-exports` by a test); heap and environment are Gradle's defaults, so provider credentials in environment variables reach the worker.
+- **Parameters.** Plain values: project directory, configuration file, DSL overrides, steering pack and extension JARs, the layout directories, the two class paths, `build/testotter` and the options. The worker builds the same `EngineEnvironment` as the other tasks (`EngineRequest`) with `withGenerationService` and `withTestRuntimeClasspath`, and the user `user.name`.
 
 ---
 
@@ -1327,7 +1338,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-902` | a file of the generation context cannot be read (§10.2) |
 | `TOE-903` | a prompt template cannot be rendered (§10.3) |
 | `TOE-904` | no agent adapter can run the generation (§10.5) |
-| `TOE-905` | `generate` has no generation service: none in the environment, or the CLI's generation class path is missing or holds none (§25.3, §27.1) |
+| `TOE-905` | `generate` has no generation service: none in the environment, the CLI's generation class path is missing or holds none, or the Gradle worker's class path holds none (§16.5, §25.3, §27.1) |
 | `TOE-906` | two specs generate the same managed test class (§25.2) |
 | `TOE-907` | google-java-format cannot run: the JVM lacks the `jdk.compiler` exports (§10.6) |
 | `TOE-908` | a file of the generation run cannot be written (§10.5, §10.6) |
@@ -1768,7 +1779,7 @@ Behaviour (T6.4):
 - **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
 
 ### 25.3 Generation isolation
-- `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI). The generation loader is also a built-in extension source, so the agent adapters and credential providers on it are discovered (§24.1). The front end that creates the loader closes it after the operation; `TestotterEngine.close()` holds no resources.
+- `EngineEnvironment.generationService()` is empty by default. Front ends create it **only** for generation operations, from a child class loader over the generation class path (`testotterGenerator` in Gradle, `lib/generate/` in the CLI). In Gradle the worker JVM takes the place of the child loader: its single class loader holds the plugin and `testotterGenerator` (§16.5). The generation loader is also a built-in extension source, so the agent adapters and credential providers on it are discovered (§24.1). The front end that creates the loader closes it after the operation; `TestotterEngine.close()` holds no resources.
 - Deterministic operations never touch that class loader. An ArchUnit rule forbids `testotter-engine` from referencing `io.github.testotter.generate..` classes.
 
 ---
@@ -2079,5 +2090,6 @@ Settings have defaults, because the contracts initialise with empty settings. A 
 | 2.58 | 2026-12-28 | T9.6: orchestrator and validation loop: settings, units, agent creation and requests, empty CLI work directory, policy and audit through `AgentCallGate`, prompt steering per spec and guardrail steering per clause, validation, TDD expectation, outcomes, budget (§10.5, §10.3, §14.1, §18, §28.3); `LanguageAdapter.run` takes the per-test timeout `generate.maxTimeoutSeconds` (§9.1, §9.5); `ProjectLayout.managedRoot` (§9.1); `GenerationEnvironment` with `gate`, `outputDir`, `testotterVersion` and `warnings` instead of `policies` and `auditSinks`, `AgentCallGate`, `AgentCallOutcome` (§23.10); `ProjectSnapshot` in `core.project` (§3.2, §25.2); `SteeringResolver.resolve(steering, spec)` (§7.2); `TOE-904`, `TOE-908` (§17) |
 | 2.59 | 2026-12-28 | T9.7: merge, write, lock update, report: `LanguageAdapter.merge`, `MergeRequest`, `MergeResult` (§9.1, §10.6); the Java merge splices text and formats with google-java-format in process, which needs `jdk.compiler` exports in every JVM that merges (start scripts, test JVMs, `processIsolation` for `testotterGenerate`, embedders; §10.6, §16.5, §3.1, §21); deterministic edits before the agent (removals, pending resolution), validation of the merged class, writing per unit, lock entries with provenance, lock deletion (§10.5, §10.6, §11.1); shared `RenameMigration` (§12.5); `report.json` in `GenerateResult.report`, `report.md`, `debugPrompts` (§10.7, §23.10); `Generator`; `TOE-907` (§17) |
 | 2.60 | 2026-12-28 | T9.8: `GenerationService` and engine integration: `DefaultGenerationService` (§23.9); `TestotterEngine.generate`, `GenerateOptions`, `GenerateResult` with `failed()` for `--strict`, `EngineEnvironment.testRuntimeClasspath` and `generationService` (§25.1, §25.2); the generation loader as a built-in extension source, closed by the front end (§25.3); `AgentGate` (§28.3); `testotter generate` with repeatable `--spec` and `--clause`, `--debug-prompts`, `--runtime-classpath`, `lib/generate/` and `testotter.generationClassPath`, text and JSON output (§27); `TOE-905`, `TOE-906` (§17) |
+| 2.61 | 2026-12-30 | T9.9: `testotterGenerate`: contents of `testotterGenerator` (§16.2); options, `--plan` instead of `--dry-run` (Gradle's own option), class paths, ordering, output (§16.4); worker class path, toolchain JVM, formatter flags and parameters (§16.5, §25.3); `TOE-905` in Gradle (§17); the generation modules are released to Maven Central (plan §8.1) |
 | 2.62 | 2026-12-30 | T10.1: integration level: lint TOL014 for front matter keys without effect at the spec's level (§5.2, §6); TOL006 reports a probe listed more than once (§6); `contextBodies` has no effect on integration subjects, an unknown driver stops verify like an unknown subject (§9.4); integration context and inputs (§10.2); `shipments` fixture project (§20) |
 | 2.63 | 2026-12-30 | T10.6: sample private extension `examples/sample-extension` for the fictional organisation Acme: IDs, behaviour, settings and defaults, guardrail package, acceptance through the installed CLI (§29) |

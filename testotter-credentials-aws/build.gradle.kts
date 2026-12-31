@@ -1,5 +1,5 @@
 plugins {
-    id("testotter.publishing")
+    id("testotter.maven-central")
 }
 
 description = "Testotter AWS credential provider (generation class path only)."

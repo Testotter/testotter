@@ -21,7 +21,8 @@ import org.gradle.api.tasks.SourceSetContainer;
 /**
  * Configures the tasks that run the engine (LLD §16.4): configuration, layout, inputs, steering
  * packs, extensions and the evaluation date. Steering pack coordinates from the configuration
- * become dependencies of {@code testotterSteering}.
+ * become dependencies of {@code testotterSteering}, the generation modules those of {@code
+ * testotterGenerator}.
  */
 final class EngineTaskSetup {
 
@@ -33,12 +34,14 @@ final class EngineTaskSetup {
   EngineTaskSetup(
       final Project project,
       final TestotterExtension extension,
-      final TestotterSourceSets sourceSets) {
+      final TestotterSourceSets sourceSets,
+      final PluginVersions versions) {
     this.project = project;
     this.extension = extension;
     this.sourceSets = sourceSets;
     this.config = ProjectConfig.of(project, extension);
     steeringPacks();
+    generator(versions.testotter());
   }
 
   /** The configuration while Gradle configures the tasks. */
@@ -119,6 +122,25 @@ final class EngineTaskSetup {
                 .value(
                     config.map(
                         c -> c.steering().packs().stream().map(dependencies::create).toList())));
+  }
+
+  /**
+   * {@code testotterGenerator} gets {@code testotter-generate}, the configured built-in adapter and
+   * {@code testotter-credentials-aws}; the configuration is read only when it is resolved.
+   */
+  private void generator(final String version) {
+    final DependencyHandler dependencies = project.getDependencies();
+    configuration(TestotterConfigurations.GENERATOR)
+        .getDependencies()
+        .addAllLater(
+            project
+                .getObjects()
+                .listProperty(Dependency.class)
+                .value(
+                    config.map(c ->
+                        GeneratorDependencies.of(c, version).stream()
+                            .map(dependencies::create)
+                            .toList())));
   }
 
   private static FileCollection sources(final SourceSet sourceSet) {

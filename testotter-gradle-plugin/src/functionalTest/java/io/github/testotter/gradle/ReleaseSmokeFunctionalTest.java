@@ -2,6 +2,7 @@ package io.github.testotter.gradle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -26,15 +27,18 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The 0.1 manual workflow of {@code docs/getting-started.md} on {@code examples/getting-started}
  * (plan T7.6): the plugin applied by ID and version, {@code testotterLock}, {@code check}, then
- * {@code testotter verify} from the CLI distribution. In {@code functionalTest} the artifacts come
- * from the staging repository of this build; {@code releaseSmokeTest} uses the released plugin
- * (Gradle Plugin Portal), libraries (Maven Central) and CLI.
+ * {@code testotter verify} from the CLI distribution. Generation (plan T9.9): {@code
+ * testotterGenerate} and {@code testotter generate} with the scripted agent, whose modules the
+ * worker and {@code lib/generate/} load. In {@code functionalTest} the artifacts come from the
+ * staging repository of this build; {@code releaseSmokeTest} uses the released plugin (Gradle
+ * Plugin Portal), libraries (Maven Central) and CLI.
  */
 class ReleaseSmokeFunctionalTest {
 
   private static final String PLUGIN_VERSION = "id(\"io.github.testotter\") version \"0.1.0\"";
   private static final String PORTAL = "        gradlePluginPortal()\n";
   private static final String CENTRAL = "        mavenCentral()\n";
+  private static final String WRITE_CLASSPATH = "writeManagedClasspath";
 
   @TempDir Path dir;
 
@@ -78,11 +82,84 @@ class ReleaseSmokeFunctionalTest {
     assertThat(verify.output()).contains("Testotter: no problems");
   }
 
+  @Test
+  void theScriptedAgentGeneratesWithThePluginAndTheCli() throws IOException, InterruptedException {
+    final Path refunds = generating();
+
+    final BuildResult generated = gradle(refunds, "testotterGenerate");
+    final BuildResult checked = gradle(refunds, "check", WRITE_CLASSPATH);
+    Files.delete(refunds.resolve(GenerateFunctionalTest.CLASS));
+    Files.delete(refunds.resolve("testotter/locks/specs/refund.md.lock.json"));
+    final String classpath =
+        String.join(
+            File.pathSeparator,
+            refunds.resolve("build/classes/java/main").toString(),
+            FunctionalProjects.read(refunds.resolve("build/classpath.txt")));
+    final Cli generate =
+        cli("generate", "--project-dir", refunds.toString(), "--classpath", classpath);
+    final Cli verify = cli("verify", "--project-dir", refunds.toString());
+
+    assertThat(generated.getOutput())
+        .contains("Testotter generate: 2 accepted, 0 ambiguous, 0 failed, 0 skipped, 0 blocked");
+    assertThat(checked.task(":testotterVerify").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+    assertThat(generate.exitCode()).as(generate.output()).isZero();
+    assertThat(generate.output()).contains("Testotter generate: 2 accepted");
+    assertThat(verify.exitCode()).as(verify.output()).isZero();
+  }
+
+  /**
+   * The refunds fixture ready for generation, with the plugin by ID and version and a task that
+   * writes the runtime class path of the managed tests for the CLI.
+   */
+  private Path generating() throws IOException {
+    final Path refunds = dir.resolve("refunds");
+    FunctionalProjects.fixture(
+        "refunds",
+        refunds,
+        GenerateFunctionalTest.BUILD.replace(
+                "id(\"io.github.testotter\")\n",
+                "id(\"io.github.testotter\") version \""
+                    + System.getProperty("testotter.version")
+                    + "\"\n")
+            + """
+
+            tasks.register("%s") {
+                val classpath: FileCollection = files(configurations.named("testotterTestRuntimeClasspath"))
+                val file = layout.buildDirectory.file("classpath.txt")
+                inputs.files(classpath)
+                outputs.file(file)
+                doLast { file.get().asFile.writeText(classpath.asPath) }
+            }
+            """
+                .formatted(WRITE_CLASSPATH));
+    final String staging =
+        Boolean.getBoolean("testotter.smoke.public")
+            ? ""
+            : "        maven { url = uri(\""
+                + Path.of(System.getProperty("testotter.stagingRepo")).toUri()
+                + "\") }\n";
+    FunctionalProjects.write(
+        refunds.resolve("settings.gradle.kts"),
+        "pluginManagement {\n    repositories {\n"
+            + staging
+            + PORTAL
+            + "    }\n}\n\ndependencyResolutionManagement {\n    repositories {\n"
+            + staging
+            + CENTRAL
+            + "    }\n}\n\nrootProject.name = \"refunds\"\n");
+    GenerateFunctionalTest.prepare(refunds, "good");
+    return refunds;
+  }
+
   private BuildResult gradle(final String... tasks) {
+    return gradle(project, tasks);
+  }
+
+  private static BuildResult gradle(final Path projectDir, final String... tasks) {
     final List<String> args = new ArrayList<>(List.of(tasks));
     args.addAll(List.of("--configuration-cache", "--warning-mode=fail", "--stacktrace"));
     return GradleRunner.create()
-        .withProjectDir(project.toFile())
+        .withProjectDir(projectDir.toFile())
         .withArguments(args)
         .forwardOutput()
         .build();
