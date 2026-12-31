@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.23 |
+| Version | 2.24 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-31 |
@@ -73,8 +73,8 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 9/9 done |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 4/10 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 61/67 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 5/10 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 62/67 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -102,7 +102,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - In parallel: T10.1 (integration level; depends on T9.2) and T10.6 (sample private extension; depends on T9.4).
 - After T9.9: T10.2, then T10.5, T10.7 and T10.8.
 
-**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). Release 0.2 waits for the owner's go-ahead to tag `v0.2.0`. Next: T10.2, then T10.5, T10.7 and T10.8.
+**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and `v0.2.0` is tagged. Next: T10.5, then T10.7 and T10.8.
 
 **Pending items** (owner = repository owner, else the task that takes it):
 - Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
@@ -497,7 +497,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** `testotter verify` never opens `lib/generate/` (asserted with a class-loading listener); `testotter generate` with the scripted adapter then `testotter verify` passes end to end.
 
 #### T9.9 `testotterGenerate` task + release 0.2
-- **Status:** done — PR #35 (the `v0.2.0` tag waits for the owner's go-ahead)
+- **Status:** done — PR #35; release 0.2.0 tagged 2026-12-31
 - **Depends on:** T9.8, T7.2, T8.3, T8.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.4, §16.5
 - **Deliverables:** `TestotterGenerateTask` with options; Worker API `processIsolation` over `testotterGenerator`, with the formatter's `jdk.compiler` exports as `jvmArgs` (LLD §10.6, §16.5; the merge formats in process); publish `testotter-generate`, `testotter-agent-*`, `testotter-credentials-aws`; CLI distribution with `lib/generate/`; `docs/generating-tests.md`.
 - **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes (the worker JVM has the formatter flags, no `TOE-907`); `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
@@ -512,7 +512,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** driver/probe APIs appear in context; unknown driver → TOL006; `subjectHash` for integration = driver + probe signatures.
 
 #### T10.2 Integration prompt template and generation
-- **Status:** in review — PR #37
+- **Status:** done — PR #37
 - **Depends on:** T10.1, T9.6 · **LLD refs:** §10.3, §9.5
 - **Deliverables:** `prompts/junit-integration@1.md` in `testotter-lang-java` resources (added to the checksum manifest); managed output to `src/testotterIntegrationTest/java`; compile-only by default.
 - **Fixtures (owner decision 2026-12-30):** known-good test data (IDs, addresses, accounts that work against the real services) lives in engineer-owned Java classes in `src/testotterSupport/java`, next to drivers and probes:
@@ -762,3 +762,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.21 | 2026-12-30 | T9.6–T9.8 done; 58/66 tasks; progress, next steps and pending items (§3); quality gate passes (T10.9); T10.2: `@TestotterFixtures` for integration test data |
 | 2.22 | 2026-12-31 | T9.9, T10.1 and T10.6 done; M9 complete; 61/66 tasks; progress (§3) |
 | 2.23 | 2026-12-31 | T10.2: owner decisions on the default class name of integration specs (`generate.integrationPackage`) and on G010 types; T10.2 pending items done (§3); new card T10.10 (method names from scenario names); 61/67 tasks |
+| 2.24 | 2026-12-31 | T10.2 done; release 0.2.0; 62/67 tasks |

@@ -4,7 +4,7 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 The release workflow publishes the section of the tagged version as the release notes. Its heading must be `## [<version>] - <YYYY-MM-DD>`.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-31
 
 Generation with agents (release 0.2). See [docs/generating-tests.md](docs/generating-tests.md).
 
