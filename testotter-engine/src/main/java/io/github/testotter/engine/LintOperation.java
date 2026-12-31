@@ -6,6 +6,7 @@ import io.github.testotter.core.lint.LintFixer;
 import io.github.testotter.core.lint.LintReport;
 import io.github.testotter.core.lint.Linter;
 import io.github.testotter.core.lint.SpecSet;
+import io.github.testotter.core.lint.TestClassLookup;
 import io.github.testotter.core.lock.LockFileLookup;
 import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.project.ProjectSnapshot;
@@ -25,7 +26,8 @@ final class LintOperation {
             new LintContext(
                 context.adapter().symbols(context.layout()),
                 new LockFileLookup(new LockStore(context.projectDir())),
-                ProjectSnapshot.loadSteering(context.projectDir(), context.steeringSources())));
+                ProjectSnapshot.loadSteering(context.projectDir(), context.steeringSources()),
+                TestClassLookup.planned(context.adapter(), context.filePlans())));
     SpecSet specs = specs(context);
     List<LintFinding> findings = linter.lint(specs);
     final List<String> fixed = options.fix() ? fix(specs, findings) : List.of();

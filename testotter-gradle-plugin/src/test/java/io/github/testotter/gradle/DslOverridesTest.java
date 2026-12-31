@@ -68,6 +68,7 @@ class DslOverridesTest {
       generate.getRedact().add("token-[a-z]+");
       generate.getRunIntegration().set(true);
       generate.getMaxTimeoutSeconds().set(60);
+      generate.getIntegrationPackage().set("org.acme.integ");
     });
     dsl.verify(verify -> {
       verify.getInputsChanged().set("fail");
@@ -107,6 +108,7 @@ class DslOverridesTest {
             entry("extensions.enabled", List.of("my-org-policy")),
             entry("extensions.my-org-policy.settings", Map.of("required", "true")),
             entry("generate.contextAllowlist", List.of("src/main/java/**")),
+            entry("generate.integrationPackage", "org.acme.integ"),
             entry("generate.maxTimeoutSeconds", 60),
             entry("generate.redact", List.of("token-[a-z]+")),
             entry("generate.runIntegration", true),

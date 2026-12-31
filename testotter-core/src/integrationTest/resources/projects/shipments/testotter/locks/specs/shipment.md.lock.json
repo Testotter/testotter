@@ -3,7 +3,7 @@
     "SHIP-001": {
       "assertedThenSteps": [2, 3],
       "clauseHash": "sha256:549ca11b94c27b3d6cd620cb960f2bf13937ba4f6479e840cb132dc5d68a1734",
-      "inputsHash": "sha256:b38d0e4399acc890ea3bb63f65a78527295ebe6b89146e9842ae1e3d998fde89",
+      "inputsHash": "sha256:0e8ece33eeb7d2bb6e7b73bf031d12815336f9050d4ec784421d5ca931e6852f",
       "previousIds": [],
       "provenance": {
         "agent": "scripted",
@@ -18,10 +18,10 @@
       },
       "review": null,
       "test": "com.acme.ShipmentSpecTest#aRequestedShipmentPublishesAnEvent",
-      "testHash": "sha256:1d8cd3a97c582c017c92903f4b5e839aa80cd581682cbb47583d2a98f41b1ee4"
+      "testHash": "sha256:ff3a9a64de9b75dd82a4ebe4c203263da7a4436a4817c20a0eeca286eec0d7b9"
     }
   },
-  "fixtureHash": "sha256:8a0ea91b655602aa45bf68549c985db8b62f75bd5b19fa1511f8cab305372291",
+  "fixtureHash": "sha256:0034e3415b52ab841c8003e0c9cadf0b21edda9fcbb5799aec6f98e62f490475",
   "spec": "specs/shipment.md",
   "testClass": "com.acme.ShipmentSpecTest",
   "testotterLock": 1

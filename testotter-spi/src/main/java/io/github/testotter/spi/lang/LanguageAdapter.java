@@ -80,12 +80,15 @@ public interface LanguageAdapter extends TestotterExtension {
   String fixtureHash(Path testClassFile);
 
   /**
-   * Plans the managed test file of a spec.
+   * Plans the managed test file of a spec (LLD §9.1): front matter {@code testClass}, else a name
+   * derived from the spec, such as the subject's for a unit spec, or {@code
+   * generate.integrationPackage} and the spec's path for an integration spec.
    *
    * @param spec the spec
+   * @param settings the spec roots and {@code generate.integrationPackage}
    * @return the target path and class name
    */
-  GeneratedFilePlan planFile(Spec spec);
+  GeneratedFilePlan planFile(Spec spec, FilePlanSettings settings);
 
   /**
    * Returns the adapter's built-in guardrail rules (LLD §9.1, §10.4: G001 to G012 for Java).

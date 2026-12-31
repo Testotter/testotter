@@ -17,6 +17,7 @@ import java.util.Optional;
  * @param subject class under test; present for unit specs
  * @param driver {@code @TestotterDriver} name; present for integration specs
  * @param probes {@code @TestotterProbe} names
+ * @param fixtures {@code @TestotterFixtures} names
  * @param steering rule-set IDs added for this spec
  * @param tags tags for filtering and reports
  * @param environment free text that CI uses to select specs
@@ -33,6 +34,7 @@ public record FrontMatter(
     Optional<String> subject,
     Optional<String> driver,
     List<String> probes,
+    List<String> fixtures,
     List<String> steering,
     List<String> tags,
     Optional<String> environment,
@@ -49,6 +51,7 @@ public record FrontMatter(
     Objects.requireNonNull(subject, "subject");
     Objects.requireNonNull(driver, "driver");
     probes = List.copyOf(probes);
+    fixtures = List.copyOf(fixtures);
     steering = List.copyOf(steering);
     tags = List.copyOf(tags);
     Objects.requireNonNull(environment, "environment");

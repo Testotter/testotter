@@ -147,17 +147,20 @@ public record TestotterConfig(
    * @param redact the redaction patterns
    * @param runIntegration whether generation runs integration tests
    * @param maxTimeoutSeconds the largest timeout a generated test may declare
+   * @param integrationPackage the package of integration test classes without {@code testClass}
    */
   public record Generate(
       List<String> contextAllowlist,
       List<String> redact,
       boolean runIntegration,
-      long maxTimeoutSeconds) {
+      long maxTimeoutSeconds,
+      Optional<String> integrationPackage) {
 
     /** Copies the lists. */
     public Generate {
       contextAllowlist = List.copyOf(contextAllowlist);
       redact = List.copyOf(redact);
+      Objects.requireNonNull(integrationPackage, "integrationPackage");
     }
   }
 
@@ -275,7 +278,8 @@ public record TestotterConfig(
             values.list("generate.contextAllowlist"),
             values.list("generate.redact"),
             values.flag("generate.runIntegration"),
-            values.number("generate.maxTimeoutSeconds")),
+            values.number("generate.maxTimeoutSeconds"),
+            values.optional("generate.integrationPackage")),
         new Verify(
             InputsChanged.valueOf(values.string("verify.inputsChanged").toUpperCase(Locale.ROOT)),
             new Orphans(
@@ -328,10 +332,12 @@ public record TestotterConfig(
       return (Map<String, String>) value(key);
     }
 
+    Optional<String> optional(final String key) {
+      return effective.get(key).map(value -> (String) value.value());
+    }
+
     AgentRole role(final String prefix) {
-      return new AgentRole(
-          effective.get(prefix + ".adapter").map(value -> (String) value.value()),
-          settings(prefix + ".settings"));
+      return new AgentRole(optional(prefix + ".adapter"), settings(prefix + ".settings"));
     }
 
     Map<String, Map<String, String>> extensionSettings() {

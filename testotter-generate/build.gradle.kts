@@ -23,6 +23,7 @@ dependencies {
     generatedTestClasspath(libs.junit.jupiter)
     generatedTestClasspath(libs.junit.platform.launcher)
     generatedTestClasspath(libs.assertj.core)
+    generatedTestClasspath(libs.awaitility)
     generatedTestClasspath(project(":testotter-junit"))
 }
 

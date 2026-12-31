@@ -36,6 +36,7 @@ final class Pipeline {
   private final LanguageAdapter adapter = new JavaLanguageAdapter();
   private final ProjectLayout layout;
   private final LockStore locks;
+  private final Optional<String> integrationPackage;
 
   /**
    * The outcome of one run.
@@ -52,6 +53,11 @@ final class Pipeline {
       Map<String, LockFile> currentLocks) {}
 
   Pipeline(final Path dir) {
+    this(dir, Optional.empty());
+  }
+
+  /** A pipeline whose lint plans integration classes in {@code integrationPackage}. */
+  Pipeline(final Path dir, final Optional<String> integrationPackage) {
     this.dir = dir;
     this.layout =
         new ProjectLayout(
@@ -65,6 +71,7 @@ final class Pipeline {
             List.of(),
             List.of());
     this.locks = new LockStore(dir);
+    this.integrationPackage = integrationPackage;
   }
 
   /** The layout of the project: unit and integration managed roots, as the engine builds it. */
@@ -75,7 +82,7 @@ final class Pipeline {
   /** Lint alone, which also runs when a driver or probe is unknown (verify fails then). */
   List<LintFinding> lint() throws IOException {
     return PipelineSteps.lint(
-        adapter.symbols(layout), locks, PipelineSteps.repoSteering(dir), parse());
+        adapter, layout, integrationPackage, locks, PipelineSteps.repoSteering(dir), parse());
   }
 
   private List<ParsedSpec> parse() throws IOException {
@@ -88,7 +95,7 @@ final class Pipeline {
     final List<ParsedSpec> parsed = parse();
     final LoadedSteering steering = PipelineSteps.repoSteering(dir);
     final List<LintFinding> findings =
-        PipelineSteps.lint(adapter.symbols(layout), locks, steering, parsed);
+        PipelineSteps.lint(adapter, layout, integrationPackage, locks, steering, parsed);
     final TestDiscovery discovery = adapter.discoverTests(layout);
     final Map<String, String> testHashes = new HashMap<>();
     final Map<Path, String> fixtureHashes = new HashMap<>();

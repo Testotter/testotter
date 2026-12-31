@@ -54,6 +54,8 @@ final class UnitFrames {
     roots.addAll(layout.supportSources());
     context.subject().files().forEach(path -> typeName(roots, path).ifPresent(types::add));
     context.support().files().forEach(path -> typeName(roots, path).ifPresent(types::add));
+    types.addAll(context.subject().types());
+    types.addAll(context.support().types());
     final Map<ClauseId, Pending> pending = new LinkedHashMap<>();
     unit.targets().stream()
         .filter(target -> target.state() == VerifyState.PENDING)

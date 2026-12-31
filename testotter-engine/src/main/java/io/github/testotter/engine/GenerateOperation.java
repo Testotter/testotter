@@ -48,7 +48,8 @@ final class GenerateOperation {
     final Map<String, String> owners = new HashMap<>();
     for (final CurrentSpec spec : snapshot.specs()) {
       final String path = EngineContext.slashes(spec.spec().path());
-      final String testClass = context.adapter().planFile(spec.spec()).className();
+      final String testClass =
+          context.adapter().planFile(spec.spec(), context.filePlans()).className();
       final String owner = owners.putIfAbsent(testClass, path);
       if (owner != null) {
         throw EngineErrors.sharedTestClass(testClass, owner, path);

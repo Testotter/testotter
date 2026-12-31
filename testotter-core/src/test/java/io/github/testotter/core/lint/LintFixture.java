@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Builds parsed specs and stubbed lookups for rule tests. */
@@ -64,11 +65,15 @@ final class LintFixture {
   }
 
   /** Lookups backed by sets; by default the subject {@code com.acme.Refunds} exists. */
+  // One method per lookup method and one builder per stubbed fact.
+  @SuppressWarnings("PMD.TooManyMethods")
   static final class Stubs implements SymbolLookup, LockLookup {
 
     private final Set<String> classes = new HashSet<>(Set.of("com.acme.Refunds"));
     private final Set<String> drivers = new HashSet<>();
     private final Set<String> probes = new HashSet<>();
+    private final Set<String> fixtures = new HashSet<>();
+    private final Map<String, String> classProblems = new HashMap<>();
     private final Set<String> steering = new HashSet<>();
     private final Map<ClauseId, Set<ClauseId>> lock = new HashMap<>();
 
@@ -79,6 +84,17 @@ final class LintFixture {
 
     Stubs probe(final String name) {
       probes.add(name);
+      return this;
+    }
+
+    Stubs fixtures(final String name) {
+      fixtures.add(name);
+      return this;
+    }
+
+    /** The test class of the spec at {@code path} cannot be planned, for this reason. */
+    Stubs classProblem(final String path, final String problem) {
+      classProblems.put(path, problem);
       return this;
     }
 
@@ -97,7 +113,12 @@ final class LintFixture {
     }
 
     LintContext context() {
-      return new LintContext(this, this, steering::contains);
+      return new LintContext(
+          this,
+          this,
+          steering::contains,
+          spec ->
+              Optional.ofNullable(classProblems.get(spec.path().toString().replace('\\', '/'))));
     }
 
     @Override
@@ -113,6 +134,11 @@ final class LintFixture {
     @Override
     public boolean probeExists(final String name) {
       return probes.contains(name);
+    }
+
+    @Override
+    public boolean fixturesExists(final String name) {
+      return fixtures.contains(name);
     }
 
     @Override

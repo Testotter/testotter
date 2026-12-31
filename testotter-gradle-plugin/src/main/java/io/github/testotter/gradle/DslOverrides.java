@@ -68,6 +68,7 @@ final class DslOverrides {
     values.list("generate.redact", generate.getRedact());
     values.scalar("generate.runIntegration", generate.getRunIntegration());
     values.scalar("generate.maxTimeoutSeconds", generate.getMaxTimeoutSeconds());
+    values.scalar("generate.integrationPackage", generate.getIntegrationPackage());
   }
 
   private void verify(final VerifySpec verify) {

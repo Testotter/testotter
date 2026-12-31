@@ -65,6 +65,7 @@ public record ParsedSpec(
             values.subject(),
             values.driver(),
             values.probes(),
+            values.fixtures(),
             values.steering(),
             values.tags(),
             values.environment(),

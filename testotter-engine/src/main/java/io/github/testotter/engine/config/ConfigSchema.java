@@ -75,6 +75,7 @@ final class ConfigSchema {
             ConfigKey.of("generate.redact", ValueType.LIST, List.of()),
             ConfigKey.of("generate.runIntegration", ValueType.BOOLEAN, false),
             ConfigKey.atLeast("generate.maxTimeoutSeconds", ValueType.INTEGER, 30L, 1),
+            ConfigKey.of("generate.integrationPackage", ValueType.PACKAGE, null),
             ConfigKey.choice("verify.inputsChanged", "warn", "warn", "fail"),
             ConfigKey.of("verify.orphans.baseline", ValueType.STRING, "testotter/baseline.json"),
             ConfigKey.of("verify.orphans.failOnNew", ValueType.BOOLEAN, true),

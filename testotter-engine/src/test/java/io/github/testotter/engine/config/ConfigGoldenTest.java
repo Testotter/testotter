@@ -60,7 +60,9 @@ class ConfigGoldenTest {
                 new TestotterConfig.Budget(BigDecimal.valueOf(5), 2_000_000, 200),
                 3));
     assertThat(config.generate())
-        .isEqualTo(new TestotterConfig.Generate(List.of("src/main/java/**"), List.of(), false, 30));
+        .isEqualTo(
+            new TestotterConfig.Generate(
+                List.of("src/main/java/**"), List.of(), false, 30, Optional.of("org.acme.integ")));
     assertThat(config.verify())
         .isEqualTo(
             new TestotterConfig.Verify(

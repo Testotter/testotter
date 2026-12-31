@@ -3,9 +3,9 @@ package com.acme;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.acme.support.Orders;
 import com.acme.support.ShipmentEventsProbe;
 import com.acme.support.ShipmentsApiDriver;
+import com.acme.support.ShippingData;
 import io.github.testotter.junit.TestotterClause;
 import io.github.testotter.junit.TestotterSpec;
 import java.time.Duration;
@@ -22,7 +22,7 @@ class ShipmentSpecTest {
     @TestotterClause("SHIP-001")
     @DisplayName("SHIP-001 A requested shipment publishes an event")
     void aRequestedShipmentPublishesAnEvent() {
-        final String order = Orders.paid();
+        final String order = ShippingData.PAID_ORDER;
         assertThat(api.requestShipment(order)).isEqualTo(202);
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(events.received()).contains(order));
     }

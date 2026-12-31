@@ -6,6 +6,7 @@ import io.github.testotter.model.Spec;
 import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.lang.CompileResult;
 import io.github.testotter.spi.lang.DiscoveredTest;
+import io.github.testotter.spi.lang.FilePlanSettings;
 import io.github.testotter.spi.lang.GeneratedFile;
 import io.github.testotter.spi.lang.GeneratedFilePlan;
 import io.github.testotter.spi.lang.LanguageAdapter;
@@ -30,8 +31,9 @@ import java.util.stream.Collectors;
  * whitespace is insignificant. A body token {@code @ID} names the test's clause. {@code testHash}
  * covers the body, {@code fixtureHash} the other lines.
  */
-// The method count is fixed by the LanguageAdapter SPI (LLD §9.1).
-@SuppressWarnings("PMD.TooManyMethods")
+// The method count and the coupling are fixed by the LanguageAdapter SPI and its value types (LLD
+// §9.1).
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 class ToyLanguageAdapter implements LanguageAdapter {
 
   @Override
@@ -46,7 +48,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
 
   @Override
   public SubjectModel describeSubject(final Spec spec, final ProjectLayout layout) {
-    return new SubjectModel("", "sha256:0", List.of());
+    return new SubjectModel("", "sha256:0", List.of(), List.of());
   }
 
   @Override
@@ -56,7 +58,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
 
   @Override
   public SupportIndex indexSupport(final ProjectLayout layout) {
-    return new SupportIndex("", "sha256:0", List.of());
+    return new SupportIndex("", "sha256:0", List.of(), List.of());
   }
 
   @Override
@@ -87,7 +89,7 @@ class ToyLanguageAdapter implements LanguageAdapter {
   }
 
   @Override
-  public GeneratedFilePlan planFile(final Spec spec) {
+  public GeneratedFilePlan planFile(final Spec spec, final FilePlanSettings settings) {
     return new GeneratedFilePlan(Path.of("tests.toy"), "tests");
   }
 

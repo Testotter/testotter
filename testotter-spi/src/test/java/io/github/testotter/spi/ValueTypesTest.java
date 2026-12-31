@@ -136,8 +136,9 @@ class ValueTypesTest {
   @Test
   void newContextAndGuardrailComponentsAreCopiedAndRequired() {
     final List<Path> files = new ArrayList<>(List.of(FILE));
-    final SubjectModel subject = new SubjectModel("class A;", "sha256:1", files);
-    final SupportIndex support = new SupportIndex("", "sha256:2", files);
+    final List<String> referenced = new ArrayList<>(List.of("com.acme.Money"));
+    final SubjectModel subject = new SubjectModel("class A;", "sha256:1", files, referenced);
+    final SupportIndex support = new SupportIndex("", "sha256:2", files, referenced);
     final Set<String> types = new HashSet<>(Set.of("com.acme.A"));
     final ClauseView clause =
         new ClauseView(
@@ -158,9 +159,13 @@ class ValueTypesTest {
 
     files.clear();
     types.clear();
+    referenced.clear();
 
     assertThat(subject.files()).containsExactly(FILE);
     assertThat(support.files()).containsExactly(FILE);
+    assertThat(subject.types()).containsExactly("com.acme.Money");
+    assertThat(support.types()).containsExactly("com.acme.Money");
+
     assertThat(clause.allowedTypes()).containsExactly("com.acme.A");
     final Path root = Path.of("src/testotterTest/java");
     assertThatNullPointerException()

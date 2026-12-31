@@ -10,6 +10,9 @@ final class JavaErrors {
   /** The subject class of a unit spec is missing or not found in the main sources. */
   static final String SUBJECT_NOT_FOUND = "TOE-301";
 
+  /** No managed test class can be named for a spec. */
+  static final String NO_TEST_CLASS = "TOE-303";
+
   /** A Java source file cannot be read or parsed. */
   static final String UNPARSEABLE = "TOE-302";
 
@@ -38,8 +41,17 @@ final class JavaErrors {
     return new TestotterException(
         SUBJECT_NOT_FOUND,
         message,
-        "set 'driver' and 'probes' to names of @TestotterDriver and @TestotterProbe classes in"
-            + " the support sources (lint TOL006)");
+        "set 'driver', 'probes' and 'fixtures' to names of @TestotterDriver, @TestotterProbe and"
+            + " @TestotterFixtures classes in the support sources (lint TOL006)");
+  }
+
+  static TestotterException noTestClass(final String message) {
+    return new TestotterException(
+        NO_TEST_CLASS,
+        message,
+        "set 'testClass' in the spec's front matter, or generate.integrationPackage in"
+            + " testotter.yaml to a package and the spec directories and file name to valid Java"
+            + " names (lint TOL015)");
   }
 
   static TestotterException unparseable(

@@ -103,6 +103,24 @@ Nothing is written for a clause that is not accepted. Clauses of other specs, an
 
 Review the generated tests like any other code, then commit the spec, the managed tests and the lock files together. `./gradlew check` or `testotter verify` keeps them in sync from then on. When a spec, the subject or the steering changes, `verify` reports the clause, and `testotterGenerate` (or a hand edit and `testotterLock`) brings it back.
 
+## Integration specs
+
+An integration spec (`level: integration`) names a driver, probes and fixtures from `src/testotterSupport/java` instead of a subject:
+
+```markdown
+---
+testotter: 1
+level: integration
+driver: shipments-api          # @TestotterDriver("shipments-api")
+probes: [shipment-events]      # @TestotterProbe("shipment-events")
+fixtures: [shipping-data]      # @TestotterFixtures("shipping-data")
+---
+```
+
+- **Fixtures** hold known-good test data that works against the real services, as constants of a class annotated `@TestotterFixtures`. The agent sees their full source and references the constants; it never copies their values. Changing a value makes the clauses of the specs that use it `INPUTS_CHANGED`. Keep secrets in credential providers, not in fixtures.
+- **Class name.** Set `testClass` in the front matter, or `generate.integrationPackage` in `testotter.yaml` (Gradle: `generate { integrationPackage = "…" }`). Then `specs/shipments/shipment-api.md` with `integrationPackage: org.myservice.integ` generates `org.myservice.integ.shipments.ShipmentApiSpecTest` in `src/testotterIntegrationTest/java`. Spec directories and file names must give valid Java names; lint reports those that do not (TOL015). Moving or renaming the spec renames the class: generation then skips the spec until you rename the managed class or set `testClass` to its old name.
+- Integration tests are compiled but not run during generation, unless `generate.runIntegration: true` and the environment is up ([LLD §9.5](LLD.md#95-java-adapter-compile-and-run-used-only-by-testotter-generate)).
+
 ## Try it without an agent
 
 The `scripted` adapter answers from files, so you can try the workflow, or test it in CI, without an LLM. Configure it with a directory of answers:

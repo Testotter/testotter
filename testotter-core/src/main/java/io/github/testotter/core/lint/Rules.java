@@ -23,6 +23,7 @@ final class Rules {
         new Tol012CompletedRename(),
         new Tol013InvalidSyntax(),
         new Tol014IneffectiveKey(),
+        new Tol015TestClassName(),
         new Tol020InvalidPending());
   }
 }

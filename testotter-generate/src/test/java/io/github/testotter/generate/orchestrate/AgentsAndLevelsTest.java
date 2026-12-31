@@ -8,12 +8,7 @@ import static io.github.testotter.generate.orchestrate.Results.detail;
 import static io.github.testotter.generate.orchestrate.Results.statuses;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.testotter.model.Level;
 import io.github.testotter.spi.agent.AgentRequest;
-import io.github.testotter.spi.lang.LanguageAdapter;
-import io.github.testotter.spi.lang.PromptTemplate;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -61,28 +56,8 @@ class AgentsAndLevelsTest {
     assertThat(statuses(failed)).containsOnly("REFUND-001 FAILED", "REFUND-002 FAILED");
   }
 
-  /**
-   * The refund spec as an integration spec over a {@code refunds} driver. The integration template
-   * is released with T10.2, so the adapter answers with the unit template's text.
-   */
+  /** The refund spec as an integration spec over a {@code refunds} driver. */
   private static LoopFixture integration(final LoopFixture fixture) {
-    final LanguageAdapter java = fixture.language;
-    fixture.language =
-        (LanguageAdapter)
-            Proxy.newProxyInstance(
-                Thread.currentThread().getContextClassLoader(),
-                new Class<?>[] {LanguageAdapter.class},
-                (proxy, method, args) -> {
-                  if ("promptTemplate".equals(method.getName()) && args[0] == Level.INTEGRATION) {
-                    return new PromptTemplate(
-                        "junit-integration@test", java.promptTemplate(Level.UNIT).text());
-                  }
-                  try {
-                    return method.invoke(java, args);
-                  } catch (InvocationTargetException e) {
-                    throw e.getCause();
-                  }
-                });
     fixture.edit(
         SPEC,
         "level: unit\nsubject: com.acme.RefundService",

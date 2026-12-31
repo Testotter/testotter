@@ -1,2 +1,3 @@
 # Released prompt templates: <id> sha256:<hash of the UTF-8 text> (LLD O5, §10.3). Never change a line.
 junit-unit@1 sha256:cf04003e807d1eb135933f399c8bbed83d6bf4f643fafeff7a23f896a009bd1a
+junit-integration@1 sha256:4e6658395283036383515157b1dfbf349504b1b8c369f7ea83766a957a7c2a67

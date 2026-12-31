@@ -7,13 +7,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * TOL014: a front matter key that has no effect at the spec's level: {@code driver} and {@code
- * probes} on a unit spec, {@code subject} and {@code contextBodies} on an integration spec.
+ * TOL014: a front matter key that has no effect at the spec's level: {@code driver}, {@code probes}
+ * and {@code fixtures} on a unit spec, {@code subject} and {@code contextBodies} on an integration
+ * spec.
  */
 final class Tol014IneffectiveKey extends SpecRule {
 
   private static final List<String> UNIT_ONLY = List.of("subject", "contextBodies");
-  private static final List<String> INTEGRATION_ONLY = List.of("driver", "probes");
+  private static final List<String> INTEGRATION_ONLY = List.of("driver", "probes", "fixtures");
 
   Tol014IneffectiveKey() {
     super("TOL014", Severity.WARN);

@@ -4,6 +4,7 @@ level: integration
 driver: shipments-api
 probes: [shipment-events]
 testClass: com.acme.ShipmentSpecTest
+fixtures: [shipping-data]
 ---
 # Shipments
 

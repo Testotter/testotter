@@ -54,7 +54,7 @@ final class UnitRunner {
 
   /** Runs a unit; the targets it cannot take are added to {@code skipped}. */
   UnitOutcome run(final GenerationUnit planned, final List<ClauseResult> skipped) {
-    final GeneratedFilePlan file = language.planFile(planned.spec());
+    final GeneratedFilePlan file = language.planFile(planned.spec(), settings.filePlans());
     final Optional<String> refusal =
         request.dryRun() ? Optional.of("dry run") : mismatch(planned, file.className());
     if (refusal.isPresent()) {
