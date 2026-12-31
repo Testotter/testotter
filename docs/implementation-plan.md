@@ -107,12 +107,10 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
-- T10.2: default class name of an integration spec without `testClass`; release `junit-integration@1` in the template manifest.
-- T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012.
-- T10.6: the sample extension extends `GuardrailRuleContract` with an `X-<ORG>-NNN` rule ID and overrides `samples()`.
+- T10.2: default class name of an integration spec without `testClass`; release `junit-integration@1` in the template manifest; G010 `allowedTypes` come from the file names of the subject and support files, so types that driver or probe signatures expose from the main sources (e.g. `ApiResponse<Refund>`) are not allowed in generated tests (the same holds for the types of a unit subject's signatures) (T10.1).
+- T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012; `payments-unit` enables the sample extension (`examples/sample-extension`, T10.6) in its `testotter.yaml`, as its README shows.
 - T10.8: independent pack versions and their publication.
-- Flaky test: `ClaudeCodeStopTest.closeStopsARunningCli` (T10.3) failed CI once on #26 and once on #28 and passed on rerun. Fix it in a small PR before T9.9.
-- Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have.
+- Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have; two support types with the same driver or probe name: the first wins silently (LLD §10.2), a lint finding would need a `SymbolLookup` addition (T10.1).
 
 ---
 
@@ -507,8 +505,9 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **After the release:** bump `version` in `gradle.properties` to `0.3.0-SNAPSHOT`, and update the README usage snippet to `0.2.0`.
 
 #### T10.1 Integration level in parser, lint and context
-- **Status:** todo
-- **Depends on:** T9.2 · **LLD refs:** §5.2, §6 (TOL006), §10.2
+- **Status:** in review — PR #33
+- **Depends on:** T9.2 · **Modules:** `testotter-core`, `testotter-generate` (tests) · **LLD refs:** §5.2, §6 (TOL006), §10.2
+- **Note:** parsing, TOL006, the integration `subjectHash` and the context came with T1.1, T1.4, T3.4 and T9.2; T10.1 adds the end-to-end tests with the real Java adapter (`shipments` fixture), TOL014 and the duplicate-probe check of TOL006.
 - **Acceptance:** driver/probe APIs appear in context; unknown driver → TOL006; `subjectHash` for integration = driver + probe signatures.
 
 #### T10.2 Integration prompt template and generation
@@ -540,14 +539,14 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 #### T10.5 Example projects
 - **Status:** todo
 - **Depends on:** T10.2, T10.4
-- **Deliverables:** `examples/payments-unit` and `examples/payments-integration` (LocalStack via Testcontainers, SQS probe) with specs, support code, scripted responses so CI runs them without real LLMs.
+- **Deliverables:** `examples/payments-unit` and `examples/payments-integration` (LocalStack via Testcontainers, SQS probe) with specs, support code, scripted responses so CI runs them without real LLMs; `payments-unit` enables the sample extension of T10.6 in its `testotter.yaml`.
 - **Acceptance:** CI builds both examples; integration example runs in a separate CI job with Docker.
 
 #### T10.6 Sample private extension
-- **Status:** todo
-- **Depends on:** T6.3, T9.4
+- **Status:** in review — PR #34
+- **Depends on:** T6.3, T9.4 · **Modules:** `examples/sample-extension` (Gradle project `:sample-extension`)
 - **Deliverables:** `examples/sample-extension` for a fictional organization ("Acme"): a `PolicyEnforcer` allowing one model, an `AuditSink` writing to a custom location, a `ContextPolicy` with an extra redaction pattern, a `GuardrailRule`, and a `SteeringSource`; each runs its TCK contract.
-- **Acceptance:** the example extension is built as a separate artifact, enabled via `testotter.yaml` in `payments-unit`, and changes behaviour as documented (denied model → exit 3, extra redaction visible in the audit count).
+- **Acceptance:** the example extension is built as a separate artifact, enabled via `testotter.yaml` in a sample project of its tests (in `payments-unit` with T10.5), and changes behaviour as documented (denied model → exit 3, extra redaction visible in the audit count).
 
 #### T10.7 Documentation
 - **Status:** todo

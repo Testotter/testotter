@@ -4,8 +4,13 @@ import io.github.testotter.core.spec.FrontMatter;
 import io.github.testotter.core.spec.FrontMatterError;
 import io.github.testotter.core.spec.ParsedSpec;
 import io.github.testotter.model.Level;
+import java.util.HashSet;
+import java.util.Set;
 
-/** TOL006: an integration spec without driver, or with an unknown driver or probe. */
+/**
+ * TOL006: an integration spec without driver, with an unknown driver or probe, or with a probe
+ * listed more than once.
+ */
 final class Tol006IntegrationDriver extends SpecRule {
 
   private static final String DRIVER = "driver";
@@ -33,9 +38,16 @@ final class Tol006IntegrationDriver extends SpecRule {
         .filter(driver -> !context.symbols().driverExists(driver))
         .ifPresent(driver ->
             report.at(SpecFacts.keyLine(frontMatter, DRIVER), "unknown driver: " + driver));
+    final int probesLine = SpecFacts.keyLine(frontMatter, "probes");
+    final Set<String> listed = new HashSet<>();
+    final Set<String> repeated = new HashSet<>();
     for (final String probe : frontMatter.probes()) {
-      if (!context.symbols().probeExists(probe)) {
-        report.at(SpecFacts.keyLine(frontMatter, "probes"), "unknown probe: " + probe);
+      if (!listed.add(probe)) {
+        if (repeated.add(probe)) {
+          report.at(probesLine, "probe " + probe + " is listed more than once");
+        }
+      } else if (!context.symbols().probeExists(probe)) {
+        report.at(probesLine, "unknown probe: " + probe);
       }
     }
   }

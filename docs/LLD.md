@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.61 |
+| Version | 2.63 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-30 |
@@ -182,7 +182,7 @@ public record Pending(String ticket, LocalDate until) {}   // §5.5
 | `contextBodies` | boolean | no | default `false`; `true` sends the subject's method bodies to the agent (D9 opt-in, recorded in provenance) |
 | `pending` | map `{ticket, until}` | no | marks every clause of the spec as pending (§5.5) |
 
-Unknown keys → lint warning `TOL010`.
+Unknown keys → lint warning `TOL010`. Keys that have no effect at the spec's level → lint warning `TOL014`: `driver` and `probes` on a unit spec, `subject` and `contextBodies` on an integration spec (T10.1).
 
 `FrontMatterParser.parse(String text) → Optional<FrontMatterResult>`:
 - Front matter is the text between a first line `---` and the next line `---` (a byte-order mark, CRLF and trailing spaces on the delimiter lines are accepted). It is YAML 1.2, core schema.
@@ -269,7 +269,7 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL003 | error | clause has no `Then` step and no table | — |
 | TOL004 | warn | vague timing words (`quickly`, `soon`, `eventually`) without a bound | — |
 | TOL005 | error | unit spec without `subject`, or subject class not found (via language adapter) | — |
-| TOL006 | error | integration spec references unknown driver/probe | — |
+| TOL006 | error | integration spec references unknown driver/probe, or lists a probe more than once | — |
 | TOL007 | error | `renamed-from` points to an ID that is neither a lock key nor in any entry's `previousIds` (§12.5) | — |
 | TOL008 | warn | clause longer than 25 steps (split it) | — |
 | TOL009 | error | table header names not valid identifiers | — |
@@ -277,6 +277,7 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL011 | error | spec `steering:` references a rule-set ID that no layer defines | — |
 | TOL012 | warn | `renamed-from` marker whose migration is complete (old ID already in the entry's `previousIds`) | remove the marker |
 | TOL013 | error | invalid front matter (YAML syntax, unterminated, missing `testotter`/`level`, wrong types or values) or an unknown `testotter:` marker, unless a rule above or TOL020 covers the key or marker | — |
+| TOL014 | warn | front matter key that has no effect at the spec's level (§5.2) | — |
 | TOL020 | error | `@TestotterExempt` with an empty reason; `@TestotterPending`, a pending marker or front-matter `pending` with an empty ticket or an invalid `until` date | — |
 
 `--fix` writes changes in place, preserving all other bytes.
@@ -297,9 +298,10 @@ API and rule details:
 - **Per-rule details:**
   - TOL002 reports every occurrence after the first in path order, naming the first `path:line`.
   - TOL004: a bound is a number with a time unit (`ms`, `s`, `seconds`, `min`, `h`, `days`, …) in the same step.
-  - TOL005/TOL006 also report missing `subject`/`driver` and wrong types of those keys from the front matter parser. TOL006 reports at the `driver`/`probes` line.
+  - TOL005/TOL006 also report missing `subject`/`driver` and wrong types of those keys from the front matter parser. TOL006 reports at the `driver`/`probes` line; a probe listed more than once is reported once (`probe <name> is listed more than once`), and only its first occurrence is looked up.
   - TOL007 also reports malformed `renamed-from` markers. It reads the spec's own lock (keys and every entry's `previousIds`).
   - TOL008 counts keyword steps, not prose.
+  - TOL014 reports each such key at its line (`'<key>' has no effect on <level> specs`), only for valid front matter; the key's value is still parsed and type-checked.
   - TOL009: headers must match `[A-Za-z_][A-Za-z0-9_]*`.
   - TOL020 in lint covers the spec: front matter `pending` errors, pending-marker errors and empty tickets. The `@TestotterExempt`/`@TestotterPending` parts are checked on test code by the language adapter (§9).
 - **Lines.** Findings on a front matter key use that key's line. Marker findings use the marker's line.
@@ -493,7 +495,7 @@ Details (T3.1):
 - Lookup: the subject FQCN maps to a file in a main source root; nested types use `.` (`com.acme.Outer.Inner` is looked up in `com/acme/Outer.java`, then `com/acme/Outer/Inner.java`). Only the main sources are searched, because the canonical text needs the source.
 - Canonical text: `package`, the imports as written, then the type: Javadoc (re-indented, other comments dropped), annotations and declaration line, then its API members in source order, separated by blank lines: public and protected members (every non-private member of interfaces and annotation types), fields with initializers, methods and constructors with the body replaced by `;`, enum constants without class bodies, nested API types recursively. Private and package-private members and initializer blocks are omitted. Printed with JavaParser (4 spaces, `\n` line breaks, comments off), so reformatting, comments and bodies do not change it; signatures, annotations, Javadoc text, constant values and imports do.
 - `contextBodies: true`: the full source file with `\n` line breaks.
-- `subjectHash` = `sha256(canonicalText)`. Integration subjects (T3.4): the canonical text of the `@TestotterDriver` type named by `driver`, then a blank line and the canonical text of each `@TestotterProbe` type in `probes` order, all from the support index (§10.2). A missing `driver`, or an unknown driver or probe, fails with `TOE-301` (hint: lint TOL006).
+- `subjectHash` = `sha256(canonicalText)`. Integration subjects (T3.4): the canonical text of the `@TestotterDriver` type named by `driver`, then a blank line and the canonical text of each `@TestotterProbe` type in `probes` order, all from the support index (§10.2). A missing `driver`, or an unknown driver or probe, fails with `TOE-301` (hint: lint TOL006); like an unknown unit subject, it stops `verify`, `lock` and `coverage` for the whole project. `contextBodies` has no effect on integration specs (lint TOL014): drivers and probes are always signatures only, because their bodies hold environment details (endpoints, credentials) (T10.1).
 - Errors: no `subject`, or the subject is not in the main sources → `TOE-301` (lint TOL005 reports it first); unreadable or unparseable source → `TOE-302`.
 - `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists` are true if a support type carries `@TestotterDriver(name)` / `@TestotterProbe(name)` (§10.2).
 
@@ -550,6 +552,8 @@ public record PlannedRename(ClauseId from, ClauseId to) {}
 Support index (Java): all classes in `src/testotterSupport/java` annotated `@TestotterSupport`, `@TestotterDriver`, `@TestotterProbe`, plus public static methods of classes in packages ending `.support`. Canonical form = same signature-only text as §9.4.
 
 Details (T3.4): the support source roots of the layout are scanned in order, files by relative path (`/`), top-level types in source order. An annotated type is printed like a subject (§9.4). Any other top-level type in a package `support` or `*.support` contributes only its methods declared `public static`; a type without any is left out. Entries are joined with a blank line; `supportHash` = `sha256(canonicalText)`, so an empty index hashes the empty string. Driver and probe names are the string-literal `value` of the annotation (otherwise `TOE-302`); if two types share a name, the first one wins.
+
+Details (T10.1), integration specs: the context's `subject` is the integration subject of §9.4 (the driver, then each probe in `probes` order, signatures and Javadoc only), and its files are admitted as `SUBJECT`, before the support files. The support index is the same for both levels, so the driver and probe entries appear in it again; `supportHash` covers the whole index. The main sources are not part of an integration spec's inputs: a change there changes neither `subjectHash` nor `supportHash` of the spec.
 
 Redaction and context control (R20) run as a chain of `ContextPolicy` extensions (§23.3) over every file read and every string leaving the process. The built-in `default` policy is always first:
 - regexes for AWS keys (`AKIA[0-9A-Z]{16}`), generic secrets (`(?i)(secret|password|token)\s*[:=]\s*\S+`), private key blocks;
@@ -1371,7 +1375,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Model, parser, lint, steering, hashing | Plain JUnit Jupiter 6 + AssertJ; golden files under `src/test/resources/golden/` |
 | Java adapter | Fixture source trees; hash stability tests (reformatting must not change `testHash`; token change must) |
 | Verifier | Table-driven tests: one fixture project per state |
-| Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
+| Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources; `shipments`: one integration spec with a driver and a probe, a lock with real hashes and a managed integration test), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
 | Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve Testotter artifacts from the staging repository `build/staging-repo/`, to which the released modules and the plugin publish first, and pinned third-party artifacts (JUnit) from Maven Central and the Gradle Plugin Portal, the only network use in tests. `ReleaseSmokeFunctionalTest` builds `examples/getting-started` with the plugin applied by ID and version (`testotterLock`, then `check`) and runs `testotter verify` from the CLI zip; ProjectBuilder unit tests cover the plugin code for the coverage gate |
@@ -2008,6 +2012,15 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | `PolicyEnforcerContract` | decisions are pure functions of input: repeated checks of `configs()` and `agentCalls()` (overridable samples) give equal decisions on the same and on a new instance; no decision is `null`; every denial carries a non-blank reason |
 | `AuditSinkContract` | records are written in order; no prompt bodies unless configured: with empty settings, a record whose context file exists does not bring the file's content into the output. The implementing test provides `written(sink)`, the text the sink has written |
 
+**Sample extension (T10.6).** `examples/sample-extension` (Gradle project `:sample-extension`, built and tested with the repository, never published) is a private extension for the fictional organisation Acme. It has one class per SPI, each with its own ID and a TCK contract test:
+- `acme-model-policy` (`PolicyEnforcer`): `checkAgentCall` allows only the model of the setting `model` (default `acme-approved-model`); `checkConfig` always allows.
+- `acme-audit` (`AuditSink`): one tab-separated line per record in the setting `file` (default `build/acme-audit/audit.tsv`, relative to the working directory, because `ExtensionContext` has no project directory).
+- `acme-redaction` (`ContextPolicy`): redacts `ACME-CUST-` plus six digits.
+- `acme-guardrails` (`GuardrailRule` `X-ACME-001`): no `*.acme.internal` host in a generated test. It lives in a package of its own, because the contract's static check covers the rule's whole package. Its contract test overrides `samples()` with a violating sample.
+- `acme-steering` (`SteeringSource`): the pack-layer rule set `acme-conventions` from the JAR, applied to every spec.
+
+Settings have defaults, because the contracts initialise with empty settings. A blank setting fails `init` (`TOE-614`). The extensions throw no `TOE-` codes. The acceptance test runs the installed CLI with the JAR in `--extensions-dir` on a sample project of its tests.
+
 `testotter-tck` versions match `testotter-spi`. An extension is **compatible** with a core release when its TCK run against that release's `testotter-tck` passes; private distributions run the TCK on every core upgrade before rollout.
 
 ---
@@ -2078,3 +2091,5 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.59 | 2026-12-28 | T9.7: merge, write, lock update, report: `LanguageAdapter.merge`, `MergeRequest`, `MergeResult` (§9.1, §10.6); the Java merge splices text and formats with google-java-format in process, which needs `jdk.compiler` exports in every JVM that merges (start scripts, test JVMs, `processIsolation` for `testotterGenerate`, embedders; §10.6, §16.5, §3.1, §21); deterministic edits before the agent (removals, pending resolution), validation of the merged class, writing per unit, lock entries with provenance, lock deletion (§10.5, §10.6, §11.1); shared `RenameMigration` (§12.5); `report.json` in `GenerateResult.report`, `report.md`, `debugPrompts` (§10.7, §23.10); `Generator`; `TOE-907` (§17) |
 | 2.60 | 2026-12-28 | T9.8: `GenerationService` and engine integration: `DefaultGenerationService` (§23.9); `TestotterEngine.generate`, `GenerateOptions`, `GenerateResult` with `failed()` for `--strict`, `EngineEnvironment.testRuntimeClasspath` and `generationService` (§25.1, §25.2); the generation loader as a built-in extension source, closed by the front end (§25.3); `AgentGate` (§28.3); `testotter generate` with repeatable `--spec` and `--clause`, `--debug-prompts`, `--runtime-classpath`, `lib/generate/` and `testotter.generationClassPath`, text and JSON output (§27); `TOE-905`, `TOE-906` (§17) |
 | 2.61 | 2026-12-30 | T9.9: `testotterGenerate`: contents of `testotterGenerator` (§16.2); options, `--plan` instead of `--dry-run` (Gradle's own option), class paths, ordering, output (§16.4); worker class path, toolchain JVM, formatter flags and parameters (§16.5, §25.3); `TOE-905` in Gradle (§17); the generation modules are released to Maven Central (plan §8.1) |
+| 2.62 | 2026-12-30 | T10.1: integration level: lint TOL014 for front matter keys without effect at the spec's level (§5.2, §6); TOL006 reports a probe listed more than once (§6); `contextBodies` has no effect on integration subjects, an unknown driver stops verify like an unknown subject (§9.4); integration context and inputs (§10.2); `shipments` fixture project (§20) |
+| 2.63 | 2026-12-30 | T10.6: sample private extension `examples/sample-extension` for the fictional organisation Acme: IDs, behaviour, settings and defaults, guardrail package, acceptance through the installed CLI (§29) |

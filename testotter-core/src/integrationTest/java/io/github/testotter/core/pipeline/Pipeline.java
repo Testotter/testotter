@@ -58,18 +58,34 @@ final class Pipeline {
             dir,
             List.of(dir.resolve("src/main/java")),
             List.of(dir.resolve("src/testotterSupport/java")),
-            List.of(dir.resolve("src/testotterTest/java")),
+            List.of(
+                dir.resolve("src/testotterTest/java"),
+                dir.resolve("src/testotterIntegrationTest/java")),
             List.of(dir.resolve("src/test/java")),
             List.of(),
             List.of());
     this.locks = new LockStore(dir);
   }
 
+  /** The layout of the project: unit and integration managed roots, as the engine builds it. */
+  ProjectLayout layout() {
+    return layout;
+  }
+
+  /** Lint alone, which also runs when a driver or probe is unknown (verify fails then). */
+  List<LintFinding> lint() throws IOException {
+    return PipelineSteps.lint(
+        adapter.symbols(layout), locks, PipelineSteps.repoSteering(dir), parse());
+  }
+
+  private List<ParsedSpec> parse() throws IOException {
+    return SpecDiscovery.find(dir, SpecDiscovery.DEFAULT_GLOBS).stream()
+        .map(SpecParser::parse)
+        .toList();
+  }
+
   Run run() throws IOException {
-    final List<ParsedSpec> parsed =
-        SpecDiscovery.find(dir, SpecDiscovery.DEFAULT_GLOBS).stream()
-            .map(SpecParser::parse)
-            .toList();
+    final List<ParsedSpec> parsed = parse();
     final LoadedSteering steering = PipelineSteps.repoSteering(dir);
     final List<LintFinding> findings =
         PipelineSteps.lint(adapter.symbols(layout), locks, steering, parsed);

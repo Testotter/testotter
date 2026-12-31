@@ -1,0 +1,28 @@
+{
+  "clauses": {
+    "SHIP-001": {
+      "assertedThenSteps": [2, 3],
+      "clauseHash": "sha256:549ca11b94c27b3d6cd620cb960f2bf13937ba4f6479e840cb132dc5d68a1734",
+      "inputsHash": "sha256:b38d0e4399acc890ea3bb63f65a78527295ebe6b89146e9842ae1e3d998fde89",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-30T00:00:00Z",
+        "model": "scripted",
+        "steeringHash": "sha256:0",
+        "subjectHash": "sha256:0",
+        "supportHash": "sha256:0",
+        "templateId": "junit-integration@1",
+        "testotterVersion": "0.2.0"
+      },
+      "review": null,
+      "test": "com.acme.ShipmentSpecTest#aRequestedShipmentPublishesAnEvent",
+      "testHash": "sha256:1d8cd3a97c582c017c92903f4b5e839aa80cd581682cbb47583d2a98f41b1ee4"
+    }
+  },
+  "fixtureHash": "sha256:8a0ea91b655602aa45bf68549c985db8b62f75bd5b19fa1511f8cab305372291",
+  "spec": "specs/shipment.md",
+  "testClass": "com.acme.ShipmentSpecTest",
+  "testotterLock": 1
+}

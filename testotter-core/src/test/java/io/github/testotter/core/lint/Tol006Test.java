@@ -42,4 +42,27 @@ class Tol006Test {
             org.assertj.core.groups.Tuple.tuple(
                 "specs/x.md", 3, "missing key 'driver', required for integration specs"));
   }
+
+  @Test
+  void reportsAProbeListedMoreThanOnceOnce() {
+    final LintFixture.Stubs stubs = new LintFixture.Stubs().driver("payments-api").probe("ledger");
+
+    assertThat(
+            lint(
+                rule,
+                stubs,
+                spec(
+                    """
+                    ---
+                    testotter: 1
+                    level: integration
+                    driver: payments-api
+                    probes: [ledger, db, ledger, ledger]
+                    ---
+                    """)))
+        .extracting(LintFinding::line, LintFinding::message)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(5, "probe ledger is listed more than once"),
+            org.assertj.core.groups.Tuple.tuple(5, "unknown probe: db"));
+  }
 }

@@ -17,7 +17,7 @@ class LinterTest {
         .extracting(LintRule::id)
         .containsExactly(
             "TOL001", "TOL002", "TOL003", "TOL004", "TOL005", "TOL006", "TOL007", "TOL008",
-            "TOL009", "TOL010", "TOL011", "TOL012", "TOL013", "TOL020");
+            "TOL009", "TOL010", "TOL011", "TOL012", "TOL013", "TOL014", "TOL020");
   }
 
   @Test
@@ -56,6 +56,6 @@ class LinterTest {
     assertThat(Rules.builtIn())
         .filteredOn(rule -> rule.severity() == Severity.WARN)
         .extracting(LintRule::id)
-        .containsExactly("TOL004", "TOL008", "TOL010", "TOL012");
+        .containsExactly("TOL004", "TOL008", "TOL010", "TOL012", "TOL014");
   }
 }
