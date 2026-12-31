@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.24 |
+| Version | 2.25 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-31 |
@@ -72,7 +72,7 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
-| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 9/9 done |
+| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | done 2026-12-31 |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 5/10 done |
 | **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 62/67 done |
 
@@ -102,7 +102,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - In parallel: T10.1 (integration level; depends on T9.2) and T10.6 (sample private extension; depends on T9.4).
 - After T9.9: T10.2, then T10.5, T10.7 and T10.8.
 
-**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and `v0.2.0` is tagged. Next: T10.5, then T10.7 and T10.8.
+**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. Next: T10.5, then T10.7 and T10.8.
 
 **Pending items** (owner = repository owner, else the task that takes it):
 - Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
@@ -497,13 +497,13 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** `testotter verify` never opens `lib/generate/` (asserted with a class-loading listener); `testotter generate` with the scripted adapter then `testotter verify` passes end to end.
 
 #### T9.9 `testotterGenerate` task + release 0.2
-- **Status:** done — PR #35; release 0.2.0 tagged 2026-12-31
+- **Status:** done — PR #35; `v0.2.0` released 2026-12-31 on Maven Central, the Gradle Plugin Portal and GitHub Releases. The `Smoke test` job of the Release run failed on a test bug (its generation scenario required the staging repository); with the fix it passed locally against the published plugin, libraries and CLI
 - **Depends on:** T9.8, T7.2, T8.3, T8.4 · **Modules:** `testotter-gradle-plugin` · **LLD refs:** §16.4, §16.5
 - **Deliverables:** `TestotterGenerateTask` with options; Worker API `processIsolation` over `testotterGenerator`, with the formatter's `jdk.compiler` exports as `jvmArgs` (LLD §10.6, §16.5; the merge formats in process); publish `testotter-generate`, `testotter-agent-*`, `testotter-credentials-aws`; CLI distribution with `lib/generate/`; `docs/generating-tests.md`.
 - **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes (the worker JVM has the formatter flags, no `TOE-907`); `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
 
 ### M10 — Integration Level, CLI Agent, Packs, Examples, Release 0.3
-- **After the release:** bump `version` in `gradle.properties` to `0.3.0-SNAPSHOT`, and update the README usage snippet to `0.2.0`.
+- **After the release:** done: `version` is `0.3.0-SNAPSHOT`; README, getting started, extensions guide and `examples/getting-started` use `0.2.0`.
 
 #### T10.1 Integration level in parser, lint and context
 - **Status:** done — PR #33
@@ -763,3 +763,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.22 | 2026-12-31 | T9.9, T10.1 and T10.6 done; M9 complete; 61/66 tasks; progress (§3) |
 | 2.23 | 2026-12-31 | T10.2: owner decisions on the default class name of integration specs (`generate.integrationPackage`) and on G010 types; T10.2 pending items done (§3); new card T10.10 (method names from scenario names); 61/67 tasks |
 | 2.24 | 2026-12-31 | T10.2 done; release 0.2.0; 62/67 tasks |
+| 2.25 | 2026-12-31 | Release 0.2.0 published; M9 done; `0.3.0-SNAPSHOT`; release smoke test fix |

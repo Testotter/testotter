@@ -34,9 +34,17 @@ final class FunctionalProjects {
    * and writes its settings and the given build script.
    */
   static Path fixture(final String name, final Path dir, final String buildScript) {
+    return settings(name, fixtureFiles(name, dir, buildScript));
+  }
+
+  /**
+   * The files of a fixture project and its build script, without settings: the release smoke test
+   * writes its own, without the staging repository.
+   */
+  static Path fixtureFiles(final String name, final Path dir, final String buildScript) {
     copyTree(Path.of(System.getProperty("testotter.fixtures"), name), dir);
     write(dir.resolve("build.gradle.kts"), buildScript);
-    return settings(name, dir);
+    return dir;
   }
 
   /** Writes a file as UTF-8. */

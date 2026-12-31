@@ -1,6 +1,6 @@
-# Getting started (release 0.1)
+# Getting started
 
-Release 0.1 is the **manual workflow**. You write the specs and the managed tests yourself. Testotter locks the tests to their clauses, and then fails the build when a spec, a test or the code they depend on drifts. Generating tests with an LLM agent comes in release 0.2.
+This guide shows the **manual workflow**, as released in 0.1. You write the specs and the managed tests yourself. Testotter locks the tests to their clauses, and then fails the build when a spec, a test or the code they depend on drifts. To have an LLM agent write the tests (from release 0.2), see [Generating tests](generating-tests.md).
 
 The project [`examples/getting-started`](../examples/getting-started) contains everything below. The release build tests it against the published plugin and CLI.
 
@@ -32,7 +32,7 @@ rootProject.name = "getting-started"
 
 ```kotlin
 plugins {
-    id("io.github.testotter") version "0.1.0"
+    id("io.github.testotter") version "0.2.0"
 }
 
 java {
@@ -144,7 +144,7 @@ Hand-written tests in `src/test/java` that claim no clause are recorded once wit
 
 ## CLI
 
-Download `testotter-0.1.0.zip` (or `.tar.gz`) from the [GitHub release](https://github.com/Testotter/testotter/releases) and unpack it. `bin/testotter` (`bin\testotter.bat` on Windows) needs JDK 21 or newer, found through `JAVA_HOME` or on the `PATH`. Commands run on the working directory, or on the directory given with `--project-dir`:
+Download `testotter-0.2.0.zip` (or `.tar.gz`) from the [GitHub release](https://github.com/Testotter/testotter/releases) and unpack it. `bin/testotter` (`bin\testotter.bat` on Windows) needs JDK 21 or newer, found through `JAVA_HOME` or on the `PATH`. Commands run on the working directory, or on the directory given with `--project-dir`:
 
 ```
 $ testotter verify
