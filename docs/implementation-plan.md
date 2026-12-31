@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.26 |
+| Version | 2.27 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-31 |
@@ -73,8 +73,8 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | done 2026-12-31 |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 5/10 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 62/67 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 6/10 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 63/67 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -102,15 +102,15 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - In parallel: T10.1 (integration level; depends on T9.2) and T10.6 (sample private extension; depends on T9.4).
 - After T9.9: T10.2, then T10.5, T10.7 and T10.8.
 
-**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. T10.5 is in review (#40). Next: T10.7, then T10.8.
+**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. T10.5 #40 is merged. Next: T10.7, then T10.8.
 
 **Pending items** (owner = repository owner, else the task that takes it):
 - Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
-- Owner decision: the examples do not work with the published 0.2.0. They need the fixes of #40 (integration class paths, `ExtensionContext.projectDir`, G010 with public constructors), and the steering packs reach Maven Central only with 0.3. Either release 0.2.1 with the fixes and the packs, or wait for 0.3 (T10.8).
-- Owner decision, UX findings of T10.5 (possible cards):
+- The examples do not work with the published 0.2.0. They need the fixes of #40 (integration class paths, `ExtensionContext.projectDir`, G010 with public constructors), and the steering packs reach Maven Central only with 0.3. Owner decision 2026-12-31: no 0.2.1; the examples work from 0.3 (T10.8).
+- UX findings of T10.5, deferred (owner decision 2026-12-31: documented here, revisited later, no cards yet):
   - one support source set for both levels: integration-only dependencies (Testcontainers, AWS SDK) reach the unit test class path; per-level support source sets;
   - `check` on an integration-only project warns that `testotterTest` has no reports; skip the warning without unit specs;
   - regeneration rewrites the lock entry (`generatedAt`, `testotterVersion`) when the test is unchanged; keep the provenance when `testHash` is unchanged;
@@ -551,7 +551,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** each pack has lint counterparts where applicable and a test that loads it through the resolver.
 
 #### T10.5 Example projects
-- **Status:** in review — PR #40
+- **Status:** done — PR #40
 - **Depends on:** T10.2, T10.4
 - **Deliverables:** `examples/payments-unit` and `examples/payments-integration` (LocalStack via Testcontainers, SQS probe) with specs, support code, scripted responses so CI runs them without real LLMs; `payments-unit` enables the sample extension of T10.6 in its `testotter.yaml`.
 - **Acceptance:** CI builds both examples; integration example runs in a separate CI job with Docker.
@@ -777,3 +777,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.24 | 2026-12-31 | T10.2 done; release 0.2.0; 62/67 tasks |
 | 2.25 | 2026-12-31 | Release 0.2.0 published; M9 done; `0.3.0-SNAPSHOT`; release smoke test fix |
 | 2.26 | 2026-12-31 | T10.5: in review; T10.5 pending items done (§3); T10.8 bumps the examples' pinned version (§3, card note); progress; owner decisions: release 0.2.1 or wait for 0.3, UX findings of T10.5 (§3) |
+| 2.27 | 2026-12-31 | T10.5 done; 63/67 tasks; owner decisions: no 0.2.1 (examples work from 0.3), UX findings of T10.5 deferred (§3) |
