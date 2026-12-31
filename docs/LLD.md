@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.62 |
+| Version | 2.63 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2026-12-28 |
@@ -2001,6 +2001,15 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | `PolicyEnforcerContract` | decisions are pure functions of input: repeated checks of `configs()` and `agentCalls()` (overridable samples) give equal decisions on the same and on a new instance; no decision is `null`; every denial carries a non-blank reason |
 | `AuditSinkContract` | records are written in order; no prompt bodies unless configured: with empty settings, a record whose context file exists does not bring the file's content into the output. The implementing test provides `written(sink)`, the text the sink has written |
 
+**Sample extension (T10.6).** `examples/sample-extension` (Gradle project `:sample-extension`, built and tested with the repository, never published) is a private extension for the fictional organisation Acme. It has one class per SPI, each with its own ID and a TCK contract test:
+- `acme-model-policy` (`PolicyEnforcer`): `checkAgentCall` allows only the model of the setting `model` (default `acme-approved-model`); `checkConfig` always allows.
+- `acme-audit` (`AuditSink`): one tab-separated line per record in the setting `file` (default `build/acme-audit/audit.tsv`, relative to the working directory, because `ExtensionContext` has no project directory).
+- `acme-redaction` (`ContextPolicy`): redacts `ACME-CUST-` plus six digits.
+- `acme-guardrails` (`GuardrailRule` `X-ACME-001`): no `*.acme.internal` host in a generated test. It lives in a package of its own, because the contract's static check covers the rule's whole package. Its contract test overrides `samples()` with a violating sample.
+- `acme-steering` (`SteeringSource`): the pack-layer rule set `acme-conventions` from the JAR, applied to every spec.
+
+Settings have defaults, because the contracts initialise with empty settings. A blank setting fails `init` (`TOE-614`). The extensions throw no `TOE-` codes. The acceptance test runs the installed CLI with the JAR in `--extensions-dir` on a sample project of its tests.
+
 `testotter-tck` versions match `testotter-spi`. An extension is **compatible** with a core release when its TCK run against that release's `testotter-tck` passes; private distributions run the TCK on every core upgrade before rollout.
 
 ---
@@ -2071,3 +2080,4 @@ Every contract extends `ExtensionContract<T extends TestotterExtension>`, which 
 | 2.59 | 2026-12-28 | T9.7: merge, write, lock update, report: `LanguageAdapter.merge`, `MergeRequest`, `MergeResult` (§9.1, §10.6); the Java merge splices text and formats with google-java-format in process, which needs `jdk.compiler` exports in every JVM that merges (start scripts, test JVMs, `processIsolation` for `testotterGenerate`, embedders; §10.6, §16.5, §3.1, §21); deterministic edits before the agent (removals, pending resolution), validation of the merged class, writing per unit, lock entries with provenance, lock deletion (§10.5, §10.6, §11.1); shared `RenameMigration` (§12.5); `report.json` in `GenerateResult.report`, `report.md`, `debugPrompts` (§10.7, §23.10); `Generator`; `TOE-907` (§17) |
 | 2.60 | 2026-12-28 | T9.8: `GenerationService` and engine integration: `DefaultGenerationService` (§23.9); `TestotterEngine.generate`, `GenerateOptions`, `GenerateResult` with `failed()` for `--strict`, `EngineEnvironment.testRuntimeClasspath` and `generationService` (§25.1, §25.2); the generation loader as a built-in extension source, closed by the front end (§25.3); `AgentGate` (§28.3); `testotter generate` with repeatable `--spec` and `--clause`, `--debug-prompts`, `--runtime-classpath`, `lib/generate/` and `testotter.generationClassPath`, text and JSON output (§27); `TOE-905`, `TOE-906` (§17) |
 | 2.62 | 2026-12-30 | T10.1: integration level: lint TOL014 for front matter keys without effect at the spec's level (§5.2, §6); TOL006 reports a probe listed more than once (§6); `contextBodies` has no effect on integration subjects, an unknown driver stops verify like an unknown subject (§9.4); integration context and inputs (§10.2); `shipments` fixture project (§20) |
+| 2.63 | 2026-12-30 | T10.6: sample private extension `examples/sample-extension` for the fictional organisation Acme: IDs, behaviour, settings and defaults, guardrail package, acceptance through the installed CLI (§29) |
