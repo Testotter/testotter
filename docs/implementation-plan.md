@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.20 |
+| Version | 2.21 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-28 |
@@ -72,9 +72,9 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M6 Engine, configuration, CLI, governance | T6.1–T6.6 | 2.5 weeks | — | done 2026-12-27 |
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
-| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 5/9 done |
+| M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | 8/9 done |
 | M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.9 | 3 weeks | **0.3** | 2/9 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 55/66 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 58/66 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -97,8 +97,13 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 
 **Progress 2026-12-28.** Wave 1 is merged: #13 (SPI additions for M9: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath`/`managedRoot`, `ClauseView.allowedTypes`, `ProjectLayout.outputDir`), T9.1 #15, T9.2 #18, T9.3 #20, T9.4 #19, T9.5 #16, T10.3 #17, T10.4 #14. Wave 2 is next: T9.6 → T9.7 → T9.8, T10.6 and T10.1, with at most two agents at a time and one PR merged at a time (each changelog row of the LLD conflicts with the next).
 
+**Progress 2026-12-30.** T9.6 #26, T9.7 #27 and T9.8 #28 are merged (one stack). `testotter generate` works end to end with the scripted agent, and `verify` never loads `lib/generate/`. Release 0.1 is complete: the Plugin Portal approved `io.github.testotter` and the release smoke test passed. The quality gate of `main` passes. Next:
+- T9.9 `testotterGenerate` and release 0.2, the last M9 task. It needs the owner's go-ahead to publish. Its PR is the milestone-completing PR, so it also runs the macOS and Windows builds.
+- In parallel: T10.1 (integration level; depends on T9.2) and T10.6 (sample private extension; depends on T9.4).
+- After T9.9: T10.2, then T10.5, T10.7 and T10.8.
+
 **Pending items** (owner = repository owner, else the task that takes it):
-- Owner: resolve S8569 in SonarQube Cloud so the quality gate of `main` passes (T10.9).
+- Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
@@ -106,6 +111,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012.
 - T10.6: the sample extension extends `GuardrailRuleContract` with an `X-<ORG>-NNN` rule ID and overrides `samples()`.
 - T10.8: independent pack versions and their publication.
+- Flaky test: `ClaudeCodeStopTest.closeStopsARunningCli` (T10.3) failed CI once on #26 and once on #28 and passed on rerun. Fix it in a small PR before T9.9.
 - Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have.
 
 ---
@@ -474,19 +480,19 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** compile errors mapped to file/line; passing and failing tests reported correctly; class loader closed after run (no file locks on Windows).
 
 #### T9.6 Orchestrator and validation loop
-- **Status:** in review — PR #26
+- **Status:** done — PR #26
 - **Depends on:** T9.3, T9.4, T9.5, T8.2, T6.3 · **LLD refs:** §10.5, §10.8, §28
 - **Deliverables:** orchestrator with every agent call wrapped by `PolicyEnforcer.checkAgentCall` and `AuditSink.record`.
 - **Acceptance:** scripted scenarios — good first answer; guardrail violation then fix; compile error then fix; three failures → `failed`; ambiguity → questions recorded; budget stop; TDD mode generates red only for pending clauses; policy denial → `denied` audit record and no agent call.
 - **Note:** the loop validates in memory; writing comes with T9.7, so the checks that need it (no file written, `@TestotterPending` added, pending marker removal) moved there.
 
 #### T9.7 Merge, write, lock update, report
-- **Status:** in review — PR #27
+- **Status:** done — PR #27
 - **Depends on:** T9.6, T2.3 · **LLD refs:** §10.6, §10.7
 - **Acceptance:** regenerating one clause leaves all other methods byte-identical; ambiguity → no file written; TDD mode adds `@TestotterPending` from the spec to the accepted red test; removing a pending marker leads to annotation removal and relock without an agent call; an agent change to fixture code updates `fixtureHash` and runs all clauses of the class; rename migration happens before the merge without an agent call; the formatter version is pinned; `CLAUSE_REMOVED` deletes method/file; lock entries written with provenance; `report.md/json` produced.
 
 #### T9.8 `GenerationService` and engine integration
-- **Status:** in review — PR #28
+- **Status:** done — PR #28
 - **Depends on:** T9.7, T6.4 · **Modules:** `testotter-generate`, `testotter-engine`, `testotter-cli` · **LLD refs:** §23.9, §25.3, §27
 - **Deliverables:** `GenerationService` implementation; `engine.generate` using the isolated class loader; `testotter generate` loading `lib/generate/` only for that command; CLI exit code 3 for policy denial.
 - **Acceptance:** `testotter verify` never opens `lib/generate/` (asserted with a class-loading listener); `testotter generate` with the scripted adapter then `testotter verify` passes end to end.
@@ -498,6 +504,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** TestKit with scripted adapter: `testotterGenerate` then `check` passes (the worker JVM has the formatter flags, no `TOE-907`); `./gradlew check` alone never resolves `testotterGenerator` (configuration resolution listener).
 
 ### M10 — Integration Level, CLI Agent, Packs, Examples, Release 0.3
+- **After the release:** bump `version` in `gradle.properties` to `0.3.0-SNAPSHOT`, and update the README usage snippet to `0.2.0`.
 
 #### T10.1 Integration level in parser, lint and context
 - **Status:** todo
@@ -508,7 +515,15 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Status:** todo
 - **Depends on:** T10.1, T9.6 · **LLD refs:** §10.3, §9.5
 - **Deliverables:** `prompts/junit-integration@1.md` in `testotter-lang-java` resources (added to the checksum manifest); managed output to `src/testotterIntegrationTest/java`; compile-only by default.
-- **Acceptance:** scripted scenario generating an Awaitility-based test using a probe; G005 enforced.
+- **Fixtures (owner decision 2026-12-30):** known-good test data (IDs, addresses, accounts that work against the real services) lives in engineer-owned Java classes in `src/testotterSupport/java`, next to drivers and probes:
+  - The class is annotated `@TestotterFixtures("<name>")` (in `testotter-junit`, like `@TestotterDriver` and `@TestotterProbe`).
+  - An integration spec names the fixtures it uses in its front matter: `fixtures: [<name>, …]`. Lint reports an unknown or duplicate name, like TOL006 does for drivers and probes.
+  - The full source of a named fixtures class goes into the context and into `subjectHash`, because its values matter; drivers and probes contribute signatures only. Changing a fixture value makes the clauses that use it `INPUTS_CHANGED`.
+  - Generated tests reference fixture constants and never copy their values. G010 allows the fixtures types, and the prompt says to use only the listed fixtures.
+  - Values may depend on the environment (system properties, environment variables). Secrets stay in credential providers, and redaction applies to fixtures.
+  - Data that belongs to a single scenario stays in the clause (Given/When/Then tables).
+  - Update LLD §5.2 (front matter), §6 (lint), §9.4 (subject hash), §10.2/§10.3 (context and prompt) and the `testotter-junit` annotations.
+- **Acceptance:** scripted scenario generating an Awaitility-based test using a probe; G005 enforced; a test that uses a fixture references its constant; changing a fixture value makes its clauses `INPUTS_CHANGED`, and changing a fixture used by no spec changes nothing.
 
 #### T10.3 Claude Code CLI adapter
 - **Status:** done — PR #17
@@ -546,7 +561,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
 #### T10.9 Quality gate green and README badges
-- **Status:** in review — PR #24 (merged: badges and card); open until the quality gate of `main` passes
+- **Status:** in review — PR #24 (merged: badges and card). The quality gate of `main` passes since 2026-12-30 (S8569 accepted); open until the two S8786 marker-pattern findings are resolved
 24
 - **Depends on:** T7.7 · **LLD refs:** §20
 - **Deliverables:**
@@ -736,3 +751,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.18 | 2026-12-28 | T9.6: verification repositories deleted (T7.6, §3); T9.6 pending items done; the checks that need writing move from T9.6 to T9.7 |
 | 2.19 | 2026-12-28 | T9.7: merge in the language adapter with google-java-format in process; T9.9 uses `processIsolation` with the formatter's JVM flags |
 | 2.20 | 2026-12-28 | T9.8: pending items for the class paths of generation and the cross-drive follow-up updated |
+| 2.21 | 2026-12-30 | T9.6–T9.8 done; 58/66 tasks; progress, next steps and pending items (§3); quality gate passes (T10.9); T10.2: `@TestotterFixtures` for integration test data |
