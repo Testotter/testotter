@@ -23,8 +23,8 @@ repositories {
 
 dependencies {
     // Testotter provides the SPI at run time, so it is not packaged with the extension.
-    compileOnly("io.github.testotter:testotter-spi:0.1.0")
-    testImplementation("io.github.testotter:testotter-tck:0.1.0")
+    compileOnly("io.github.testotter:testotter-spi:0.2.0")
+    testImplementation("io.github.testotter:testotter-tck:0.2.0")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
