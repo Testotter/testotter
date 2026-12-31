@@ -45,6 +45,12 @@ class GenerateTaskTest {
         .contains(project.getConfigurations().getByName("testotterTestCompileClasspath"));
     assertThat(task.getTestRuntimeClasspath().getFrom())
         .contains(project.getConfigurations().getByName("testotterTestRuntimeClasspath"));
+    assertThat(task.getIntegrationCompileClasspath().getFrom())
+        .contains(project.getConfigurations().getByName("testotterIntegrationTestCompileClasspath"))
+        .doesNotContain(project.getConfigurations().getByName("testotterTestCompileClasspath"));
+    assertThat(task.getIntegrationRuntimeClasspath().getFrom())
+        .contains(
+            project.getConfigurations().getByName("testotterIntegrationTestRuntimeClasspath"));
     assertThat(task.getJavaLauncher().get().getMetadata().getLanguageVersion().asInt())
         .isGreaterThanOrEqualTo(TestotterGenerateTask.MINIMUM_JAVA);
   }

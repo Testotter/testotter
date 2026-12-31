@@ -2,7 +2,7 @@
 
 From release 0.2, an agent writes the managed tests for you. `testotterGenerate` (Gradle) or `testotter generate` (CLI) asks the configured agent for one test per clause, checks the answer with guardrails, compiles it and runs it, and writes only tests that pass. Then the lock records them, so `check` and `testotter verify` work as in the [manual workflow](getting-started.md). The build itself never calls an agent: generation runs only when you start it.
 
-Read [Getting started](getting-started.md) first: specs, managed tests, locks and `check` work the same way here.
+Read [Getting started](getting-started.md) first: specs, managed tests, locks and `check` work the same way here. Two example projects walk through the whole workflow with the `scripted` agent: [`examples/payments-unit`](../examples/payments-unit) (unit level, with a private extension) and [`examples/payments-integration`](../examples/payments-integration) (drivers, probes and fixtures against LocalStack).
 
 Requirements: as for the manual workflow (JDK 21 or newer; Gradle 8.10 or newer, running on JDK 21 or newer), plus access to an agent, unless you use the `scripted` agent.
 
@@ -43,6 +43,21 @@ testotter {
 Credentials are never written to `testotter.yaml`. The `env` provider reads a credential name from an environment variable: `anthropic.apiKey` becomes `ANTHROPIC_API_KEY` ([LLD §23.7](LLD.md#237-credentialprovider)). The `aws` provider resolves `aws.default` and `aws.profile.<name>` through the AWS SDK.
 
 What the agent sees is limited by `generate.contextAllowlist` and `generate.redact` ([LLD §10.2](LLD.md#102-context-builder)): the spec, the steering, the subject's signatures and Javadoc, and the support code, never method bodies unless the spec asks for them. Budgets (`agent.budget`) stop the run before a call would exceed them.
+
+### Steering packs and extensions
+
+Steering packs add rule sets to every prompt, and their lint rules are guardrail G012. Private extensions (policies, audit, redaction, guardrails, steering sources) are JARs on the extension class path ([Extensions](extensions.md)). In Gradle, both are dependencies, by coordinate or as a local file:
+
+```kotlin
+dependencies {
+    testotterSteering("io.github.testotter.steering:aws-integration:<version>")  // Maven Central from 0.3
+    testotterSteering(files("libs/my-pack.jar"))
+    testotterExtensions("com.acme:acme-testotter:1.0")
+    testotterExtensions(files("libs/acme-testotter.jar"))
+}
+```
+
+An extension runs only when `testotter.yaml` lists its ID under `extensions.enabled`. With the CLI, `steering.packs` lists pack JAR paths and `--extensions-dir` names a directory of extension JARs.
 
 ## 2. Generate
 
@@ -119,6 +134,7 @@ fixtures: [shipping-data]      # @TestotterFixtures("shipping-data")
 
 - **Fixtures** hold known-good test data that works against the real services, as constants of a class annotated `@TestotterFixtures`. The agent sees their full source and references the constants; it never copies their values. Changing a value makes the clauses of the specs that use it `INPUTS_CHANGED`. Keep secrets in credential providers, not in fixtures.
 - **Class name.** Set `testClass` in the front matter, or `generate.integrationPackage` in `testotter.yaml` (Gradle: `generate { integrationPackage = "…" }`). Then `specs/shipments/shipment-api.md` with `integrationPackage: org.myservice.integ` generates `org.myservice.integ.shipments.ShipmentApiSpecTest` in `src/testotterIntegrationTest/java`. Spec directories and file names must give valid Java names; lint reports those that do not (TOL015). Moving or renaming the spec renames the class: generation then skips the spec until you rename the managed class or set `testClass` to its old name.
+- **Dependencies.** Drivers, probes and fixtures compile with `testotterSupportImplementation` dependencies (an SDK, Testcontainers). Libraries that only the tests use go to `testotterIntegrationTestImplementation` (AssertJ, Awaitility): `testotterGenerate` compiles and runs generated integration tests on the `testotterIntegrationTest` class paths.
 - Integration tests are compiled but not run during generation, unless `generate.runIntegration: true` and the environment is up ([LLD §9.5](LLD.md#95-java-adapter-compile-and-run-used-only-by-testotter-generate)).
 
 ## Try it without an agent

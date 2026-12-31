@@ -110,6 +110,20 @@ public abstract class GenerateWork implements WorkAction<GenerateWork.Parameters
     ConfigurableFileCollection getTestRuntimeClasspath();
 
     /**
+     * The compile class path of the generated integration tests.
+     *
+     * @return the class path
+     */
+    ConfigurableFileCollection getIntegrationCompileClasspath();
+
+    /**
+     * The runtime class path of the generated integration tests.
+     *
+     * @return the class path
+     */
+    ConfigurableFileCollection getIntegrationRuntimeClasspath();
+
+    /**
      * Where the engine writes its reports, {@code build/testotter}.
      *
      * @return the directory

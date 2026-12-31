@@ -13,6 +13,7 @@ import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.policy.PolicyEnforcer;
 import io.github.testotter.spi.report.ReportSink;
 import io.github.testotter.spi.steering.SteeringSource;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -20,6 +21,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -78,7 +80,7 @@ public final class ExtensionRegistry {
     final List<TestotterExtension> ordered = new ArrayList<>(distinct);
     ordered.sort(ORDER);
     ordered.forEach(extension -> checkCompatible(extension, setup.spiVersion()));
-    ordered.forEach(extension -> init(extension, config));
+    ordered.forEach(extension -> init(extension, config, setup.projectDir()));
     return new ExtensionRegistry(active);
   }
 
@@ -171,10 +173,13 @@ public final class ExtensionRegistry {
   // An extension's init may throw anything; it is reported with the extension's ID.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static void init(
-      final TestotterExtension extension, final TestotterConfig.Extensions config) {
+      final TestotterExtension extension,
+      final TestotterConfig.Extensions config,
+      final Optional<Path> projectDir) {
     final String id = extension.id();
     try {
-      extension.init(new ExtensionContext(id, config.settings().getOrDefault(id, Map.of())));
+      extension.init(
+          new ExtensionContext(id, config.settings().getOrDefault(id, Map.of()), projectDir));
     } catch (RuntimeException e) {
       throw ExtensionErrors.failed(
           "extension %s failed to initialise: %s".formatted(id, e.getMessage()), e);

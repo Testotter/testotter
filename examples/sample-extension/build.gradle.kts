@@ -14,6 +14,11 @@ dependencies {
     testImplementation(project(":testotter-tck"))
 }
 
+// A fixed file name, so the example projects can name the JAR (examples/payments-unit).
+tasks.jar {
+    archiveFileName = "sample-extension.jar"
+}
+
 // The acceptance test runs the installed CLI with this JAR in --extensions-dir (plan T10.6).
 class AcceptanceInputs(
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val extensionJar: Provider<RegularFile>,

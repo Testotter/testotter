@@ -99,27 +99,63 @@ val releasedModules = listOf(
     "testotter-agent-anthropic", "testotter-agent-bedrock", "testotter-agent-claude-code",
     "testotter-credentials-aws",
 )
+// The steering packs, released from 0.3 (plan §8.1); the example projects declare them by
+// coordinate (plan T10.5).
+val steeringPacks = listOf("junit-core", "assertj", "awaitility", "aws-integration")
+    .map { ":testotter-steering:$it" }
 val sample = rootProject.layout.projectDirectory.dir("examples/getting-started")
+// examples/payments-unit and examples/payments-integration (plan T10.5), built like a user's
+// projects, with the Acme sample extension JAR next to them.
+val examples = rootProject.layout.projectDirectory.dir("examples")
+val sampleExtensionJar = examples.file("sample-extension/build/libs/sample-extension.jar")
 val cliZip = rootProject.layout.projectDirectory.file("testotter-cli/build/distributions/testotter-$version.zip")
 
-tasks.register<Test>("functionalTest") {
-    description = "Runs the Gradle TestKit functional tests of the plugin."
+// What the functional tests and the Docker tests of the examples share.
+fun Test.functionalTestSetup() {
     group = "verification"
     testClassesDirs = functionalTest.output.classesDirs
     classpath = functionalTest.runtimeClasspath
     releasedModules.forEach { dependsOn(":$it:publishMavenPublicationToStagingRepository") }
-    dependsOn("publishAllPublicationsToStagingRepository", ":testotter-cli:distZip")
+    steeringPacks.forEach { dependsOn("$it:publishMavenPublicationToStagingRepository") }
+    dependsOn("publishAllPublicationsToStagingRepository", ":sample-extension:jar")
     inputs.dir(stagingRepo).withPropertyName("stagingRepo").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(cliZip).withPropertyName("cliZip").withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(fileTree(examples) {
+        include("payments-unit/**", "payments-integration/**")
+        exclude("**/build/**", "**/.gradle/**")
+    }).withPropertyName("examples").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(sampleExtensionJar).withPropertyName("sampleExtensionJar").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("testotter.stagingRepo", stagingRepo.get().asFile.absolutePath)
-    systemProperty("testotter.sample", sample.asFile.absolutePath)
-    systemProperty("testotter.cliZip", cliZip.asFile.absolutePath)
+    systemProperty("testotter.examples", examples.asFile.absolutePath)
+    systemProperty("testotter.sampleExtensionJar", sampleExtensionJar.asFile.absolutePath)
     systemProperty("testotter.version", project.version.toString())
-    // Versions for the build scripts of the fixture projects.
+    // Versions for the build scripts of the fixture projects, and the versions the examples pin.
     systemProperty("testotter.junit", libs.versions.junit.asProvider().get())
     systemProperty("testotter.assertj", libs.versions.assertj.get())
+    systemProperty("testotter.awaitility", libs.versions.awaitility.get())
+    systemProperty("testotter.awssdk", libs.versions.awssdk.get())
+    systemProperty("testotter.testcontainers", libs.versions.testcontainers.get())
     shouldRunAfter(tasks.test)
+}
+
+tasks.register<Test>("functionalTest") {
+    description = "Runs the Gradle TestKit functional tests of the plugin."
+    functionalTestSetup()
+    // Tests that need Docker run in examplesDockerTest.
+    useJUnitPlatform { excludeTags("docker") }
+    dependsOn(":testotter-cli:distZip")
+    inputs.dir(sample).withPropertyName("sample").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(cliZip).withPropertyName("cliZip").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("testotter.sample", sample.asFile.absolutePath)
+    systemProperty("testotter.cliZip", cliZip.asFile.absolutePath)
+}
+
+// The managed integration tests of examples/payments-integration against LocalStack (plan T10.5).
+// They need Docker, so they are not part of functionalTest; the CI job "Examples (Docker)" runs
+// them: ./gradlew :testotter-gradle-plugin:examplesDockerTest
+tasks.register<Test>("examplesDockerTest") {
+    description = "Runs the managed integration tests of the example projects; needs Docker."
+    functionalTestSetup()
+    useJUnitPlatform { includeTags("docker") }
 }
 
 // The release smoke test against the published artifacts (plan T7.6 acceptance; generation with

@@ -78,6 +78,24 @@ public abstract class TestotterGenerateTask extends TestotterEngineTask {
   public abstract ConfigurableFileCollection getTestRuntimeClasspath();
 
   /**
+   * The compile class path of the generated integration tests: {@code main}'s classes and {@code
+   * testotterIntegrationTestCompileClasspath}.
+   *
+   * @return the class path
+   */
+  @Classpath
+  public abstract ConfigurableFileCollection getIntegrationCompileClasspath();
+
+  /**
+   * The runtime class path of the generated integration tests: {@code main}'s classes and {@code
+   * testotterIntegrationTestRuntimeClasspath}.
+   *
+   * @return the class path
+   */
+  @Classpath
+  public abstract ConfigurableFileCollection getIntegrationRuntimeClasspath();
+
+  /**
    * The Java launcher of the worker, the project's toolchain by default.
    *
    * @return the launcher
@@ -192,6 +210,8 @@ public abstract class TestotterGenerateTask extends TestotterEngineTask {
     parameters.getHandWrittenTestSources().from(getHandWrittenTestSources());
     parameters.getCompileClasspath().from(getCompileClasspath());
     parameters.getTestRuntimeClasspath().from(getTestRuntimeClasspath());
+    parameters.getIntegrationCompileClasspath().from(getIntegrationCompileClasspath());
+    parameters.getIntegrationRuntimeClasspath().from(getIntegrationRuntimeClasspath());
     parameters.getOutputDir().set(getOutputDir());
     parameters.getSpecs().set(specs);
     parameters.getClauses().set(clauses);

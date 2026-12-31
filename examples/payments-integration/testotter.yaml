@@ -1,0 +1,20 @@
+# Testotter configuration (docs/generating-tests.md). The plugin DSL `testotter { }` can override
+# every key; build.gradle.kts sets generate.integrationPackage.
+testotter: 1
+
+agent:
+  generate:
+    # Canned answers from scripted/, so the example runs without an LLM. For Amazon Bedrock:
+    #   adapter: bedrock                    (AWS default credentials: profile, SSO, environment)
+    #   settings: { model: "<model ID>", region: us-east-1, inputUsdPerMTok: "3", outputUsdPerMTok: "15" }
+    adapter: scripted
+    settings:
+      dir: scripted
+  budget:
+    maxCostUsd: 5.0
+
+generate:
+  # Generated integration tests are compiled, not run, during generation. With true, they also
+  # run, which needs Docker for LocalStack.
+  runIntegration: false
+  maxTimeoutSeconds: 30

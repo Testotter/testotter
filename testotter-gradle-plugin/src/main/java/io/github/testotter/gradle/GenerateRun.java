@@ -59,6 +59,8 @@ final class GenerateRun {
                 EngineRequest.paths(parameters.getHandWrittenTestSources().getFiles()),
                 EngineRequest.paths(parameters.getCompileClasspath().getFiles()),
                 runtime,
+                EngineRequest.paths(parameters.getIntegrationCompileClasspath().getFiles()),
+                EngineRequest.paths(parameters.getIntegrationRuntimeClasspath().getFiles()),
                 outputDir.resolve("generate/classes")),
             outputDir,
             Clock.systemUTC(),

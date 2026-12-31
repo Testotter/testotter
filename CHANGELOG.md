@@ -6,9 +6,20 @@ The release workflow publishes the section of the tagged version as the release 
 
 ## [Unreleased]
 
+### Added
+
+- **Example projects:** [`examples/payments-unit`](examples/payments-unit) (unit level, with the Acme sample extension) and [`examples/payments-integration`](examples/payments-integration) (driver, probe and fixtures against LocalStack through Testcontainers), each a step-by-step walk-through with scripted agent answers.
+
 ### Fixed
 
 - Release smoke test: the generation scenario no longer needs the staging repository, so it runs against the published artifacts.
+- `testotterGenerate` compiles and runs generated integration tests on the `testotterIntegrationTest` class paths instead of the unit ones.
+- G010 allows the types that a subject or support class with a public constructor refers to (their canonical text did not parse).
+
+### Changed (SPI)
+
+- `ProjectLayout`: `integrationCompileClasspath`, `integrationRuntimeClasspath` and `forLevel(Level)`; the constructors without them use the unit class paths for both levels.
+- `ExtensionContext.projectDir`: the project directory, against which extensions resolve relative paths of their settings; empty outside a project. The two-argument constructor remains.
 
 ## [0.2.0] - 2026-12-31
 

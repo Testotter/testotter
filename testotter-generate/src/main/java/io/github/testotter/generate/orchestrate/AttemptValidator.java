@@ -70,11 +70,13 @@ final class AttemptValidator {
     }
     final MergedFile merged =
         new MergedFile(frame.file(), result.source(), result.fixtureChanged(), result.tests());
+    final ProjectLayout levelLayout = layout.forLevel(frame.unit().spec().level());
     final long compiling = clock.start();
     final List<CompileError> errors =
         language
             .compile(
-                List.of(new GeneratedFile(frame.file(), result.source().orElseThrow())), layout)
+                List.of(new GeneratedFile(frame.file(), result.source().orElseThrow())),
+                levelLayout)
             .errors();
     clock.stop(PhaseClock.Phase.COMPILE, compiling);
     if (!errors.isEmpty()) {
@@ -96,7 +98,7 @@ final class AttemptValidator {
     }
     final long running = clock.start();
     final List<TestOutcome> outcomes =
-        language.run(List.copyOf(tests.keySet()), layout, settings.testTimeout()).outcomes();
+        language.run(List.copyOf(tests.keySet()), levelLayout, settings.testTimeout()).outcomes();
     clock.stop(PhaseClock.Phase.RUN, running);
     return judge.judge(frame, tests, merged, outcomes);
   }

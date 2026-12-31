@@ -25,6 +25,7 @@ import io.github.testotter.spi.steering.SteeringSource;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** The extensions of an engine and the plumbing built on them (LLD §24, §25.2, §28). */
@@ -50,7 +51,11 @@ final class EngineServices {
         ExtensionRegistry.load(
             config.extensions(),
             new ExtensionSetup(
-                TestotterVersion.spi(), builtIns(config, env), MANDATORY, env.extensionSources()));
+                TestotterVersion.spi(),
+                builtIns(config, env),
+                MANDATORY,
+                env.extensionSources(),
+                Optional.of(env.projectDir())));
     final AuditLog audit =
         new AuditLog(
             registry.extensions(AuditSink.class), config.extensions().required(), env.warnings());

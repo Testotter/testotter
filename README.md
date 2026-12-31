@@ -47,6 +47,7 @@ Contributors and coding agents: see [AGENTS.md](AGENTS.md).
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
+- Example projects: [payments-unit](examples/payments-unit) (unit level, private extension) and [payments-integration](examples/payments-integration) (drivers, probes, fixtures, LocalStack)
 - [Writing an extension](docs/extensions.md)
 - [Changelog](CHANGELOG.md)
 - [High-level design](docs/HLD.md)

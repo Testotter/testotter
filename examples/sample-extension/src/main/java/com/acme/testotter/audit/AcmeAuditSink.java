@@ -17,11 +17,12 @@ import java.util.regex.Pattern;
 
 /**
  * Appends one tab-separated line per audit record to a file (ID {@code acme-audit}). The setting
- * {@code file} names the file; a relative path is resolved against the working directory, and the
- * default is {@code build/acme-audit/audit.tsv}. Columns: timestamp, operation, outcome, adapter,
- * model, clause IDs (comma-separated), redactions, input tokens, output tokens, cost in USD, denial
- * reason (empty unless denied). Tabs and line breaks inside values become spaces. Lines end with
- * {@code \n} and are UTF-8.
+ * {@code file} names the file; a relative path is resolved against the project directory (the
+ * working directory when the engine passes none), and the default is {@code
+ * build/acme-audit/audit.tsv}. Columns: timestamp, operation, outcome, adapter, model, clause IDs
+ * (comma-separated), redactions, input tokens, output tokens, cost in USD, denial reason (empty
+ * unless denied). Tabs and line breaks inside values become spaces. Lines end with {@code \n} and
+ * are UTF-8.
  */
 public final class AcmeAuditSink implements AuditSink {
 
@@ -34,6 +35,7 @@ public final class AcmeAuditSink implements AuditSink {
   private static final Pattern SEPARATORS = Pattern.compile("[\\t\\r\\n]");
 
   private final Lock lock = new ReentrantLock();
+  private final Path defaultFile;
   private Path file;
 
   /** Creates the sink with the default file; {@code ServiceLoader} calls this constructor. */
@@ -47,6 +49,7 @@ public final class AcmeAuditSink implements AuditSink {
    * @param defaultFile the file written when the setting {@code file} is not set
    */
   public AcmeAuditSink(final Path defaultFile) {
+    this.defaultFile = defaultFile;
     this.file = defaultFile;
   }
 
@@ -68,12 +71,11 @@ public final class AcmeAuditSink implements AuditSink {
   @Override
   public void init(final ExtensionContext context) {
     final String setting = context.settings().get("file");
-    if (setting != null) {
-      if (setting.isBlank()) {
-        throw new IllegalArgumentException("the setting 'file' must not be blank");
-      }
-      file = Path.of(setting.strip());
+    if (setting != null && setting.isBlank()) {
+      throw new IllegalArgumentException("the setting 'file' must not be blank");
     }
+    final Path named = setting == null ? defaultFile : Path.of(setting.strip());
+    file = context.projectDir().map(dir -> dir.resolve(named)).orElse(named);
   }
 
   /**
