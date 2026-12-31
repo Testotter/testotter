@@ -83,8 +83,8 @@ class GuardrailLaterRulesTest {
                     Fixtures.STEERING))
         .extracting(GuardrailViolation::message)
         .containsExactly(
-            "com.fasterxml.jackson.databind.ObjectMapper is not the subject, a driver, a probe or a"
-                + " support type; use only their API");
+            "com.fasterxml.jackson.databind.ObjectMapper is not the subject, a driver, a probe, a"
+                + " fixtures class, a support type or a type their API uses; use only their API");
   }
 
   @Test
@@ -94,7 +94,7 @@ class GuardrailLaterRulesTest {
                 "G010",
                 "package com.acme;\nimport net.example.Gateway;\nclass RefundServiceSpecTest {}\n"))
         .containsExactly(
-            "net.example.Gateway is not the subject, a driver, a probe or a support type; use only"
+            "net.example.Gateway is not the subject, a driver, a probe, a fixtures class, a support type or a type their API uses; use only"
                 + " their API");
   }
 

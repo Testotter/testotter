@@ -20,6 +20,7 @@ import com.github.javaparser.printer.DefaultPrettyPrinter;
 import com.github.javaparser.printer.configuration.DefaultConfigurationOption;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.ConfigOption;
+import io.github.testotter.lang.java.guardrail.ReferencedTypes;
 import io.github.testotter.model.Spec;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.SubjectModel;
@@ -62,7 +63,8 @@ final class SubjectPrinter {
     return new SubjectModel(
         text,
         JavaLanguageAdapter.sha256(text),
-        List.of(JavaLanguageAdapter.relative(layout.projectDir(), located.file())));
+        List.of(JavaLanguageAdapter.relative(layout.projectDir(), located.file())),
+        List.copyOf(ReferencedTypes.of(text)));
   }
 
   /**

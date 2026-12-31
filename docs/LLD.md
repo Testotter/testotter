@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.63 |
+| Version | 2.64 |
 | Status | Draft |
 | Based on | HLD.md |
-| Last Updated | 2026-12-30 |
+| Last Updated | 2026-12-31 |
 
 ---
 
@@ -127,6 +127,7 @@ public record Spec(
     Optional<String> subject,       // FQCN, unit level
     Optional<String> driver,        // integration level
     List<String> probes,
+    List<String> fixtures,          // `@TestotterFixtures` names, integration level (T10.2)
     List<String> steering,          // extra steering rule-set IDs
     List<String> tags,
     Optional<String> environment,
@@ -174,15 +175,16 @@ public record Pending(String ticket, LocalDate until) {}   // §5.5
 | `subject` | string (FQCN) | unit: yes | class or interface under test |
 | `driver` | string | integration: yes | name of an `@TestotterDriver` |
 | `probes` | list<string> | no | names of `@TestotterProbe` classes |
+| `fixtures` | list<string> | no | names of `@TestotterFixtures` classes: known-good test data for an integration spec (§10.2) |
 | `steering` | list<string> | no | rule-set IDs added for this spec |
 | `tags` | list<string> | no | used for filtering and reports |
 | `environment` | string | no | free text; CI uses it to select specs |
-| `testClass` | string (FQCN) | no | override of the generated class name |
+| `testClass` | string (FQCN) | no | override of the generated class name; an integration spec without it needs `generate.integrationPackage` (§9.1) |
 | `idPrefix` | string | no | clause ID prefix for new clauses (TOL001 auto-fix), e.g. `REFUND` |
 | `contextBodies` | boolean | no | default `false`; `true` sends the subject's method bodies to the agent (D9 opt-in, recorded in provenance) |
 | `pending` | map `{ticket, until}` | no | marks every clause of the spec as pending (§5.5) |
 
-Unknown keys → lint warning `TOL010`. Keys that have no effect at the spec's level → lint warning `TOL014`: `driver` and `probes` on a unit spec, `subject` and `contextBodies` on an integration spec (T10.1).
+Unknown keys → lint warning `TOL010`. Keys that have no effect at the spec's level → lint warning `TOL014`: `driver`, `probes` and `fixtures` on a unit spec, `subject` and `contextBodies` on an integration spec (T10.1, T10.2).
 
 `FrontMatterParser.parse(String text) → Optional<FrontMatterResult>`:
 - Front matter is the text between a first line `---` and the next line `---` (a byte-order mark, CRLF and trailing spaces on the delimiter lines are accepted). It is YAML 1.2, core schema.
@@ -258,9 +260,10 @@ Rules that need data from other components read it through lookup interfaces in 
 
 | Lookup | Answers | Used by | Implemented by |
 |--------|---------|---------|----------------|
-| `SymbolLookup` (in `testotter-spi`, `io.github.testotter.spi.lang`) | does a subject class / driver / probe exist? | TOL005, TOL006 | language adapter: `LanguageAdapter.symbols(layout)` (§9.1) |
+| `SymbolLookup` (in `testotter-spi`, `io.github.testotter.spi.lang`) | does a subject class / driver / probe / fixtures class exist? | TOL005, TOL006 | language adapter: `LanguageAdapter.symbols(layout)` (§9.1) |
 | `LockLookup` | lock keys of a spec and the `previousIds` of each entry | TOL007, TOL012 (and its fix) | lock store (§11.1) |
 | `SteeringLookup` | rule-set IDs defined by any steering layer | TOL011 | steering resolver (§7.2) |
+| `TestClassLookup` | why the managed test class of a spec cannot be named | TOL015 | language adapter: `TestClassLookup.planned(adapter, FilePlanSettings)` reports the message of the error that `planFile` throws (§9.1) |
 
 | Rule | Severity | Check | Auto-fix |
 |------|----------|-------|----------|
@@ -269,7 +272,7 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL003 | error | clause has no `Then` step and no table | — |
 | TOL004 | warn | vague timing words (`quickly`, `soon`, `eventually`) without a bound | — |
 | TOL005 | error | unit spec without `subject`, or subject class not found (via language adapter) | — |
-| TOL006 | error | integration spec references unknown driver/probe, or lists a probe more than once | — |
+| TOL006 | error | integration spec references unknown driver/probe/fixtures, or lists a probe or fixtures name more than once | — |
 | TOL007 | error | `renamed-from` points to an ID that is neither a lock key nor in any entry's `previousIds` (§12.5) | — |
 | TOL008 | warn | clause longer than 25 steps (split it) | — |
 | TOL009 | error | table header names not valid identifiers | — |
@@ -278,6 +281,7 @@ Rules that need data from other components read it through lookup interfaces in 
 | TOL012 | warn | `renamed-from` marker whose migration is complete (old ID already in the entry's `previousIds`) | remove the marker |
 | TOL013 | error | invalid front matter (YAML syntax, unterminated, missing `testotter`/`level`, wrong types or values) or an unknown `testotter:` marker, unless a rule above or TOL020 covers the key or marker | — |
 | TOL014 | warn | front matter key that has no effect at the spec's level (§5.2) | — |
+| TOL015 | error | integration spec whose managed test class cannot be named: no `testClass` and no `generate.integrationPackage`, or a spec directory or file name that gives no valid class name (§9.1) | — |
 | TOL020 | error | `@TestotterExempt` with an empty reason; `@TestotterPending`, a pending marker or front-matter `pending` with an empty ticket or an invalid `until` date | — |
 
 `--fix` writes changes in place, preserving all other bytes.
@@ -289,19 +293,21 @@ Auto-fix details:
 - **Idempotency.** Fixed specs produce no fixable findings, so a second `--fix` changes nothing.
 
 API and rule details:
-- **Linter.** `new Linter(LintContext(SymbolLookup, LockLookup, SteeringLookup)[, rules]).lint(SpecSet(List<ParsedSpec>)) → List<LintFinding>`. Findings are ordered by path, line, rule ID and message.
+- **Linter.** `new Linter(LintContext(SymbolLookup, LockLookup, SteeringLookup, TestClassLookup)[, rules]).lint(SpecSet(List<ParsedSpec>)) → List<LintFinding>`. Findings are ordered by path, line, rule ID and message.
 - **Rules.** `LintRule { id(); severity(); check(SpecSet, LintContext) }`; `Severity { ERROR, WARN }`; `Fix(line, Optional<String> replacement)`, where an empty replacement deletes the line.
 - **Lookups:**
-  - `SymbolLookup.classExists(fqcn)`, `driverExists(name)`, `probeExists(name)`;
+  - `SymbolLookup.classExists(fqcn)`, `driverExists(name)`, `probeExists(name)`, `fixturesExists(name)`;
   - `LockLookup.keys(specPath)`, `previousIds(specPath, key)`;
-  - `SteeringLookup.isDefined(ruleSetId)`.
+  - `SteeringLookup.isDefined(ruleSetId)`;
+  - `TestClassLookup.problem(spec) → Optional<String>`; the engine passes `planned(adapter, FilePlanSettings(specs, generate.integrationPackage))`.
 - **Per-rule details:**
   - TOL002 reports every occurrence after the first in path order, naming the first `path:line`.
   - TOL004: a bound is a number with a time unit (`ms`, `s`, `seconds`, `min`, `h`, `days`, …) in the same step.
-  - TOL005/TOL006 also report missing `subject`/`driver` and wrong types of those keys from the front matter parser. TOL006 reports at the `driver`/`probes` line; a probe listed more than once is reported once (`probe <name> is listed more than once`), and only its first occurrence is looked up.
+  - TOL005/TOL006 also report missing `subject`/`driver` and wrong types of those keys from the front matter parser. TOL006 reports at the `driver`/`probes`/`fixtures` line; a probe or fixtures name listed more than once is reported once (`probe <name> is listed more than once`, `fixtures <name> is listed more than once`), and only its first occurrence is looked up (`unknown probe: <name>`, `unknown fixtures: <name>`).
   - TOL007 also reports malformed `renamed-from` markers. It reads the spec's own lock (keys and every entry's `previousIds`).
   - TOL008 counts keyword steps, not prose.
   - TOL014 reports each such key at its line (`'<key>' has no effect on <level> specs`), only for valid front matter; the key's value is still parsed and type-checked.
+  - TOL015 asks the lookup for every integration spec with valid front matter and reports its problem at the `level` line, with the message of `TOE-303` (§9.1), such as `integration spec specs/a.md has no 'testClass' and generate.integrationPackage is not set`. Unit specs are not asked (TOL005 covers them).
   - TOL009: headers must match `[A-Za-z_][A-Za-z0-9_]*`.
   - TOL020 in lint covers the spec: front matter `pending` errors, pending-marker errors and empty tickets. The `@TestotterExempt`/`@TestotterPending` parts are checked on test code by the language adapter (§9).
 - **Lines.** Findings on a front matter key use that key's line. Marker findings use the marker's line.
@@ -385,7 +391,7 @@ Lint patterns (shared with G012, §10.4) match the resolved fully qualified name
 |------|-------|-------------|
 | `clauseHash` | normalized clause text (§5.4) | core |
 | `steeringHash` | effective steering (§7.2) | core |
-| `subjectHash` | unit: public API signature of the subject (types, method signatures, annotations, Javadoc) as canonical text; integration: driver + probe signatures | language adapter |
+| `subjectHash` | unit: public API signature of the subject (types, method signatures, annotations, Javadoc) as canonical text; integration: driver + probe signatures + full source of the spec's fixtures classes (§9.4) | language adapter |
 | `supportHash` | canonical text of the support index (§10.2) | language adapter |
 | `templateId` | prompt template ID `<name>@<n>` from `LanguageAdapter.promptTemplate(level)` (§9.1); empty for manual lock entries (§11.1) | language adapter |
 | `inputsHash` | SHA-256 of `steeringHash + subjectHash + supportHash + templateId + pendingFlag` joined with `\n`; `pendingFlag` = `pending` if the clause is effectively pending (clause marker, else spec front matter, §5.5) **and** `verify.pending.enabled` is true, otherwise empty | core |
@@ -415,7 +421,7 @@ public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
     String testHash(DiscoveredTest test);
     String renameClause(DiscoveredTest test, ClauseId newId); // clause rename (§12.5): the file's new text
     String fixtureHash(Path testClassFile);                  // per managed test class (§9.3)
-    GeneratedFilePlan planFile(Spec spec);                   // target path + class name
+    GeneratedFilePlan planFile(Spec spec, FilePlanSettings settings);   // target path + class name
     PromptTemplate promptTemplate(Level level);              // current template; verify reads only id(), generate renders text()
     List<GuardrailRule> guardrailRules();                    // built-in rules of this language (§10.4)
     CompileResult compile(List<GeneratedFile> files, ProjectLayout layout);
@@ -425,6 +431,9 @@ public interface LanguageAdapter extends TestotterExtension {   // id() = "java"
 
 public record PromptTemplate(String id,                // "junit-unit@1"
                              String text) {}           // markdown template rendered by testotter-generate (§10.3)
+
+public record FilePlanSettings(List<String> specRoots,          // `specs` (§26.1), with /
+                               Optional<String> integrationPackage) {}   // generate.integrationPackage
 
 public record ProjectLayout(Path projectDir, List<Path> mainSources, List<Path> supportSources,
                             List<Path> managedTestSources, List<Path> handWrittenTestSources,
@@ -441,7 +450,11 @@ public record DiscoveredTest(String id,            // "com.acme.FooSpecTest#bar"
                              Optional<Pending> pending) {}
 ```
 
-`planFile` (Java, T9.3): the class is front matter `testClass`, else `<subject FQCN>SpecTest` for a unit spec (no `subject` is `TOE-301`); `path` is the class's file relative to the managed test source root of the spec's level (`com/acme/RefundServiceSpecTest.java`). The default name of an integration spec without `testClass` comes with T10.2.
+`planFile` (Java, T9.3, T10.2): the class is front matter `testClass`, else `<subject FQCN>SpecTest` for a unit spec (no `subject` is `TOE-301`); `path` is the class's file relative to the managed test source root of the spec's level (`com/acme/RefundServiceSpecTest.java`). An integration spec without `testClass` gets `<generate.integrationPackage>[.<directories below the spec root>].<file name in PascalCase>SpecTest`:
+- The spec root is the longest root of `specs` that contains the spec path (trailing `/` ignored); each directory below it is one package segment as written. The file name without `.md` is split at every character that is not a letter or digit, and each word starts with an upper-case letter: `specs/shipments/shipment-api.md` with `integrationPackage: org.myservice.integ` gives `org.myservice.integ.shipments.ShipmentApiSpecTest`, under the integration managed root (Gradle source set `testotterIntegrationTest`, or `layout.managedTests.integration` in the CLI).
+- `TOE-303` (lint TOL015), and the default package is never used: `generate.integrationPackage` is unset or not a Java package name (keywords included), the spec is below no spec root, a directory is not a Java identifier (`my-dir`, `new`, `v1.2`), or the file name gives no Java identifier (`2fa.md`, `-.md`). `generate` plans every spec before any agent call (§25.2), so one such spec stops it.
+- Moving or renaming the spec file renames its class. The existing managed class then has another name than the planned one, and generation skips the unit with the class-mismatch message (§10.5) until the class is renamed or `testClass` is set to the old name.
+- `FilePlanSettings` holds the spec roots and the setting; the engine, the orchestrator and lint (TOL015) pass the effective configuration's values.
 
 `managedTestSources` lists the unit root first and the integration root second; `managedRoot(level)` returns the root of a level (`IllegalStateException` if the layout has none). The engine and the plugin build them in that order.
 
@@ -495,9 +508,10 @@ Details (T3.1):
 - Lookup: the subject FQCN maps to a file in a main source root; nested types use `.` (`com.acme.Outer.Inner` is looked up in `com/acme/Outer.java`, then `com/acme/Outer/Inner.java`). Only the main sources are searched, because the canonical text needs the source.
 - Canonical text: `package`, the imports as written, then the type: Javadoc (re-indented, other comments dropped), annotations and declaration line, then its API members in source order, separated by blank lines: public and protected members (every non-private member of interfaces and annotation types), fields with initializers, methods and constructors with the body replaced by `;`, enum constants without class bodies, nested API types recursively. Private and package-private members and initializer blocks are omitted. Printed with JavaParser (4 spaces, `\n` line breaks, comments off), so reformatting, comments and bodies do not change it; signatures, annotations, Javadoc text, constant values and imports do.
 - `contextBodies: true`: the full source file with `\n` line breaks.
-- `subjectHash` = `sha256(canonicalText)`. Integration subjects (T3.4): the canonical text of the `@TestotterDriver` type named by `driver`, then a blank line and the canonical text of each `@TestotterProbe` type in `probes` order, all from the support index (§10.2). A missing `driver`, or an unknown driver or probe, fails with `TOE-301` (hint: lint TOL006); like an unknown unit subject, it stops `verify`, `lock` and `coverage` for the whole project. `contextBodies` has no effect on integration specs (lint TOL014): drivers and probes are always signatures only, because their bodies hold environment details (endpoints, credentials) (T10.1).
+- `subjectHash` = `sha256(canonicalText)`. Integration subjects (T3.4): the canonical text of the `@TestotterDriver` type named by `driver`, then a blank line and the canonical text of each `@TestotterProbe` type in `probes` order, all from the support index (§10.2), then a blank line and the full source of each `@TestotterFixtures` type in `fixtures` order (T10.2): its whole file with `\n` line breaks, because the values matter. Changing a fixture value therefore makes the clauses of every spec that names it `INPUTS_CHANGED`; a fixtures class that no spec names is in no input. A missing `driver`, or an unknown driver, probe or fixtures name, fails with `TOE-301` (hint: lint TOL006); like an unknown unit subject, it stops `verify`, `lock` and `coverage` for the whole project. `contextBodies` has no effect on integration specs (lint TOL014): drivers and probes are always signatures only, because their bodies hold environment details (endpoints, credentials) (T10.1).
 - Errors: no `subject`, or the subject is not in the main sources → `TOE-301` (lint TOL005 reports it first); unreadable or unparseable source → `TOE-302`.
-- `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists` are true if a support type carries `@TestotterDriver(name)` / `@TestotterProbe(name)` (§10.2).
+- `symbols(layout).classExists(fqcn)`: the type is in the main sources, or `a/b/Outer$Inner.class` exists in a class-path directory or JAR. `driverExists`/`probeExists`/`fixturesExists` are true if a support type carries `@TestotterDriver(name)` / `@TestotterProbe(name)` / `@TestotterFixtures(name)` (§10.2).
+- `types` of `SubjectModel` and `SupportIndex` (§23.10, T10.2): each canonical text (each entry of an integration subject or of the index, a fixtures class's full source) is parsed and its references are resolved as G010 resolves a generated file (§10.4): type names, annotation names and type-qualified names, from the file's imports, its package and its on-demand imports, keeping every candidate of an ambiguous simple name. Names in the JDK and the test libraries of G010 and the types the text declares are left out. Imports alone do not count, so a type that only a method body uses (and the canonical text omits) is not listed. `RefundDriver` with `public ApiResponse<Refund> create(…)`, `import com.acme.api.ApiResponse` and package `com.acme.support` lists `com.acme.api.ApiResponse` and `com.acme.support.Refund`.
 
 ### 9.5 Java adapter: compile and run (used only by `testotter-generate`)
 - Compile: `javax.tools.JavaCompiler` in-process, sources = generated files + support sources, classpath = `testotterTestCompileClasspath`; diagnostics mapped to `CompileResult(errors: [file, line, message])`.
@@ -549,11 +563,16 @@ public record PlannedRename(ClauseId from, ClauseId to) {}
 ### 10.2 Context Builder
 `GenerationContext(Spec spec, List<Clause> targets, EffectiveSteering steering, SubjectModel subject, SupportIndex support, Optional<String> existingClassSource, Budget budget)`
 
-Support index (Java): all classes in `src/testotterSupport/java` annotated `@TestotterSupport`, `@TestotterDriver`, `@TestotterProbe`, plus public static methods of classes in packages ending `.support`. Canonical form = same signature-only text as §9.4.
+Support index (Java): all classes in `src/testotterSupport/java` annotated `@TestotterSupport`, `@TestotterDriver`, `@TestotterProbe`, plus public static methods of classes in packages ending `.support`. Canonical form = same signature-only text as §9.4. Classes annotated `@TestotterFixtures` are not in the index (T10.2).
 
-Details (T3.4): the support source roots of the layout are scanned in order, files by relative path (`/`), top-level types in source order. An annotated type is printed like a subject (§9.4). Any other top-level type in a package `support` or `*.support` contributes only its methods declared `public static`; a type without any is left out. Entries are joined with a blank line; `supportHash` = `sha256(canonicalText)`, so an empty index hashes the empty string. Driver and probe names are the string-literal `value` of the annotation (otherwise `TOE-302`); if two types share a name, the first one wins.
+Details (T3.4): the support source roots of the layout are scanned in order, files by relative path (`/`), top-level types in source order. An annotated type is printed like a subject (§9.4). Any other top-level type in a package `support` or `*.support` contributes only its methods declared `public static`; a type without any is left out. Entries are joined with a blank line; `supportHash` = `sha256(canonicalText)`, so an empty index hashes the empty string. Driver, probe and fixtures names are the string-literal `value` of the annotation (otherwise `TOE-302`); if two types share a name, the first one wins.
 
 Details (T10.1), integration specs: the context's `subject` is the integration subject of §9.4 (the driver, then each probe in `probes` order, signatures and Javadoc only), and its files are admitted as `SUBJECT`, before the support files. The support index is the same for both levels, so the driver and probe entries appear in it again; `supportHash` covers the whole index. The main sources are not part of an integration spec's inputs: a change there changes neither `subjectHash` nor `supportHash` of the spec.
+
+Details (T10.2), fixtures: known-good test data that works against the real services (IDs, addresses, accounts) lives in engineer-owned classes of the support sources annotated `@TestotterFixtures("<name>")` (§15), next to drivers and probes. An integration spec names the ones it uses in `fixtures` (§5.2; lint TOL006 reports unknown and repeated names, TOL014 the key on a unit spec).
+- The full source of each named class follows the driver and probes in the context's `subject` (§9.4), so its files are admitted as `SUBJECT` and its text passes the `SOURCE_FILE` transform: redaction applies to fixtures. Values may depend on the environment (system properties, environment variables); secrets stay in credential providers (§23.7).
+- Fixtures classes are not in the support index, so a fixtures class enters the inputs only of the specs that name it: changing a value makes their clauses `INPUTS_CHANGED`, and a fixtures class that no spec names changes nothing.
+- Generated tests reference the fixture constants and never copy their values; G010 allows the fixtures types (they are subject files, §10.5), and the integration template tells the agent to use only the listed fixtures (§10.3). Data that belongs to a single scenario stays in the clause (Given/When/Then tables).
 
 Redaction and context control (R20) run as a chain of `ContextPolicy` extensions (§23.3) over every file read and every string leaving the process. The built-in `default` policy is always first:
 - regexes for AWS keys (`AKIA[0-9A-Z]{16}`), generic secrets (`(?i)(secret|password|token)\s*[:=]\s*\S+`), private key blocks;
@@ -589,7 +608,7 @@ public record Budget(BigDecimal maxCostUsd, long maxTokens, int maxClauses) {}  
 - **Builder.** `describeSubject` and `indexSupport` of the language adapter, then every file of `SubjectModel.files` (`SUBJECT`), `SupportIndex.files` (`SUPPORT`) and the unit's existing managed class (`MANAGED_TEST`) is admitted, in that order; any denial stops the unit (`Blocked` with the reason), so a file outside the allowlist never reaches the agent. The managed class is read as UTF-8 with `\n` line breaks; an unreadable file is `TOE-902`. The steering text (`STEERING`), the subject and support text and the managed class (`SOURCE_FILE`) are transformed; clause text and the final prompt are transformed by the prompt renderer (§10.3). The context keeps the original hashes. `review` then sees `GenerationContextView(specPath, target IDs, files, contentChars)`, where `contentChars` is the length of the steering, subject, support and managed class texts; a block stops the unit. `files` lists the admitted files, project-relative, in reading order without duplicates.
 
 ### 10.3 Prompt and response contract
-Templates are plain text resources of the language adapter, not of `testotter-generate`: the Java adapter ships `prompts/junit-unit@1.md` and `prompts/junit-integration@1.md` (package-relative, `io/github/testotter/lang/java/prompts/`, so adapters on one class path cannot collide) and returns them from `promptTemplate(level)` (§9.1). This keeps the current template ID visible to the deterministic path (verify computes `inputsHash`, §8) without loading generation code. Once released, the text of an ID is immutable; any change ships as `<name>@<n+1>` (enforced by a checksum manifest test in the adapter). Each template has the sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API, support index, existing class (if any), clauses to implement, output contract.
+Templates are plain text resources of the language adapter, not of `testotter-generate`: the Java adapter ships `prompts/junit-unit@1.md` and `prompts/junit-integration@1.md` (package-relative, `io/github/testotter/lang/java/prompts/`, so adapters on one class path cannot collide) and returns them from `promptTemplate(level)` (§9.1). This keeps the current template ID visible to the deterministic path (verify computes `inputsHash`, §8) without loading generation code. Once released, the text of an ID is immutable; any change ships as `<name>@<n+1>` (enforced by a checksum manifest test in the adapter). Each template has the sections: role, rules (non-negotiable guardrails), steering (rendered), subject or driver/probe API (with the fixtures), support index, existing class (if any), clauses to implement, output contract.
 
 Required agent output: a single JSON object (model adapters) or a file written to a given path (CLI agents), validated against this schema:
 
@@ -618,7 +637,8 @@ Details (T9.3):
 - **Redaction.** The clause text passes the `SPEC` transform, then the system and the user prompt each pass the `PROMPT` transform of the context policy chain (§10.2); their redaction counts add to the context's.
 - **API** (`io.github.testotter.generate.prompt`): `PromptRenderer(ContextPolicyChain).render(PromptTemplate, GenerationContext, PromptOptions) → RenderedPrompt(templateId, systemPrompt, userPrompt, redactions)`; `PromptOptions(testClass, AgentKind agentKind, Optional<String> outputFile, int maxTimeoutSeconds, List<String> feedback)` (a CLI agent needs `outputFile`); `ResponseParser.parse(String text, ResponseExpectation(testClass, targets)) → ParsedResponse` = `Valid(AgentAnswer)` or `Invalid(List<String> problems)`; `AgentAnswer(AnswerStatus status, Optional<String> testClass, Optional<String> source, List<ClauseAnswer> clauses, List<Question> questions, Optional<String> notes)`, `ClauseAnswer(ClauseId id, String method, List<Integer> assertedThenSteps)`, `Question(ClauseId clause, String question)`, `AnswerStatus { OK, AMBIGUOUS, CANNOT_IMPLEMENT }`.
 - **Parsing.** The trimmed text must be exactly one JSON object, optionally inside one Markdown code fence; anything else, trailing content and duplicate keys are a single problem `answer: not a single JSON object…`. The keys are those of the schema above; any other key is a problem, at the top level and inside `clauses` and `questions` entries. `status` is required. `ok` requires `testClass` (equal to the planned class), a non-blank `source` and `clauses`: one entry per target clause (missing, unknown, invalid and repeated IDs are problems), a non-blank `method`, and `assertedThenSteps` with only `Then` step indexes of that clause (whether every one is listed is G009's check, §10.4). `ambiguous` requires at least one valid question naming a target clause. `cannot_implement` requires `notes`. Strings must not be blank. Every problem is one line `<JSON path>: <message>` (e.g. `clauses[0].assertedThenSteps[1]: must be a step index`), in the order found; the orchestrator sends the list back as `PromptOptions.feedback`.
-- **Manifest.** `testotter-lang-java/src/test/resources/prompt-templates.sha256` lists every released template as `<id> sha256:<hex>` of its UTF-8 text. A test fails if a listed text changes, or if a template resource is neither listed nor in the test's not-released-yet set (`junit-integration@1` until T10.2).
+- **Manifest.** `testotter-lang-java/src/test/resources/prompt-templates.sha256` lists every released template as `<id> sha256:<hex>` of its UTF-8 text. A test fails if a listed text changes, or if a template resource is neither listed nor in the test's not-released-yet set (empty since T10.2, which released `junit-integration@1`).
+- **`junit-integration@1`** (T10.2) has the placeholders and sections of `junit-unit@1`; its subject section is headed `Driver, probes and fixtures`. Its rules add to the unit rules: act only through the driver and observe only through the probes; take environment data only from the listed fixtures, reference their constants by name and never copy their values, use no other fixtures, keep scenario data in the test; assert later outcomes with Awaitility `await().atMost(…).untilAsserted(…)` with literal bounds of at most `{{maxTimeoutSeconds}}` seconds (G005); keep tests independent. Integration tests are compiled but not run during generation unless `generate.runIntegration` (§9.5, §10.5).
 
 ### 10.4 Guardrails (deterministic, `GuardrailRule` SPI)
 
@@ -654,7 +674,7 @@ Details (T9.4):
 - **G007.** Exactly one method carries `@TestotterClause` with the target clause's ID as a string literal, and it is a test method; a top-level type carries `@TestotterSpec` with the clause's `specPath` as a string literal.
 - **G008.** Calls named `setAccessible`, `trySetAccessible`, `getDeclaredField(s)`, `getDeclaredMethod(s)` or `getDeclaredConstructor(s)` on any receiver, and imports from `java.lang.reflect` or `java.lang.invoke`.
 - **G009.** `assertedThenSteps` lists every step whose effective kind is `THEN` (`Then`, and `And`/`But` whose nearest preceding `Given`/`When`/`Then` is a `Then`; prose steps do not count) exactly once, and nothing else. These violations have no line.
-- **G010.** Imports (the type of a static import), type names, annotation names and type-qualified names (call scopes and field accesses) must resolve to an allowed name: one in `java.`, `javax.`, `org.junit.`, `org.opentest4j.`, `org.assertj.`, `org.mockito.`, `org.awaitility.`, `org.hamcrest.` or `io.github.testotter.junit.`, a type declared in the file, or an entry of `ClauseView.allowedTypes` or a member or nested type of one. An on-demand import of another package is a violation. Each unknown name is reported once, at its first use.
+- **G010.** Imports (the type of a static import), type names, annotation names and type-qualified names (call scopes and field accesses) must resolve to an allowed name: one in `java.`, `javax.`, `org.junit.`, `org.opentest4j.`, `org.assertj.`, `org.mockito.`, `org.awaitility.`, `org.hamcrest.` or `io.github.testotter.junit.`, a type declared in the file, or an entry of `ClauseView.allowedTypes` or a member or nested type of one. An on-demand import of another package is a violation. Each unknown name is reported once, at its first use. `ClauseView.allowedTypes` includes the types the subject and support texts refer to (§10.5), resolved the same way (§9.4).
 - **G011.** The first non-blank line, stripped, matches `^// Generated by Testotter( .*)? DO NOT EDIT\.$`; the prompt templates ask for `// Generated by Testotter from <spec path>. DO NOT EDIT.`
 - **G012.** Each lint of the effective steering. A pattern matches a resolved fully qualified name; `*` matches any characters, dots included; every other character must match exactly. `forbidImport`: an import name (`a.b.C`, `a.b.C.member`, `a.b.*`) matches. `requireImport`: no import matches (violation without a line). `forbidAnnotation`: the annotation name matches. `forbidCall`: `<owner>.<method>` matches for an owner of the call. `maxTimeoutSeconds`: a literal bound (G005) exceeds the argument. Every violation has rule ID `G012`, and its message names the steering rule, such as `steering rule assertj.no-hamcrest forbids the import org.hamcrest.Matchers`.
 
@@ -685,7 +705,8 @@ Details (T9.6, `io.github.testotter.generate.orchestrate`):
 ```java
 public record GenerationSettings(List<String> specRoots, boolean pendingEnabled, Optional<String> adapter,
         Map<String, String> agentSettings, Budget budget, int maxAttempts, int maxTimeoutSeconds,
-        boolean runIntegration) { static GenerationSettings of(EffectiveConfigView config); }
+        boolean runIntegration, Optional<String> integrationPackage) {
+    static GenerationSettings of(EffectiveConfigView config); FilePlanSettings filePlans(); }   // §9.1
 public final class Orchestrator {
     public Orchestrator(GenerationEnvironment env);
     public ProjectSnapshot snapshot(GenerationSettings settings);                  // core.project, §25.2
@@ -710,7 +731,7 @@ public record Timings(Duration context, Duration agent, Duration compile, Durati
 - **Agent.** The adapter of `agent.generate.adapter` is created from `agents` with `agent.generate.settings` on the first call and closed after the run; no adapter configured, or one that is not among `agents`, is `TOE-904`. Each request has `metadata` `clauseIds` and `attempt` (§14), `timeout` 10 minutes and `maxOutputTokens` 32 000, lowered to the tokens the budget has left. A `MODEL` agent gets the project directory as `workDir`; a `CLI_AGENT` gets `build/testotter/generate/work`, empty, and writes `answer.json` in it (`expectedOutputFile`; the prompt names `answer.json`). The prompt holds every admitted, redacted text, so no project file is copied (no method bodies, D9); the directory is emptied before and deleted after each call. The answer is the text of `AgentResponse.outputFile` if set, else `rawText`.
 - **Policy and audit.** Before each call the gate checks `AgentCallView("generate", adapter, agent.generate.settings.model or "", agent.generate.settings, context files with /, prompt chars)` with the unit's clause IDs and the redactions of context and prompt; a denial stops the whole run with `TOE-401` (§28.1) and no call is made. After the call it records the outcome: `accepted`; `retry` when validation fails and another attempt follows; `ambiguous`; `failed` for the last failed attempt, `cannot_implement`, a rejected pending test, or an `AgentException` (with zero usage).
 - **Prompt.** The steering section is the spec's steering without clause notes (`SteeringResolver.resolve(steering, spec)`); each clause's `> impl:` notes are shown with the clause (§10.3). Guardrails get each clause's own steering, notes included (§7.2), which is also the clause's `steeringHash`.
-- **Validation** of an `ok` answer: guardrails (§10.4) on the agent's class at the planned path (`managedRoot(level)` resolved with `planFile(spec).path()`), with `ClauseView.allowedTypes` = the spec's `subject` and the type of every subject and support file (its path below a main or support root, without extension, `/` as `.`); then the merge into the managed class (§10.6), whose problems are feedback; then compile the merged class at the managed file (the existing one, else the planned path); then run the target tests (the merged class's tests of the targets) with the timeout `generate.maxTimeoutSeconds`, or every clause test of the class when the agent changed fixture code, except the tests of pending clauses while pending is enabled. Integration clauses are compiled but not run unless `generate.runIntegration` (accepted with the detail `compiled, not run (generate.runIntegration is false)`). A target test must pass; in TDD mode a `PENDING` target must fail. Feedback entries: the parser's problems; `<rule> (line <n>): <message>` per violation; `compile error <file>:<line>: <message>`; `<test ID> <status>: <failure>` with the stack trace indented. A pending target whose test passes fails the unit at once, without retry: that clause `the pending clause already passes; remove its pending marker`, the others `not written: <ID> failed`.
+- **Validation** of an `ok` answer: guardrails (§10.4) on the agent's class at the planned path (`managedRoot(level)` resolved with `planFile(spec).path()`), with `ClauseView.allowedTypes` = the spec's `subject`, the type of every subject and support file (its path below a main or support root, without extension, `/` as `.`) and the `types` of the subject and of the support index (§9.4, T10.2), so types that the signatures expose from the main sources (`ApiResponse<Refund>`) are allowed; then the merge into the managed class (§10.6), whose problems are feedback; then compile the merged class at the managed file (the existing one, else the planned path); then run the target tests (the merged class's tests of the targets) with the timeout `generate.maxTimeoutSeconds`, or every clause test of the class when the agent changed fixture code, except the tests of pending clauses while pending is enabled. Integration clauses are compiled but not run unless `generate.runIntegration` (accepted with the detail `compiled, not run (generate.runIntegration is false)`). A target test must pass; in TDD mode a `PENDING` target must fail. Feedback entries: the parser's problems; `<rule> (line <n>): <message>` per violation; `compile error <file>:<line>: <message>`; `<test ID> <status>: <failure>` with the stack trace indented. A pending target whose test passes fails the unit at once, without retry: that clause `the pending clause already passes; remove its pending marker`, the others `not written: <ID> failed`.
 - **Outcomes.** `ambiguous`: every target `AMBIGUOUS`, its detail the clause's questions or `the agent asked about other clauses of the unit`. `cannot_implement`: `FAILED`, `the agent cannot implement it: <notes>`. An `AgentException`: `FAILED`, `agent call failed: <message>`, no further attempt. Attempts exhausted: `FAILED`, `failed after <n> attempt(s): <first line of the first problem>`, and `UnitOutcome.feedback` keeps the last problems.
 - **Budget** (§10.8): before each call the input tokens are estimated as ⌈(system + user prompt chars) / 3.5⌉. The run stops when the spent cost reaches `maxCostUsd` or the spent tokens plus the estimate exceed `maxTokens`: a unit stopped before its first call is `SKIPPED`, one stopped before a retry `FAILED` (`<reason>; <last problem>`), and every later unit `SKIPPED`. Reasons: `budget: agent.budget.maxCostUsd <n> reached`, `budget: agent.budget.maxTokens <n> would be exceeded`. `maxClauses` counts the targets given to units: a unit takes the targets that still fit, in clause order, and the others are `SKIPPED` (`budget: agent.budget.maxClauses <n> reached`).
 - **Errors.** Errors of the language adapter (`TOE-920` to `TOE-922`) and of a required audit sink stop the run. A work directory that cannot be prepared is `TOE-908`.
@@ -1159,6 +1180,7 @@ The implementing test overrides `extension()` and, as needed, these hooks: `sett
 @Retention(RUNTIME) @Target(METHOD) public @interface TestotterClause  { String value(); }
 @Retention(RUNTIME) @Target(TYPE)   public @interface TestotterDriver  { String value(); }
 @Retention(RUNTIME) @Target(TYPE)   public @interface TestotterProbe   { String value(); }
+@Retention(RUNTIME) @Target(TYPE)   public @interface TestotterFixtures { String value(); }   // known-good test data (§10.2, T10.2)
 @Retention(RUNTIME) @Target(TYPE)   public @interface TestotterSupport { }
 @Retention(RUNTIME) @Target({TYPE, METHOD}) public @interface TestotterExempt  { String reason(); }
 @Retention(RUNTIME) @Target(METHOD) public @interface TestotterPending { String ticket(); String until(); } // ISO date
@@ -1166,7 +1188,7 @@ The implementing test overrides `extension()` and, as needed, these hooks: `sett
 
 Only dependency: `junit-jupiter-api`, declared `compileOnly` at the oldest supported version (5.10.x, O3), so an API that exists only in JUnit 6 fails to compile (every user project already has it on the test class path); it is needed for the tag meta-annotations. Compiled for Java 21 (O3). `@TestotterClause` carries `@Tag("testotter")` and `@TestotterPending` carries `@Tag("testotter-pending")`, so build tools can filter them.
 
-All seven are `@Documented`. The `verifyDependencies` task (part of `check`) fails the build if `testotter-junit` declares any `api`, `implementation` or `runtimeOnly` dependency, any `compileOnly` dependency other than `junit-jupiter-api` 5.10.x, or resolves a non-empty runtime class path.
+All eight are `@Documented`. The `verifyDependencies` task (part of `check`) fails the build if `testotter-junit` declares any `api`, `implementation` or `runtimeOnly` dependency, any `compileOnly` dependency other than `junit-jupiter-api` 5.10.x, or resolves a non-empty runtime class path.
 
 ---
 
@@ -1219,6 +1241,7 @@ testotter {
         redact.add("(?i)internal-token-[a-z0-9]+")
         runIntegration = false
         maxTimeoutSeconds = 30
+        integrationPackage = "org.acme.integ"      // no default
     }
     verify {
         inputsChanged = "warn"                          // "warn" | "fail"
@@ -1314,8 +1337,9 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | `TOE-103` | lock or baseline file cannot be read or written (§11) |
 | `TOE-201` | invalid steering file (§7.1) |
 | `TOE-202` | a steering file or pack cannot be read (§23.5) |
-| `TOE-301` | subject class missing or not in the main sources (§9.4) |
+| `TOE-301` | subject class missing or not in the main sources; driver, probe or fixtures class not in the support sources (§9.4) |
 | `TOE-302` | Java source cannot be read or parsed (§9) |
+| `TOE-303` | no managed test class name for an integration spec without `testClass` (§9.1) |
 | `TOE-401` | operation denied by a `PolicyEnforcer` (§28) |
 | `TOE-402` | an audit sink marked `required` failed (§28.2) |
 | `TOE-501` | a test report cannot be read or parsed (§13) |
@@ -1586,9 +1610,11 @@ Records and enums used by the SPIs above that earlier sections do not define. Un
 
 ```java
 // io.github.testotter.spi.lang
-public interface SymbolLookup { boolean classExists(String fqcn); boolean driverExists(String name); boolean probeExists(String name); }   // lint lookups (§6)
-public record SubjectModel(String canonicalText, String hash, List<Path> files) {}   // files: §10.2
-public record SupportIndex(String canonicalText, String hash, List<Path> files) {}
+public interface SymbolLookup { boolean classExists(String fqcn); boolean driverExists(String name); boolean probeExists(String name);
+                                boolean fixturesExists(String name); }   // lint lookups (§6)
+public record SubjectModel(String canonicalText, String hash, List<Path> files, List<String> types) {}   // files: §10.2
+public record SupportIndex(String canonicalText, String hash, List<Path> files, List<String> types) {}
+public record FilePlanSettings(List<String> specRoots, Optional<String> integrationPackage) {}      // §9.1
 public record TestDiscovery(List<DiscoveredTest> tests, List<DiscoveryProblem> problems) {}   // §9.2
 public record DiscoveryProblem(String code, Path file, int line, String message) {}         // e.g. TOL020; line ≥ 1
 public record GeneratedFilePlan(Path path, String className) {}
@@ -1663,7 +1689,9 @@ public enum AgentCallOutcome { ACCEPTED, RETRY, AMBIGUOUS, FAILED }          // 
 
 - `SubjectModel.files` and `SupportIndex.files`: the source files the canonical text was read from, relative to the project directory, in reading order without duplicates (unit: the subject's file; integration: the driver's file, then each probe's; support: every file that contributes an entry). The context builder admits each of them through the `ContextPolicy` chain (§10.2, §23.3).
 - `GeneratedFileView`: every path is relative to the project directory. `path` is the file the agent output targets, `plannedPath` the planned file (`managedRoot` resolved with `planFile(spec).path()`, §9.1), `managedRoot` the managed test source root of the spec's level (G001, §10.4).
-- `ClauseView.allowedTypes`: the fully qualified names of the production and support types a generated test may reference: the subject, or the driver and probes, and the types of the support index (G010, §10.4).
+- `ClauseView.allowedTypes`: the fully qualified names of the production and support types a generated test may reference: the subject, or the driver, probes and fixtures, the types of the support index, and the types their texts refer to (`types`, G010, §10.4, §10.5).
+- `SubjectModel.types` and `SupportIndex.types`: the fully qualified names of the types the canonical text refers to, sorted, without duplicates, without JDK and test library types and without the types the text declares (Java: §9.4).
+- `FilePlanSettings`: the spec roots (`specs`) and `generate.integrationPackage`, from which `planFile` derives default class names (§9.1).
 
 Every decision type has static factories: `FileDecision.allow()` / `deny(reason)`, `ContextDecision.allow()` / `block(reason)`, `PolicyDecision.allow()` / `deny(reason)`.
 
@@ -1775,7 +1803,7 @@ Behaviour (T6.4):
 - **coverage.** Verifies the snapshot again (nothing is published for `VERIFY`), reads the test reports of `resultDirectories` (relative to the project; a missing directory is the warning `no test reports in <dir>`), and computes coverage with `testFiles` from discovery. `strongTests` stays empty, so no clause reaches L3 yet: G006 and G009 exist (T9.4), but G009 needs the `assertedThenSteps` of each test, which the engine does not read yet (a follow-up task).
 - **baseline.** `BaselineService(clock).create(discovered tests)` is written to `verify.orphans.baseline`; `added` and `removed` compare with the previous file.
 - **lock.** The target is the spec (every clause) or one clause; an unknown spec or clause, or a spec that cannot be parsed, is `TOE-702`. A clause is refused unless exactly one managed test of the spec's test class claims it: `no managed test claims the clause`, `several managed tests claim the clause: <ids>`, `test <id> is not in the spec's test class <class>`, and, for a `RENAME_PENDING` clause, the test of the old ID's lock entry must still exist (`the test of the renamed clause <old> is gone`). Renamed clauses are migrated (§12.5): after the refusal check the adapter rewrites their tests, the project is read again, and the old entry moves to the new ID. Locking is all or nothing: if any target is refused, nothing is written. Otherwise each other target gets a new entry: current `clauseHash`, `inputsHash` with the empty template ID, the test and its `testHash`, `assertedThenSteps` = every `Then` step index of the clause (the author vouches for the whole clause), `previousIds` kept from the old entry, and provenance `agent = "manual"`, empty `model` and `templateId`, the current steering, subject and support hashes, `contextBodies = false`, `generatedAt` = the clock truncated to seconds, the Testotter version. Other entries stay unchanged; `testClass` is the lock's or the test's top-level class, `fixtureHash` that class's current hash.
-- **generate** (T9.8). After the policy check, no `env.generationService()` is `TOE-905`. Before any agent call, the project is read and every spec that parses is planned with `LanguageAdapter.planFile`; two specs with the same class are `TOE-906` (`specs <a> and <b> both generate the test class <class>`, in spec order). The service then runs `GenerateRequest(options…)` with `GenerationEnvironment(layout, effective().view(), language adapter, the running AgentAdapterFactory, ContextPolicy and GuardrailRule extensions, CredentialChain over the CredentialProvider extensions, the steering sources, gate, clock, outputDir, TestotterVersion.current(), warnings)`. The gate is `AgentGate` (§28.3), with the audit context of the policy chain. `report.json` of the result is published as `GENERATE` (`build/testotter/generate/report.json` through `report-json`). Errors of the service, such as `TOE-401` for a denied call, pass through; nothing is published then.
+- **generate** (T9.8). After the policy check, no `env.generationService()` is `TOE-905`. Before any agent call, the project is read and every spec that parses is planned with `LanguageAdapter.planFile` and `FilePlanSettings(specs, generate.integrationPackage)` (a spec without a class name is `TOE-303`, §9.1); two specs with the same class are `TOE-906` (`specs <a> and <b> both generate the test class <class>`, in spec order). The service then runs `GenerateRequest(options…)` with `GenerationEnvironment(layout, effective().view(), language adapter, the running AgentAdapterFactory, ContextPolicy and GuardrailRule extensions, CredentialChain over the CredentialProvider extensions, the steering sources, gate, clock, outputDir, TestotterVersion.current(), warnings)`. The gate is `AgentGate` (§28.3), with the audit context of the policy chain. `report.json` of the result is published as `GENERATE` (`build/testotter/generate/report.json` through `report-json`). Errors of the service, such as `TOE-401` for a denied call, pass through; nothing is published then.
 - **impact.** For every `INPUTS_CHANGED` clause, the causes are the stored provenance components that differ from the current ones: steering, subject, support, and the template ID for generated entries. When none differs, the cause is `PENDING` (the pending flag is not stored).
 
 ### 25.3 Generation isolation
@@ -1810,6 +1838,7 @@ generate:
   redact: []
   runIntegration: false
   maxTimeoutSeconds: 30
+  integrationPackage: org.acme.integ  # no default; package of integration test classes without testClass (§9.1)
 verify:
   inputsChanged: warn             # warn | fail
   orphans: { baseline: testotter/baseline.json, failOnNew: true, exclude: [] }
@@ -1848,7 +1877,7 @@ public record TestotterConfig(List<String> specs, String language, Layout layout
 ```
 
 - **Keys.** Every value has a dotted key, such as `agent.budget.maxTokens`. The mappings `layout`, `layout.managedTests`, `steering`, `agent`, `agent.generate`, `agent.review`, `agent.budget`, `generate`, `verify`, `verify.orphans`, `verify.pending`, `coverage`, `extensions` and `extensions.<id>` only hold keys. An extension ID is kebab-case (`[a-z][a-z0-9]*(-[a-z0-9]+)*`), other than `enabled` and `disabled`.
-- **Types.** Lists hold scalars and are stored as text. `settings` maps (`agent.*.settings`, `extensions.<id>.settings`) map names to scalars and are stored as text. Integers (`maxTokens`, `maxClauses`, `maxAttempts`, `maxTimeoutSeconds`) are whole numbers of at least 1. `maxCostUsd` is a number of at least 0. `minPassing` and `minStrong` are numbers from 0 to 1. Booleans are `true` or `false`. `verify.inputsChanged` is `warn` or `fail`. `agent.generate.adapter` and `agent.review.adapter` have no default; without them no agent is configured. A YAML scalar must have the matching YAML type: `maxTokens: "5"` is wrong.
+- **Types.** Lists hold scalars and are stored as text. `settings` maps (`agent.*.settings`, `extensions.<id>.settings`) map names to scalars and are stored as text. Integers (`maxTokens`, `maxClauses`, `maxAttempts`, `maxTimeoutSeconds`) are whole numbers of at least 1. `maxCostUsd` is a number of at least 0. `minPassing` and `minStrong` are numbers from 0 to 1. Booleans are `true` or `false`. `verify.inputsChanged` is `warn` or `fail`. `generate.integrationPackage` is a package name, dot-separated identifiers of letters, digits, `_` and `$` (`org.acme.integ`); it has no default, and the Java adapter also rejects keywords (`TOE-303`, §9.1). `agent.generate.adapter` and `agent.review.adapter` have no default; without them no agent is configured. A YAML scalar must have the matching YAML type: `maxTokens: "5"` is wrong.
 - **File.** `load` reads `configFile` (relative to the project root, or absolute) or else `testotter.yaml` at the project root. Without `configFile` the file may be missing, and the defaults apply. A file that cannot be read, including a missing `configFile`, is `TOE-603`. The file is read as UTF-8 and accepts `\n`, `\r\n` and `\r`.
 - **Validation.** The reader reports every problem at once as `TOE-601`, one `<file>:<line>: <message>` line each, where `<file>` is project-relative with `/` (or the path as given outside the project). Problems: invalid YAML, a document that is not a mapping, a missing `testotter` key, a format version other than 1, an unknown key, a duplicate key, a non-scalar key, a value of the wrong type or range, and a mapping key whose value is not a mapping.
 - **Overrides.** `ConfigOverrides.values` replace whole keys. A list key takes a `List`, a settings key takes a `Map` (elements and entries become text). Every other key takes its text or a matching number or boolean, checked like the file. Every invalid override (unknown key, the `testotter` key, wrong type or range) is listed in one `TOE-602`, `<key>: <message>` per line.
@@ -2093,3 +2122,4 @@ Settings have defaults, because the contracts initialise with empty settings. A 
 | 2.61 | 2026-12-30 | T9.9: `testotterGenerate`: contents of `testotterGenerator` (§16.2); options, `--plan` instead of `--dry-run` (Gradle's own option), class paths, ordering, output (§16.4); worker class path, toolchain JVM, formatter flags and parameters (§16.5, §25.3); `TOE-905` in Gradle (§17); the generation modules are released to Maven Central (plan §8.1) |
 | 2.62 | 2026-12-30 | T10.1: integration level: lint TOL014 for front matter keys without effect at the spec's level (§5.2, §6); TOL006 reports a probe listed more than once (§6); `contextBodies` has no effect on integration subjects, an unknown driver stops verify like an unknown subject (§9.4); integration context and inputs (§10.2); `shipments` fixture project (§20) |
 | 2.63 | 2026-12-30 | T10.6: sample private extension `examples/sample-extension` for the fictional organisation Acme: IDs, behaviour, settings and defaults, guardrail package, acceptance through the installed CLI (§29) |
+| 2.64 | 2026-12-31 | T10.2: integration prompt template `junit-integration@1` released (§10.3); fixtures: `@TestotterFixtures` (§15), front matter `fixtures` (§4, §5.2), lint TOL006 and TOL014 (§6), full fixture source in the integration subject and `subjectHash`, not in the support index (§8, §9.4, §10.2); default class of an integration spec without `testClass` from the new `generate.integrationPackage` and the spec path, `planFile(spec, FilePlanSettings)`, `TOE-303`, lint TOL015 with `TestClassLookup` (§6, §9.1, §16.3, §17, §25.2, §26.1, §26.3); G010 also allows the types that subject and support signatures refer to: `SubjectModel.types`, `SupportIndex.types` (§9.4, §10.4, §10.5, §23.10); `SymbolLookup.fixturesExists` (§6, §23.10) |

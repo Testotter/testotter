@@ -85,12 +85,14 @@ public final class ContextBuilder {
                 assembly.transform(
                     subject.canonicalText(), ContentKind.SOURCE_FILE, first(subject.files())),
                 subject.hash(),
-                subject.files()),
+                subject.files(),
+                subject.types()),
             new SupportIndex(
                 assembly.transform(
                     support.canonicalText(), ContentKind.SOURCE_FILE, first(support.files())),
                 support.hash(),
-                support.files()),
+                support.files(),
+                support.types()),
             existing.map(
                 file -> assembly.transform(read(file), ContentKind.SOURCE_FILE, Optional.of(file))),
             budget,

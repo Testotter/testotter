@@ -20,8 +20,9 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-103](#toe-103) | lock or baseline file cannot be read or written |
 | [TOE-201](#toe-201) | invalid steering file |
 | [TOE-202](#toe-202) | steering file or pack cannot be read |
-| [TOE-301](#toe-301) | subject, driver or probe class not found |
+| [TOE-301](#toe-301) | subject, driver, probe or fixtures class not found |
 | [TOE-302](#toe-302) | Java source cannot be read or parsed |
+| [TOE-303](#toe-303) | no managed test class name for an integration spec |
 | [TOE-401](#toe-401) | denied by a policy enforcer |
 | [TOE-402](#toe-402) | a required audit sink failed |
 | [TOE-501](#toe-501) | test report cannot be read or parsed |
@@ -86,16 +87,22 @@ A file of a steering directory or a steering pack cannot be read (LLD §23.5).
 
 ## TOE-301
 
-The Java adapter cannot find a class a spec names (LLD §9.4): the `subject` is not a class of the main sources, or `driver` / `probes` are not `@TestotterDriver` / `@TestotterProbe` classes of the support sources.
+The Java adapter cannot find a class a spec names (LLD §9.4): the `subject` is not a class of the main sources, or `driver` / `probes` / `fixtures` are not `@TestotterDriver` / `@TestotterProbe` / `@TestotterFixtures` classes of the support sources.
 
 - Hint (subject): set 'subject' to the fully qualified name of a class in the main sources (lint TOL005).
-- Hint (driver, probes): set 'driver' and 'probes' to names of @TestotterDriver and @TestotterProbe classes in the support sources (lint TOL006).
+- Hint (driver, probes, fixtures): set 'driver', 'probes' and 'fixtures' to names of @TestotterDriver, @TestotterProbe and @TestotterFixtures classes in the support sources (lint TOL006).
 
 ## TOE-302
 
 A Java source file cannot be read or parsed (LLD §9).
 
 - Hint: fix the Java source so that it compiles.
+
+## TOE-303
+
+The Java adapter cannot name the managed test class of an integration spec without `testClass` (LLD §9.1): `generate.integrationPackage` is not set or is not a valid Java package name, the spec is not below a spec root, or a directory below the spec root or the file name gives no valid Java name (`my-dir`, `new`, `2fa.md`). `generate` stops before any agent call; lint reports the same spec as TOL015.
+
+- Hint: set 'testClass' in the spec's front matter, or generate.integrationPackage in testotter.yaml to a package and the spec directories and file name to valid Java names (lint TOL015).
 
 ## TOE-401
 

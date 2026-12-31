@@ -27,6 +27,7 @@ class AnnotationsTest {
           TestotterClause.class,
           TestotterDriver.class,
           TestotterProbe.class,
+          TestotterFixtures.class,
           TestotterSupport.class,
           TestotterExempt.class,
           TestotterPending.class);
@@ -60,6 +61,7 @@ class AnnotationsTest {
         "TestotterClause",
         "TestotterDriver",
         "TestotterProbe",
+        "TestotterFixtures",
         "TestotterSupport",
         "TestotterExempt",
         "TestotterPending"
@@ -94,6 +96,8 @@ class AnnotationsTest {
     assertThat(TestotterClause.class.getAnnotation(Target.class).value())
         .containsExactly(ElementType.METHOD);
     assertThat(TestotterSpec.class.getAnnotation(Target.class).value())
+        .containsExactly(ElementType.TYPE);
+    assertThat(TestotterFixtures.class.getAnnotation(Target.class).value())
         .containsExactly(ElementType.TYPE);
   }
 }

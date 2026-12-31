@@ -6,6 +6,7 @@ import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.report.ReportPublisher;
 import io.github.testotter.core.verify.Verifier;
 import io.github.testotter.engine.config.TestotterConfig;
+import io.github.testotter.spi.lang.FilePlanSettings;
 import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.report.ReportDocument;
@@ -51,6 +52,11 @@ record EngineContext(
     return ProjectSnapshot.load(
         new ProjectSnapshot.ProjectInputs(
             layout, config.specs(), steeringSources(), adapter, config.verify().pendingEnabled()));
+  }
+
+  /** The settings that {@code planFile} names test classes with (LLD §9.1). */
+  FilePlanSettings filePlans() {
+    return new FilePlanSettings(config.specs(), config.generate().integrationPackage());
   }
 
   /** The baseline store of {@code verify.orphans.baseline}. */

@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
  */
 class PromptTemplateManifestTest {
 
-  /** Template IDs whose text is still a placeholder: never part of a release. */
-  private static final Set<String> NOT_RELEASED_YET = Set.of("junit-integration@1");
+  /** Template IDs whose text is still a placeholder: never part of a release. None at present. */
+  private static final Set<String> NOT_RELEASED_YET = Set.of();
 
   private static Map<String, String> manifest() throws IOException {
     final Map<String, String> entries = new TreeMap<>();

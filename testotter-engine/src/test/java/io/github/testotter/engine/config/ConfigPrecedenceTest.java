@@ -31,6 +31,7 @@ class ConfigPrecedenceTest {
         yield new Sample(String.valueOf(flip), flip, String.valueOf(!flip), !flip);
       }
       case CHOICE -> new Sample("fail", "fail", "warn", "warn");
+      case PACKAGE -> new Sample("org.file", "org.file", "org.cli", "org.cli");
       case LIST ->
           new Sample("[file-a, file-b]", List.of("file-a", "file-b"), List.of(1), List.of("1"));
       case SETTINGS ->

@@ -2,6 +2,7 @@ package io.github.testotter.generate.orchestrate;
 
 import io.github.testotter.generate.Budget;
 import io.github.testotter.generate.GenerateErrors;
+import io.github.testotter.spi.lang.FilePlanSettings;
 import io.github.testotter.spi.policy.EffectiveConfigView;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -23,6 +24,7 @@ import java.util.TreeMap;
  * @param maxAttempts {@code agent.maxAttempts}
  * @param maxTimeoutSeconds {@code generate.maxTimeoutSeconds}
  * @param runIntegration {@code generate.runIntegration}
+ * @param integrationPackage {@code generate.integrationPackage}, if set
  */
 public record GenerationSettings(
     List<String> specRoots,
@@ -32,7 +34,8 @@ public record GenerationSettings(
     Budget budget,
     int maxAttempts,
     int maxTimeoutSeconds,
-    boolean runIntegration) {
+    boolean runIntegration,
+    Optional<String> integrationPackage) {
 
   /** The deadline of one agent call, retries included (LLD §10.5). */
   public static final Duration AGENT_TIMEOUT = Duration.ofMinutes(10);
@@ -48,6 +51,7 @@ public record GenerationSettings(
     Objects.requireNonNull(adapter, "adapter");
     agentSettings = Map.copyOf(agentSettings);
     Objects.requireNonNull(budget, "budget");
+    Objects.requireNonNull(integrationPackage, "integrationPackage");
   }
 
   /**
@@ -79,7 +83,17 @@ public record GenerationSettings(
             (int) number(config, "agent.budget.maxClauses", 200L)),
         (int) number(config, "agent.maxAttempts", 3L),
         (int) number(config, "generate.maxTimeoutSeconds", 30L),
-        bool(config, "generate.runIntegration", false));
+        bool(config, "generate.runIntegration", false),
+        config.get("generate.integrationPackage").filter(name -> !name.isBlank()));
+  }
+
+  /**
+   * Returns the settings that {@code planFile} names test classes with (LLD §9.1).
+   *
+   * @return the spec roots and {@code generate.integrationPackage}
+   */
+  public FilePlanSettings filePlans() {
+    return new FilePlanSettings(specRoots, integrationPackage);
   }
 
   /**

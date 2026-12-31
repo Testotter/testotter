@@ -19,6 +19,7 @@ generate:
   redact: []
   runIntegration: false
   maxTimeoutSeconds: 30
+  integrationPackage: org.acme.integ   # no default; package of integration test classes
 verify:
   inputsChanged: warn             # warn | fail
   orphans: { baseline: testotter/baseline.json, failOnNew: true, exclude: [] }

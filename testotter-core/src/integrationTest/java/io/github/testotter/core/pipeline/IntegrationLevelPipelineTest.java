@@ -17,8 +17,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The integration level in the deterministic pipeline on the {@code shipments} fixture project
- * (plan T10.1, LLD §6, §8, §9.4): lint resolves drivers and probes with the real Java adapter, and
- * {@code subjectHash} is the driver and probe signatures, not the main sources.
+ * (plan T10.1, T10.2, LLD §6, §8, §9.4): lint resolves drivers, probes and fixtures with the real
+ * Java adapter, and {@code subjectHash} is the driver and probe signatures and the full source of
+ * the spec's fixtures, not the main sources.
  */
 class IntegrationLevelPipelineTest {
 

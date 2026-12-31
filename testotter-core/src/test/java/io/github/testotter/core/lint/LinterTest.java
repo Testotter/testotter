@@ -17,7 +17,7 @@ class LinterTest {
         .extracting(LintRule::id)
         .containsExactly(
             "TOL001", "TOL002", "TOL003", "TOL004", "TOL005", "TOL006", "TOL007", "TOL008",
-            "TOL009", "TOL010", "TOL011", "TOL012", "TOL013", "TOL014", "TOL020");
+            "TOL009", "TOL010", "TOL011", "TOL012", "TOL013", "TOL014", "TOL015", "TOL020");
   }
 
   @Test

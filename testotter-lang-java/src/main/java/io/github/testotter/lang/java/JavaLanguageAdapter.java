@@ -6,6 +6,7 @@ import io.github.testotter.model.Spec;
 import io.github.testotter.spi.guardrail.GuardrailRule;
 import io.github.testotter.spi.lang.CompileResult;
 import io.github.testotter.spi.lang.DiscoveredTest;
+import io.github.testotter.spi.lang.FilePlanSettings;
 import io.github.testotter.spi.lang.GeneratedFile;
 import io.github.testotter.spi.lang.GeneratedFilePlan;
 import io.github.testotter.spi.lang.LanguageAdapter;
@@ -26,8 +27,8 @@ import java.util.List;
  * The Java language adapter (LLD §9), registered for {@code ServiceLoader}. Methods of later tasks
  * throw {@link UnsupportedOperationException} until they are implemented.
  */
-// One method per SPI capability (LLD §9.1).
-@SuppressWarnings("PMD.TooManyMethods")
+// One method per SPI capability (LLD §9.1); the coupling is that of the SPI's own value types.
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 public final class JavaLanguageAdapter implements LanguageAdapter {
 
   /** Creates the adapter; {@code ServiceLoader} calls this constructor. */
@@ -142,9 +143,16 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
     return new TestHasher().fixtureHash(testClassFile);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * @throws io.github.testotter.model.TestotterException {@code TOE-301} for a unit spec without
+   *     {@code subject}, {@code TOE-303} for an integration spec without {@code testClass} whose
+   *     class cannot be named (LLD §9.1)
+   */
   @Override
-  public GeneratedFilePlan planFile(final Spec spec) {
-    return FilePlans.plan(spec);
+  public GeneratedFilePlan planFile(final Spec spec, final FilePlanSettings settings) {
+    return FilePlans.plan(spec, settings);
   }
 
   @Override

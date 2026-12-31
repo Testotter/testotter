@@ -69,8 +69,9 @@ class ContextBuilderFixture {
             (proxy, method, args) ->
                 switch (method.getName()) {
                   case "describeSubject" ->
-                      new SubjectModel("driver", "sha256:1", List.of(SUPPORT));
-                  case "indexSupport" -> new SupportIndex("index", "sha256:2", List.of(SUPPORT));
+                      new SubjectModel("driver", "sha256:1", List.of(SUPPORT), List.of());
+                  case "indexSupport" ->
+                      new SupportIndex("index", "sha256:2", List.of(SUPPORT), List.of());
                   default -> throw new UnsupportedOperationException(method.getName());
                 });
   }

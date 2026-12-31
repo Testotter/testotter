@@ -2,6 +2,8 @@
 # AWS SDK for Java v2 (LLD §21): auth in testotter-credentials-aws, Bedrock Runtime in testotter-agent-bedrock.
 awssdk = "2.61.7"
 archunit = "1.5.1"
+# Only on the class path of generated tests in Testotter's own tests (testotter-generate).
+awaitility = "4.4.1"
 assertj = "3.27.7"
 commonmark = "0.33.0"
 checkstyle = "14.5.0"
@@ -35,6 +37,7 @@ aws-ssooidc = { module = "software.amazon.awssdk:ssooidc", version.ref = "awssdk
 aws-sts = { module = "software.amazon.awssdk:sts", version.ref = "awssdk" }
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+awaitility = { module = "org.awaitility:awaitility", version.ref = "awaitility" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 commonmark-ext-gfm-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

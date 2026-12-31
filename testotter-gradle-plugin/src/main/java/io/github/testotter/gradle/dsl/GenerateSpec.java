@@ -38,4 +38,12 @@ public abstract class GenerateSpec {
    * @return the timeout
    */
   public abstract Property<Integer> getMaxTimeoutSeconds();
+
+  /**
+   * {@code generate.integrationPackage}: the package of the managed test classes of integration
+   * specs without {@code testClass}.
+   *
+   * @return the package name
+   */
+  public abstract Property<String> getIntegrationPackage();
 }

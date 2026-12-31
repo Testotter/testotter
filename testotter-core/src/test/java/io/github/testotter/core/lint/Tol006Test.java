@@ -65,4 +65,39 @@ class Tol006Test {
             org.assertj.core.groups.Tuple.tuple(5, "probe ledger is listed more than once"),
             org.assertj.core.groups.Tuple.tuple(5, "unknown probe: db"));
   }
+
+  @Test
+  void reportsUnknownFixturesAndFixturesListedMoreThanOnce() {
+    final LintFixture.Stubs stubs =
+        new LintFixture.Stubs().driver("payments-api").fixtures("orders").fixtures("accounts");
+
+    assertThat(
+            lint(
+                rule,
+                stubs,
+                spec(
+                    """
+                    ---
+                    testotter: 1
+                    level: integration
+                    driver: payments-api
+                    fixtures: [orders, cards, accounts, orders]
+                    ---
+                    """),
+                spec(
+                    "specs/known.md",
+                    """
+                    ---
+                    testotter: 1
+                    level: integration
+                    driver: payments-api
+                    fixtures: [orders, accounts]
+                    ---
+                    """)))
+        .extracting(LintFinding::path, LintFinding::line, LintFinding::message)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(
+                "specs/refund.md", 5, "fixtures orders is listed more than once"),
+            org.assertj.core.groups.Tuple.tuple("specs/refund.md", 5, "unknown fixtures: cards"));
+  }
 }

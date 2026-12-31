@@ -12,6 +12,8 @@ enum ValueType {
   RATIO,
   /** {@code true} or {@code false}, as {@link Boolean}. */
   BOOLEAN,
+  /** A dotted package name, such as {@code org.acme.integ}, as text. */
+  PACKAGE,
   /** One of the key's choices, as text. */
   CHOICE,
   /** A list of scalars, as a {@code List<String>}. */

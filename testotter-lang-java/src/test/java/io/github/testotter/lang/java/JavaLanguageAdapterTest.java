@@ -42,7 +42,9 @@ class JavaLanguageAdapterTest {
     assertThat(adapter.promptTemplate(Level.UNIT).text())
         .startsWith("<!-- Prompt template junit-unit@1")
         .contains("\n<!-- testotter:user -->\n");
-    assertThat(adapter.promptTemplate(Level.INTEGRATION).text()).startsWith("<!-- Placeholder");
+    assertThat(adapter.promptTemplate(Level.INTEGRATION).text())
+        .startsWith("<!-- Prompt template junit-integration@1")
+        .contains("\n<!-- testotter:user -->\n", "{{subject}}", "fixtures");
   }
 
   @Test

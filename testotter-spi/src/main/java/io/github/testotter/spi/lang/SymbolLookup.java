@@ -29,4 +29,12 @@ public interface SymbolLookup {
    * @return true if it exists
    */
   boolean probeExists(String name);
+
+  /**
+   * Returns whether an {@code @TestotterFixtures} class with this name exists.
+   *
+   * @param name fixtures name
+   * @return true if it exists
+   */
+  boolean fixturesExists(String name);
 }

@@ -46,6 +46,12 @@ final class JavaSymbols implements SymbolLookup {
     return support().probe(name).isPresent();
   }
 
+  /** A fixtures class exists if a support type carries {@code @TestotterFixtures(name)}. */
+  @Override
+  public boolean fixturesExists(final String name) {
+    return support().fixtures(name).isPresent();
+  }
+
   private SupportCode support() {
     if (support == null) {
       support = SupportCode.scan(layout);

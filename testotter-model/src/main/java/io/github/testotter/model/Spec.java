@@ -14,6 +14,7 @@ import java.util.Optional;
  * @param subject fully qualified class under test (unit level)
  * @param driver name of the driver (integration level)
  * @param probes names of the probes
+ * @param fixtures names of the {@code @TestotterFixtures} classes (integration level)
  * @param steering extra steering rule-set IDs for this spec
  * @param tags tags for filtering and reports
  * @param environment free-text environment selector
@@ -30,6 +31,7 @@ public record Spec(
     Optional<String> subject,
     Optional<String> driver,
     List<String> probes,
+    List<String> fixtures,
     List<String> steering,
     List<String> tags,
     Optional<String> environment,
@@ -46,6 +48,7 @@ public record Spec(
     Objects.requireNonNull(subject, "subject");
     Objects.requireNonNull(driver, "driver");
     probes = List.copyOf(probes);
+    fixtures = List.copyOf(fixtures);
     steering = List.copyOf(steering);
     tags = List.copyOf(tags);
     Objects.requireNonNull(environment, "environment");

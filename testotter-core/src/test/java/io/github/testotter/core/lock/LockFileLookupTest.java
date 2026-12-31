@@ -59,9 +59,18 @@ class LockFileLookupTest {
           public boolean probeExists(final String name) {
             return true;
           }
+
+          @Override
+          public boolean fixturesExists(final String name) {
+            return true;
+          }
         };
     final LintContext context =
-        new LintContext(symbols, new LockFileLookup(new LockStore(project)), id -> true);
+        new LintContext(
+            symbols,
+            new LockFileLookup(new LockStore(project)),
+            id -> true,
+            spec -> Optional.empty());
     final SpecFile file =
         new SpecFile(
             SPEC, project.resolve(SPEC), text, FrontMatterParser.parse(text).orElseThrow());

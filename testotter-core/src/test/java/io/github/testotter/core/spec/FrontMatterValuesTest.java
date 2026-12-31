@@ -29,6 +29,7 @@ class FrontMatterValuesTest {
             subject: com.acme.payment.RefundService
             driver: payments
             probes: [ledger, mail]
+            fixtures: [orders]
             steering:
               - assertj
             tags: [refund, money]
@@ -49,6 +50,7 @@ class FrontMatterValuesTest {
                 Optional.of("com.acme.payment.RefundService"),
                 Optional.of("payments"),
                 List.of("ledger", "mail"),
+                List.of("orders"),
                 List.of("assertj"),
                 List.of("refund", "money"),
                 Optional.of("staging"),
@@ -65,13 +67,14 @@ class FrontMatterValuesTest {
             entry("subject", 4),
             entry("driver", 5),
             entry("probes", 6),
-            entry("steering", 7),
-            entry("tags", 9),
-            entry("environment", 10),
-            entry("testClass", 11),
-            entry("idPrefix", 12),
-            entry("contextBodies", 13),
-            entry("pending", 14));
+            entry("fixtures", 7),
+            entry("steering", 8),
+            entry("tags", 10),
+            entry("environment", 11),
+            entry("testClass", 12),
+            entry("idPrefix", 13),
+            entry("contextBodies", 14),
+            entry("pending", 15));
   }
 
   private static java.util.Map.Entry<String, Integer> entry(final String key, final int line) {
@@ -86,6 +89,7 @@ class FrontMatterValuesTest {
     assertThat(frontMatter.level()).isEqualTo(Level.UNIT);
     assertThat(frontMatter.driver()).isEmpty();
     assertThat(frontMatter.probes()).isEmpty();
+    assertThat(frontMatter.fixtures()).isEmpty();
     assertThat(frontMatter.contextBodies()).isFalse();
     assertThat(frontMatter.pending()).isEmpty();
   }

@@ -77,5 +77,7 @@ class JavaSymbolsTest {
     assertThat(symbols.driverExists("ledger")).isFalse();
     assertThat(symbols.probeExists("ledger")).isTrue();
     assertThat(symbols.probeExists("payments")).isFalse();
+    assertThat(symbols.fixturesExists("payments-data")).isTrue();
+    assertThat(symbols.fixturesExists("payments")).isFalse();
   }
 }

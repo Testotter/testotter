@@ -14,6 +14,7 @@ Generation with agents (release 0.2). See [docs/generating-tests.md](docs/genera
 - **Agent adapters:** `scripted`, `anthropic`, `bedrock` and `claude-code`; the `aws` credential provider.
 - **CLI:** `testotter generate` with `--spec`, `--clause`, `--force`, `--tdd`, `--strict`, `--dry-run`, `--debug-prompts` and `--runtime-classpath`; the distribution holds the generation modules in `lib/generate/`, loaded only by `generate`.
 - **Gradle plugin:** `testotterGenerate` with the same options (`--plan` instead of `--dry-run`, which is Gradle's own option), in a worker JVM on the project's Java toolchain; the `testotterGenerator` configuration, resolved only by that task.
+- **Integration level:** the `junit-integration@1` prompt template; generated integration tests go to `testotterIntegrationTest`; `@TestotterFixtures` classes with known-good test data, named in front matter `fixtures:`; default integration class names from `generate.integrationPackage` and the spec path (`TOL015`, `TOE-303`); lint `TOL014` and `TOL006` for integration specs.
 - **Artifacts:** on Maven Central also `testotter-generate`, `testotter-agent-scripted`, `testotter-agent-anthropic`, `testotter-agent-bedrock`, `testotter-agent-claude-code` and `testotter-credentials-aws`.
 
 ### Changed (SPI)
@@ -21,6 +22,7 @@ Generation with agents (release 0.2). See [docs/generating-tests.md](docs/genera
 - `ProjectLayout`: `outputDir` (compile output of generated classes) and `managedRoot(Level)`.
 - `LanguageAdapter`: `run` takes the per-test timeout; `merge` with `MergeRequest` and `MergeResult`.
 - Context views: `SubjectModel.files`, `SupportIndex.files`, `GeneratedFileView.plannedPath` and `managedRoot`, `ClauseView.allowedTypes`.
+- `LanguageAdapter.planFile(Spec, FilePlanSettings)`; `SymbolLookup.fixturesExists`; `SubjectModel.types` and `SupportIndex.types` (types the signatures refer to, allowed by G010).
 - Generation: `GenerationService`, `GenerationEnvironment` with `gate`, `outputDir`, `testotterVersion` and `warnings`, `AgentCallGate` and `AgentCallOutcome`; agent requests carry the `metadata` keys `clauseIds` and `attempt`.
 
 ## [0.1.0] - 2026-12-28

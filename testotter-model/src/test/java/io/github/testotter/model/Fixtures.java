@@ -39,6 +39,7 @@ final class Fixtures {
         Optional.of("com.acme.payment.RefundService"),
         Optional.empty(),
         probes,
+        List.of(),
         steering,
         tags,
         Optional.empty(),

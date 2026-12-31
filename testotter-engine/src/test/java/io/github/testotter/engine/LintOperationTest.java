@@ -36,6 +36,31 @@ class LintOperationTest {
   }
 
   @Test
+  void anIntegrationSpecWithoutTestClassIsTol015UntilTheIntegrationPackageIsSet() {
+    final EngineFixture fixture = new EngineFixture(tempDir);
+    fixture.write(
+        "specs/shipments/shipment-api.md",
+        "---\ntestotter: 1\nlevel: integration\ndriver: shipments\n---\n# Shipments\n");
+
+    final LintResult unset = fixture.engine().lint(new LintOptions(false));
+    final LintResult set =
+        fixture
+            .engine("testotter: 1\ngenerate:\n  integrationPackage: org.myservice.integ\n")
+            .lint(new LintOptions(false));
+
+    assertThat(unset.findings())
+        .filteredOn(finding -> "TOL015".equals(finding.ruleId()))
+        .extracting(LintFinding::path, LintFinding::line, LintFinding::message)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(
+                "specs/shipments/shipment-api.md",
+                3,
+                "integration spec specs/shipments/shipment-api.md has no 'testClass' and"
+                    + " generate.integrationPackage is not set"));
+    assertThat(set.findings()).extracting(LintFinding::ruleId).doesNotContain("TOL015");
+  }
+
+  @Test
   void findingsWithErrorsFail() {
     final EngineFixture fixture = new EngineFixture(tempDir);
     fixture.write(SPEC, fixture.read(SPEC) + "\n" + HEADING);

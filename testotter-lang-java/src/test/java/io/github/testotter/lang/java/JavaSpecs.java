@@ -21,6 +21,7 @@ final class JavaSpecs {
         List.of(),
         List.of(),
         List.of(),
+        List.of(),
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
@@ -30,13 +31,22 @@ final class JavaSpecs {
   }
 
   static Spec integration(final Optional<String> driver, final List<String> probes) {
+    return integration("specs/payments.md", driver, probes, List.of());
+  }
+
+  static Spec integration(
+      final String path,
+      final Optional<String> driver,
+      final List<String> probes,
+      final List<String> fixtures) {
     return new Spec(
-        Path.of("specs/payments.md"),
+        Path.of(path),
         1,
         Level.INTEGRATION,
         Optional.empty(),
         driver,
         probes,
+        fixtures,
         List.of(),
         List.of(),
         Optional.empty(),

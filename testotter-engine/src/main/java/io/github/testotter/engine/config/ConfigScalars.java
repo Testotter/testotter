@@ -2,12 +2,16 @@ package io.github.testotter.engine.config;
 
 import java.math.BigDecimal;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Parses and checks scalar values (LLD §26.3). A failure is an {@link IllegalArgumentException}
  * whose message says what was expected.
  */
 final class ConfigScalars {
+
+  private static final Pattern PACKAGE =
+      Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*+(?:\\.[A-Za-z_$][A-Za-z0-9_$]*+)*+");
 
   private ConfigScalars() {}
 
@@ -45,6 +49,7 @@ final class ConfigScalars {
           case DECIMAL -> ((BigDecimal) value).compareTo(BigDecimal.valueOf(key.minimum())) >= 0;
           case RATIO -> (Double) value >= 0.0 && (Double) value <= 1.0;
           case CHOICE -> key.choices().contains(value);
+          case PACKAGE -> PACKAGE.matcher((String) value).matches();
           default -> true;
         };
     if (!valid) {
@@ -60,6 +65,7 @@ final class ConfigScalars {
       case RATIO -> "a number from 0 to 1";
       case BOOLEAN -> "true or false";
       case CHOICE -> "one of " + String.join(", ", key.choices());
+      case PACKAGE -> "a package name, such as org.acme.integ";
       default -> "a value";
     };
   }
