@@ -25,6 +25,7 @@ final class TestotterGenerateTasks {
     final TestotterSourceSets sourceSets = setup.sourceSets();
     final SourceSet main = sourceSets.main();
     final SourceSet unit = sourceSets.unit();
+    final SourceSet integration = sourceSets.integration();
     final JavaToolchainService toolchains =
         project.getExtensions().getByType(JavaToolchainService.class);
     final JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
@@ -45,12 +46,20 @@ final class TestotterGenerateTasks {
                   .from(
                       main.getOutput(),
                       configurations.getByName(unit.getRuntimeClasspathConfigurationName()));
+              task.getIntegrationCompileClasspath()
+                  .from(
+                      main.getOutput(),
+                      configurations.getByName(integration.getCompileClasspathConfigurationName()));
+              task.getIntegrationRuntimeClasspath()
+                  .from(
+                      main.getOutput(),
+                      configurations.getByName(integration.getRuntimeClasspathConfigurationName()));
               task.getJavaLauncher().convention(toolchains.launcherFor(java.getToolchain()));
             });
     final List<String> after =
         List.of(
             unit.getCompileJavaTaskName(),
-            sourceSets.integration().getCompileJavaTaskName(),
+            integration.getCompileJavaTaskName(),
             TestotterCheckTasks.LINT_TASK,
             TestotterCheckTasks.VERIFY_TASK,
             TestotterCheckTasks.COVERAGE_TASK,

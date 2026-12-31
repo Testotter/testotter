@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
 final class LoopFixture {
 
   final Path dir;
-  final ProjectLayout layout;
+  ProjectLayout layout;
   final Map<String, String> config = new TreeMap<>();
   final RecordingAgents agents = new RecordingAgents();
   final List<AgentAdapterFactory> factories = new ArrayList<>(List.of(agents));

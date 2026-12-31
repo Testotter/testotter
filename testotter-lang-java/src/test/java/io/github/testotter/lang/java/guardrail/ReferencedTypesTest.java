@@ -50,6 +50,31 @@ class ReferencedTypesTest {
   }
 
   @Test
+  void constructorsWithoutABodyAsTheCanonicalTextPrintsThem() {
+    final String text =
+        """
+        package com.acme.payments;
+
+        public final class RefundPolicy {
+            public RefundPolicy(int windowDays);
+
+            RefundPolicy(Clock clock, int windowDays) throws PolicyException;
+
+            public <T> RefundPolicy(T seed);
+
+            public Money refundable(Payment payment, Money requested);
+        }
+        """;
+
+    assertThat(ReferencedTypes.of(text))
+        .containsExactly(
+            "com.acme.payments.Clock",
+            "com.acme.payments.Money",
+            "com.acme.payments.Payment",
+            "com.acme.payments.PolicyException");
+  }
+
+  @Test
   void aTextThatDoesNotParseReferencesNothing() {
     assertThat(ReferencedTypes.of("class {")).isEmpty();
   }

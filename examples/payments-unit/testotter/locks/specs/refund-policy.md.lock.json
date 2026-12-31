@@ -1,0 +1,88 @@
+{
+  "clauses": {
+    "PAY-001": {
+      "assertedThenSteps": [2],
+      "clauseHash": "sha256:d538f8bcdd468e4f472bc641196ed4b94db6b82704ce8d15a3b114833dcf63f6",
+      "inputsHash": "sha256:9f0fc17c189cffa4afedfbb7ae3083d513fd37aa61bea115c60b5b81468eaae6",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:31:36Z",
+        "model": "acme-approved-model",
+        "steeringHash": "sha256:677fe8ce1a443c3980c7c41a52c7a7900744272422be6deb6efadac80be4983e",
+        "subjectHash": "sha256:28c3309cc468ae8e62174571ee358dac0e4912ef8fd03e3a762357bf5221d5ad",
+        "supportHash": "sha256:22c1a61193285d85bdc11a09c1d7cc003d0912d1396f2c558a76df556bcba013",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.RefundPolicySpecTest#aRefundInsideTheWindowIsPaidInFull",
+      "testHash": "sha256:d91e17dcc9746a876a35e1f6e42c362b05409a271bd161fcdf19230e3e223384"
+    },
+    "PAY-002": {
+      "assertedThenSteps": [2],
+      "clauseHash": "sha256:82b1f895c99452d6fa8bc555f3a03eaed5b4bd95587a6a0841f30eede8695fa5",
+      "inputsHash": "sha256:9f0fc17c189cffa4afedfbb7ae3083d513fd37aa61bea115c60b5b81468eaae6",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:31:36Z",
+        "model": "acme-approved-model",
+        "steeringHash": "sha256:677fe8ce1a443c3980c7c41a52c7a7900744272422be6deb6efadac80be4983e",
+        "subjectHash": "sha256:28c3309cc468ae8e62174571ee358dac0e4912ef8fd03e3a762357bf5221d5ad",
+        "supportHash": "sha256:22c1a61193285d85bdc11a09c1d7cc003d0912d1396f2c558a76df556bcba013",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.RefundPolicySpecTest#nothingIsRefundableAfterTheWindow",
+      "testHash": "sha256:4b4a74942c2720c26b1ae566c6c19ec1cb104b2c6fbe373207ed06f5ab2242dd"
+    },
+    "PAY-003": {
+      "assertedThenSteps": [2],
+      "clauseHash": "sha256:cf8c7bf6665ee9fe44c06fef5d28527bfb89240cdaf340801d0439a578d10f07",
+      "inputsHash": "sha256:9f0fc17c189cffa4afedfbb7ae3083d513fd37aa61bea115c60b5b81468eaae6",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:31:36Z",
+        "model": "acme-approved-model",
+        "steeringHash": "sha256:677fe8ce1a443c3980c7c41a52c7a7900744272422be6deb6efadac80be4983e",
+        "subjectHash": "sha256:28c3309cc468ae8e62174571ee358dac0e4912ef8fd03e3a762357bf5221d5ad",
+        "supportHash": "sha256:22c1a61193285d85bdc11a09c1d7cc003d0912d1396f2c558a76df556bcba013",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.RefundPolicySpecTest#aRefundNeverExceedsTheCapturedAmount",
+      "testHash": "sha256:70c79b58501206f08c6f69bf4614e6337666783a515bd4d4c045fd9fb9c98686"
+    },
+    "PAY-004": {
+      "assertedThenSteps": [2],
+      "clauseHash": "sha256:7104c806b016c0b6f2f7526b728cf6c8497de0af560b0ee0894781ea13df99a7",
+      "inputsHash": "sha256:9f0fc17c189cffa4afedfbb7ae3083d513fd37aa61bea115c60b5b81468eaae6",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:31:36Z",
+        "model": "acme-approved-model",
+        "steeringHash": "sha256:677fe8ce1a443c3980c7c41a52c7a7900744272422be6deb6efadac80be4983e",
+        "subjectHash": "sha256:28c3309cc468ae8e62174571ee358dac0e4912ef8fd03e3a762357bf5221d5ad",
+        "supportHash": "sha256:22c1a61193285d85bdc11a09c1d7cc003d0912d1396f2c558a76df556bcba013",
+        "templateId": "junit-unit@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.RefundPolicySpecTest#aRefundInAnotherCurrencyIsRejected",
+      "testHash": "sha256:d05872013dbc47bc22015afbfb21b9b64bdf7a2a36ebbff5da20320cc3ba3443"
+    }
+  },
+  "fixtureHash": "sha256:8ce1228cbacff65328e202a5c3d65bee9310b6d3d5ee5e89a37a8418df9db167",
+  "spec": "specs/refund-policy.md",
+  "testClass": "com.acme.payments.RefundPolicySpecTest",
+  "testotterLock": 1
+}

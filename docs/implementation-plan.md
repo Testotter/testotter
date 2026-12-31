@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.25 |
+| Version | 2.26 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2026-12-31 |
@@ -102,14 +102,25 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - In parallel: T10.1 (integration level; depends on T9.2) and T10.6 (sample private extension; depends on T9.4).
 - After T9.9: T10.2, then T10.5, T10.7 and T10.8.
 
-**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. Next: T10.5, then T10.7 and T10.8.
+**Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. T10.5 is in review (#40). Next: T10.7, then T10.8.
 
 **Pending items** (owner = repository owner, else the task that takes it):
 - Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
-- T10.5: the `payments-integration` drivers and probes wrap every AWS SDK call (`aws-integration.no-direct-sdk`); pack lint rules take effect through G012; `payments-unit` enables the sample extension (`examples/sample-extension`, T10.6) in its `testotter.yaml`, as its README shows.
+- Owner decision: the examples do not work with the published 0.2.0. They need the fixes of #40 (integration class paths, `ExtensionContext.projectDir`, G010 with public constructors), and the steering packs reach Maven Central only with 0.3. Either release 0.2.1 with the fixes and the packs, or wait for 0.3 (T10.8).
+- Owner decision, UX findings of T10.5 (possible cards):
+  - one support source set for both levels: integration-only dependencies (Testcontainers, AWS SDK) reach the unit test class path; per-level support source sets;
+  - `check` on an integration-only project warns that `testotterTest` has no reports; skip the warning without unit specs;
+  - regeneration rewrites the lock entry (`generatedAt`, `testotterVersion`) when the test is unchanged; keep the provenance when `testHash` is unchanged;
+  - without `--strict`, `testotterGenerate` succeeds when every clause failed; print a warning that points to `report.md`;
+  - system properties for `testotterIntegrationTest` (endpoints, images) need build-script code; a DSL or a documented pattern;
+  - the CLI has one `--classpath` for both levels; add `--integration-classpath` and `--integration-runtime-classpath`;
+  - new LocalStack images need an auth token, so the pinned `localstack/localstack:4.14.0` will age; document a token or use an alternative such as ElasticMQ;
+  - the examples have no Gradle wrapper of their own.
+- `awssdk` 2.61.7 → 2.61.10 (Dependabot or a dependency PR).
+- T10.8: bump the plugin and steering-pack versions that `examples/payments-unit` and `examples/payments-integration` pin from `0.2.0` to `0.3.0` (`ExampleProjects.PINNED`).
 - T10.8: independent pack versions and their publication.
 - Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have; two support types with the same driver, probe or fixtures name: the first wins silently (LLD §10.2), a lint finding would need a `SymbolLookup` addition (T10.1, T10.2).
 
@@ -540,7 +551,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** each pack has lint counterparts where applicable and a test that loads it through the resolver.
 
 #### T10.5 Example projects
-- **Status:** todo
+- **Status:** in review — PR #40
 - **Depends on:** T10.2, T10.4
 - **Deliverables:** `examples/payments-unit` and `examples/payments-integration` (LocalStack via Testcontainers, SQS probe) with specs, support code, scripted responses so CI runs them without real LLMs; `payments-unit` enables the sample extension of T10.6 in its `testotter.yaml`.
 - **Acceptance:** CI builds both examples; integration example runs in a separate CI job with Docker.
@@ -560,6 +571,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 #### T10.8 Release 0.3 (Phase 1 MVP)
 - **Status:** todo
 - **Depends on:** T10.3, T10.5, T10.6, T10.7
+- **Note (T10.5):** the example projects pin the plugin and the steering packs at `0.2.0`; this release bumps them to `0.3.0`, the first version with the packs on Maven Central.
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
 #### T10.9 Quality gate green and README badges
@@ -764,3 +776,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.23 | 2026-12-31 | T10.2: owner decisions on the default class name of integration specs (`generate.integrationPackage`) and on G010 types; T10.2 pending items done (§3); new card T10.10 (method names from scenario names); 61/67 tasks |
 | 2.24 | 2026-12-31 | T10.2 done; release 0.2.0; 62/67 tasks |
 | 2.25 | 2026-12-31 | Release 0.2.0 published; M9 done; `0.3.0-SNAPSHOT`; release smoke test fix |
+| 2.26 | 2026-12-31 | T10.5: in review; T10.5 pending items done (§3); T10.8 bumps the examples' pinned version (§3, card note); progress; owner decisions: release 0.2.1 or wait for 0.3, UX findings of T10.5 (§3) |

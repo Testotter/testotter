@@ -8,12 +8,14 @@ import static io.github.testotter.generate.orchestrate.Results.statuses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.testotter.spi.agent.AgentRequest;
+import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.TestStatus;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -218,6 +220,37 @@ class IntegrationGenerationTest {
     final AcceptedUnit accepted = result.units().get(0).accepted().orElseThrow();
     assertThat(accepted.ran()).isTrue();
     assertThat(accepted.outcomes())
+        .extracting(outcome -> outcome.status())
+        .containsExactly(TestStatus.PASSED, TestStatus.PASSED);
+  }
+
+  @Test
+  void integrationTestsCompileAndRunOnTheIntegrationClassPaths() {
+    final LoopFixture fixture = integration(new LoopFixture(dir)).script(BOTH, 1, answer(10));
+    fixture.config.put("generate.runIntegration", "true");
+    final ProjectLayout base = fixture.layout;
+    final List<Path> unit =
+        base.compileClasspath().stream()
+            .filter(path -> !path.getFileName().toString().startsWith("awaitility"))
+            .toList();
+    fixture.layout =
+        new ProjectLayout(
+            base.projectDir(),
+            base.mainSources(),
+            base.supportSources(),
+            base.managedTestSources(),
+            base.handWrittenTestSources(),
+            unit,
+            unit,
+            base.compileClasspath(),
+            base.testRuntimeClasspath(),
+            base.outputDir());
+
+    final OrchestrationResult result = fixture.run();
+
+    assertThat(unit).hasSizeLessThan(base.compileClasspath().size());
+    assertThat(statuses(result)).containsOnly("REFUND-001 ACCEPTED", "REFUND-002 ACCEPTED");
+    assertThat(result.units().get(0).accepted().orElseThrow().outcomes())
         .extracting(outcome -> outcome.status())
         .containsExactly(TestStatus.PASSED, TestStatus.PASSED);
   }

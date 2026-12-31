@@ -60,6 +60,22 @@ class AcmeAuditSinkTest {
   }
 
   @Test
+  void aRelativeFileIsResolvedAgainstTheProjectDirectory() throws IOException {
+    final AcmeAuditSink named = new AcmeAuditSink();
+    final AcmeAuditSink defaulted = new AcmeAuditSink();
+    named.init(
+        new ExtensionContext(
+            AcmeAuditSink.EXTENSION_ID, Map.of("file", "audit/acme.tsv"), Optional.of(dir)));
+    defaulted.init(new ExtensionContext(AcmeAuditSink.EXTENSION_ID, Map.of(), Optional.of(dir)));
+
+    named.record(record("accepted", Optional.empty()));
+    defaulted.record(record("accepted", Optional.empty()));
+
+    assertThat(dir.resolve("audit/acme.tsv")).isRegularFile();
+    assertThat(dir.resolve("build/acme-audit/audit.tsv")).isRegularFile();
+  }
+
+  @Test
   void theDefaultFileIsUnderBuild() {
     assertThat(AcmeAuditSink.DEFAULT_FILE).isEqualTo(Path.of("build/acme-audit/audit.tsv"));
     assertThat(new AcmeAuditSink().id()).isEqualTo("acme-audit");

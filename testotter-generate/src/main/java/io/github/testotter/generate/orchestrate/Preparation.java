@@ -142,8 +142,9 @@ final class Preparation {
     if (candidates.isEmpty() || merged.source().isEmpty()) {
       return List.of();
     }
+    final ProjectLayout levelLayout = layout.forLevel(unit.spec().level());
     if (!language
-        .compile(List.of(new GeneratedFile(file, merged.source().get())), layout)
+        .compile(List.of(new GeneratedFile(file, merged.source().get())), levelLayout)
         .errors()
         .isEmpty()) {
       return List.of();
@@ -152,7 +153,8 @@ final class Preparation {
       return candidates;
     }
     final List<String> ids = candidates.stream().map(id -> merged.tests().get(id)).toList();
-    final List<TestOutcome> outcomes = language.run(ids, layout, settings.testTimeout()).outcomes();
+    final List<TestOutcome> outcomes =
+        language.run(ids, levelLayout, settings.testTimeout()).outcomes();
     final List<ClauseId> passing = new ArrayList<>();
     for (int i = 0; i < candidates.size(); i++) {
       if (outcomes.get(i).status() == TestStatus.PASSED) {

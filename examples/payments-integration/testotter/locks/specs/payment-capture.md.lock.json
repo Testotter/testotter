@@ -1,0 +1,48 @@
+{
+  "clauses": {
+    "PAYINT-001": {
+      "assertedThenSteps": [2, 3],
+      "clauseHash": "sha256:27b1f5f7c2ea7caf30407d52c52dc42da2305320dcc656cb755d6bb8e70939f4",
+      "inputsHash": "sha256:59e3d892f62f96dfabfb43a6c99a3574b9e13a949238eba2250e0cb7750dfefa",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:33:51Z",
+        "model": "scripted",
+        "steeringHash": "sha256:e5b795ffe06f9a519b5514726fb94463147a980203b4726c56243e442db569a3",
+        "subjectHash": "sha256:e37e8b9c18720eb400f9dc88edb67108ab4275ed8311994a6519af251d484668",
+        "supportHash": "sha256:1b4060829d28a78e0b862c33fb27296882d81bdd5b399599a46b926f7b930086",
+        "templateId": "junit-integration@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.integ.PaymentCaptureSpecTest#aCapturedPaymentPublishesAPaymentCapturedEvent",
+      "testHash": "sha256:c1e1cd131d3552784a58601e1f96df196f778049b1f8a72a9b8bb25ba3776930"
+    },
+    "PAYINT-002": {
+      "assertedThenSteps": [2],
+      "clauseHash": "sha256:7c6d337332754b4c3c08534bd649160ed8a198dbc8b5503fda73cb54e029a125",
+      "inputsHash": "sha256:59e3d892f62f96dfabfb43a6c99a3574b9e13a949238eba2250e0cb7750dfefa",
+      "previousIds": [],
+      "provenance": {
+        "agent": "scripted",
+        "contextBodies": false,
+        "generatedAt": "2026-12-31T16:33:51Z",
+        "model": "scripted",
+        "steeringHash": "sha256:e5b795ffe06f9a519b5514726fb94463147a980203b4726c56243e442db569a3",
+        "subjectHash": "sha256:e37e8b9c18720eb400f9dc88edb67108ab4275ed8311994a6519af251d484668",
+        "supportHash": "sha256:1b4060829d28a78e0b862c33fb27296882d81bdd5b399599a46b926f7b930086",
+        "templateId": "junit-integration@1",
+        "testotterVersion": "0.2.0-SNAPSHOT"
+      },
+      "review": null,
+      "test": "com.acme.payments.integ.PaymentCaptureSpecTest#aPaymentWithoutAnAmountIsDeclined",
+      "testHash": "sha256:1fad05d8a1df5c9a78c453e1d033c6b54ec7e53c24950be591ac9a341efd2271"
+    }
+  },
+  "fixtureHash": "sha256:d075ed25e3dd7d04efb121dbdf6530de27bfbb52ba274726508a943dc653e7c9",
+  "spec": "specs/payment-capture.md",
+  "testClass": "com.acme.payments.integ.PaymentCaptureSpecTest",
+  "testotterLock": 1
+}

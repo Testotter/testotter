@@ -110,6 +110,40 @@ jobs:
             **/build/test-results/
           retention-days: 7
 
+  examples-docker:
+    name: Examples (Docker)
+    # The managed integration tests of examples/payments-integration against LocalStack in a
+    # container (Testcontainers, plan T10.5). GitHub's Linux runners have Docker; `build` and
+    # `functionalTest` never need it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+        with:
+          cache-read-only: true
+
+      - name: Run the integration tests of the examples
+        run: ./gradlew :testotter-gradle-plugin:examplesDockerTest --stacktrace
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-examples-docker
+          path: |
+            testotter-gradle-plugin/build/reports/
+            testotter-gradle-plugin/build/test-results/
+          retention-days: 7
+
   build-cross-platform:
     name: Build (${{ matrix.os }})
     # During Phase 1 only when started by hand, once per milestone on the branch of the PR that

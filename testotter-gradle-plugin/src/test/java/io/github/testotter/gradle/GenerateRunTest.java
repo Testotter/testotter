@@ -80,6 +80,8 @@ class GenerateRunTest {
             System.getProperty("testotter.generatedTestClasspath").split(File.pathSeparator)));
     parameters.getCompileClasspath().setFrom(classpath);
     parameters.getTestRuntimeClasspath().setFrom(classpath);
+    parameters.getIntegrationCompileClasspath().setFrom(classpath);
+    parameters.getIntegrationRuntimeClasspath().setFrom(classpath);
     return parameters;
   }
 

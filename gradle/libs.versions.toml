@@ -28,6 +28,8 @@ junit-api-min = "5.10.5"
 # Oldest JUnit Platform launcher API that testotter-lang-java compiles against (LLD §9.5).
 junit-platform-min = "1.10.5"
 spotless = "8.12.0"
+# Only in examples/payments-integration (plan T10.5), which pins the same versions.
+testcontainers = "2.0.5"
 
 [libraries]
 aws-auth = { module = "software.amazon.awssdk:auth", version.ref = "awssdk" }
@@ -52,6 +54,9 @@ junit-platform-launcher-min = { module = "org.junit.platform:junit-platform-laun
 junit-jupiter-min = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-api-min" }
 picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
 pmd-cli = { module = "net.sourceforge.pmd:pmd-cli", version.ref = "pmd" }
+# examples/payments-integration (plan T10.5): SQS client and LocalStack through Testcontainers.
+aws-sqs = { module = "software.amazon.awssdk:sqs", version.ref = "awssdk" }
+testcontainers-localstack = { module = "org.testcontainers:testcontainers-localstack", version.ref = "testcontainers" }
 snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 pmd-java = { module = "net.sourceforge.pmd:pmd-java", version.ref = "pmd" }
 

@@ -1,0 +1,22 @@
+# Testotter configuration (docs/generating-tests.md). The plugin DSL `testotter { }` can override
+# every key.
+testotter: 1
+
+agent:
+  generate:
+    # Canned answers from scripted/, so the example runs without an LLM. For a real model:
+    #   adapter: anthropic                  (key in the variable ANTHROPIC_API_KEY)
+    #   settings: { model: "<model ID>" }
+    adapter: scripted
+    settings:
+      dir: scripted
+      # The Acme policy below allows only this model, so the scripted agent reports it.
+      model: acme-approved-model
+  budget:
+    maxCostUsd: 5.0
+
+extensions:
+  # The five extensions of the Acme sample extension (build.gradle.kts adds its JAR).
+  enabled: [acme-model-policy, acme-audit, acme-redaction, acme-guardrails, acme-steering]
+  acme-model-policy: { settings: { model: acme-approved-model } }
+  acme-audit: { settings: { file: build/acme-audit/audit.tsv } }

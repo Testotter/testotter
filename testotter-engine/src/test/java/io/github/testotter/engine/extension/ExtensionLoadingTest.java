@@ -22,6 +22,7 @@ import io.github.testotter.spi.credentials.CredentialProvider;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,6 +54,19 @@ class ExtensionLoadingTest {
     assertThat(alpha.contexts())
         .containsExactly(new ExtensionContext("alpha", Map.of("endpoint", "local")));
     assertThat(beta.contexts()).containsExactly(new ExtensionContext("beta", Map.of()));
+  }
+
+  @Test
+  void theProjectDirectoryIsPassedToInit() {
+    final AlphaAudit alpha = new AlphaAudit();
+    final ExtensionSetup setup =
+        new ExtensionSetup(
+            RegistryFixture.SPI_VERSION, List.of(alpha), Set.of(), List.of(), Optional.of(dir));
+
+    ExtensionRegistry.load(config(List.of(), List.of()), setup);
+
+    assertThat(alpha.contexts())
+        .containsExactly(new ExtensionContext("alpha", Map.of(), Optional.of(dir)));
   }
 
   @Test
