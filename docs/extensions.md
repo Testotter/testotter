@@ -175,7 +175,7 @@ One JAR may hold extensions of both groups. In Gradle, put every extension JAR o
 
 ### `LanguageAdapter`
 
-Support for a language and test framework: spec subjects, test discovery, test hashes, managed file names, prompt templates, built-in guardrails, compiling and running generated tests, and merging them into existing classes. Selected by `language` in `testotter.yaml`; the built-in one is `java`. Contract: `LanguageAdapterContract`, which needs a fixture project in your language (`fixtureProject(dir)`, `fixtureTestIds()`, source edits that keep or change the hashes). This is the largest SPI; start from `testotter-lang-java` ([LLD §9](LLD.md#9-language-adapter-spi-testotter-spi-package-iogithubtestotterspilang-and-java-adapter)).
+Support for a language and test framework: spec subjects, test discovery, test hashes, managed file and test method names (`testMethodNames`, optional), prompt templates, built-in guardrails, compiling and running generated tests, and merging them into existing classes. Selected by `language` in `testotter.yaml`; the built-in one is `java`. Contract: `LanguageAdapterContract`, which needs a fixture project in your language (`fixtureProject(dir)`, `fixtureTestIds()`, source edits that keep or change the hashes). This is the largest SPI; start from `testotter-lang-java` ([LLD §9](LLD.md#9-language-adapter-spi-testotter-spi-package-iogithubtestotterspilang-and-java-adapter)).
 
 ### `AgentAdapterFactory`
 

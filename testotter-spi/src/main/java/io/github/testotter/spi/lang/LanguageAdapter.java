@@ -8,6 +8,7 @@ import io.github.testotter.spi.guardrail.GuardrailRule;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Adapter for one language and test framework, for example Java + JUnit Jupiter (LLD §9.1).
@@ -89,6 +90,21 @@ public interface LanguageAdapter extends TestotterExtension {
    * @return the target path and class name
    */
   GeneratedFilePlan planFile(Spec spec, FilePlanSettings settings);
+
+  /**
+   * Returns the test method name of each clause of a spec (LLD §9.1, T10.10), derived from the
+   * clause and valid in the adapter's language, such as {@code fullRefund} for {@code ## REFUND-001
+   * Full refund}. The prompt names the method and the response parser rejects another one; two
+   * clauses with the same name are lint error TOL016 and stop generation ({@code TOE-909}).
+   *
+   * <p>The default returns no names: the agent chooses each method name, as before 0.3.
+   *
+   * @param spec the spec
+   * @return the method name by clause ID, for every clause of the spec, or an empty map
+   */
+  default Map<ClauseId, String> testMethodNames(final Spec spec) {
+    return Map.of();
+  }
 
   /**
    * Returns the adapter's built-in guardrail rules (LLD §9.1, §10.4: G001 to G012 for Java).

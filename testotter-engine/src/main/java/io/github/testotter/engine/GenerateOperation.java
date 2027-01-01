@@ -3,6 +3,7 @@ package io.github.testotter.engine;
 import io.github.testotter.core.project.ProjectSnapshot;
 import io.github.testotter.core.verify.CurrentSpec;
 import io.github.testotter.engine.credentials.CredentialChain;
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.spi.agent.AgentAdapterFactory;
 import io.github.testotter.spi.context.ContextPolicy;
 import io.github.testotter.spi.credentials.CredentialProvider;
@@ -42,7 +43,10 @@ final class GenerateOperation {
     return new GenerateResult(result.clauses(), result.usage(), options.strict(), json);
   }
 
-  /** Fails before any agent call if two specs would write the same managed class. */
+  /**
+   * Fails before any agent call if two specs would write the same managed class, or two clauses of
+   * a spec would get the same test method name.
+   */
   private static void checkTestClasses(
       final ProjectSnapshot snapshot, final EngineContext context) {
     final Map<String, String> owners = new HashMap<>();
@@ -54,7 +58,18 @@ final class GenerateOperation {
       if (owner != null) {
         throw EngineErrors.sharedTestClass(testClass, owner, path);
       }
+      checkTestMethods(path, context.adapter().testMethodNames(spec.spec()));
     }
+  }
+
+  private static void checkTestMethods(final String path, final Map<ClauseId, String> names) {
+    final Map<String, ClauseId> owners = new HashMap<>();
+    names.forEach((clause, method) -> {
+      final ClauseId owner = owners.putIfAbsent(method, clause);
+      if (owner != null) {
+        throw EngineErrors.sharedTestMethod(path, owner.value(), clause.value(), method);
+      }
+    });
   }
 
   private static GenerationEnvironment environment(final EngineContext context) {

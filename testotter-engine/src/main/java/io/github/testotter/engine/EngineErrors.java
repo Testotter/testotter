@@ -20,6 +20,9 @@ final class EngineErrors {
   /** Two specs plan the same managed test class. */
   static final String SHARED_TEST_CLASS = "TOE-906";
 
+  /** Two clauses of a spec give the same test method name (T10.10, lint TOL016). */
+  static final String SHARED_TEST_METHOD = "TOE-909";
+
   private EngineErrors() {}
 
   static TestotterException noGeneration() {
@@ -37,6 +40,15 @@ final class EngineErrors {
         SHARED_TEST_CLASS,
         "specs %s and %s both generate the test class %s".formatted(first, second, testClass),
         "give one of the specs another testClass in its front matter");
+  }
+
+  static TestotterException sharedTestMethod(
+      final String spec, final String first, final String second, final String method) {
+    return new TestotterException(
+        SHARED_TEST_METHOD,
+        "clauses %s and %s of %s both give the test method name %s"
+            .formatted(first, second, spec, method),
+        "give the clauses different titles; testotter lint reports this as TOL016");
   }
 
   static TestotterException noLanguage(final String language) {

@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.4 |
+| Version | 2.5 |
 | Status | Draft |
-| Last Updated | 2026-12-26 |
+| Last Updated | 2027-01-01 |
 
 ---
 
@@ -199,6 +199,8 @@ class RefundServiceSpecTest {
     }
 }
 ```
+
+The method name comes from the clause title (`Refund rejected after 30 days` → `refundRejectedAfter30Days`), so the names stay readable and stable across regenerations.
 
 ---
 
@@ -736,3 +738,4 @@ The seven original open items (core language, clause IDs, JUnit baseline, guardr
 | 2.2 | 2026-12-20 | Design review fixes (see LLD 2.2): fixture code and test location covered by drift detection; pending clauses declared in the spec; new verifier states `RENAME_PENDING` and `DUPLICATE_TEST`; L1 definition aligned with the LLD |
 | 2.3 | 2026-12-25 | Design review round 2 (see LLD 2.3): `testotter-credentials-aws` module; lock and Gradle DSL examples aligned with the LLD (marked illustrative); `inputsHash` lists prompt template and pending flag; prompt templates owned by the language adapter |
 | 2.4 | 2026-12-26 | Test results come from JUnit Platform Open Test Reporting XML instead of JUnit XML (see LLD 2.25) |
+| 2.5 | 2027-01-01 | Test method names come from the clause titles (see LLD 2.67, T10.10) |

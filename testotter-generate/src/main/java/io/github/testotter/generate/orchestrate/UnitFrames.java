@@ -11,6 +11,7 @@ import io.github.testotter.generate.plan.PlannedClause;
 import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.Pending;
 import io.github.testotter.spi.lang.GeneratedFilePlan;
+import io.github.testotter.spi.lang.LanguageAdapter;
 import io.github.testotter.spi.lang.ProjectLayout;
 import io.github.testotter.spi.lang.PromptTemplate;
 import java.nio.file.Path;
@@ -28,12 +29,17 @@ final class UnitFrames {
   private final ProjectLayout layout;
   private final LoadedSteering steering;
   private final boolean pendingEnabled;
+  private final LanguageAdapter language;
 
   UnitFrames(
-      final ProjectLayout layout, final LoadedSteering steering, final boolean pendingEnabled) {
+      final ProjectLayout layout,
+      final LoadedSteering steering,
+      final boolean pendingEnabled,
+      final LanguageAdapter language) {
     this.layout = layout;
     this.steering = steering;
     this.pendingEnabled = pendingEnabled;
+    this.language = language;
   }
 
   UnitFrame frame(
@@ -67,6 +73,12 @@ final class UnitFrames {
           .filter(clause -> InputsHash.effectivePending(unit.spec(), clause).isPresent())
           .forEach(clause -> red.add(clause.id()));
     }
+    final Map<ClauseId, String> names = language.testMethodNames(unit.spec());
+    final Map<ClauseId, String> methods = new LinkedHashMap<>();
+    unit.targets().stream()
+        .map(target -> target.clause().id())
+        .filter(names::containsKey)
+        .forEach(id -> methods.put(id, names.get(id)));
     final Path planned = managedRoot.resolve(file.path());
     return new UnitFrame(
         unit,
@@ -79,7 +91,8 @@ final class UnitFrames {
         file(unit, file),
         prepared,
         pending,
-        red);
+        red,
+        methods);
   }
 
   /** Where a unit's class is written, relative to the project (LLD §10.6). */

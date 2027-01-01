@@ -46,6 +46,7 @@ final class Prompts {
             kind,
             kind == AgentKind.CLI_AGENT ? Optional.of(WorkDir.ANSWER) : Optional.empty(),
             settings.maxTimeoutSeconds(),
-            feedback));
+            feedback,
+            frame.methodNames()));
   }
 }

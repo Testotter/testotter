@@ -128,6 +128,10 @@ final class AnswerReader {
     if (clause.isPresent() && answers.containsKey(clause.get().id())) {
       fields.problem(path + ".id", clause.get().id().value() + " is listed twice");
     } else if (clause.isPresent() && method.isPresent()) {
+      final String named = expected.methodNames().get(clause.get().id());
+      if (named != null && !named.equals(method.get())) {
+        fields.problem(path + ".method", "must be " + named + ", not " + method.get());
+      }
       answers.put(clause.get().id(), new ClauseAnswer(clause.get().id(), method.get(), steps));
     }
   }

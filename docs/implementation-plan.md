@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.27 |
+| Version | 2.28 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
-| Last Updated | 2026-12-31 |
+| Last Updated | 2027-01-02 |
 
 ---
 
@@ -73,8 +73,8 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | done 2026-12-31 |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 6/10 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 63/67 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 7/10 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 64/67 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -564,7 +564,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** the example extension is built as a separate artifact, enabled via `testotter.yaml` in a sample project of its tests (in `payments-unit` with T10.5), and changes behaviour as documented (denied model → exit 3, extra redaction visible in the audit count).
 
 #### T10.7 Documentation
-- **Status:** in review — PR #42
+- **Status:** done — PR #42
 - **Depends on:** T10.5, T10.6
 - **Deliverables:** `docs/` — getting started (Gradle and CLI), spec format reference, steering authoring guide, drivers & probes guide, configuration reference (`testotter.yaml`, generated from the schema), extension authoring guide with TCK, adopting Testotter in private environments, error codes, FAQ.
 - **Acceptance:** every configuration property, SPI, lint and guardrail rule is documented; docs link-check passes.
@@ -588,9 +588,10 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Prerequisites (repository owner):** resolving issues in SonarQube Cloud needs the owner's login.
 
 #### T10.10 Test method names from scenario names
-- **Status:** todo
+- **Status:** in review — PR #44 (#43 merged into its stack branch, not `main`)
 - **Depends on:** T10.2 · **Modules:** `testotter-generate`, `testotter-lang-java` · **LLD refs:** §10.3, §10.4, §10.6, §23
 - **Deliverables:** the method name of a clause test is derived from the clause title (lower camel case, e.g. `## REFUND-001 Full refund` → `fullRefund`) instead of being chosen by the agent; the prompt names the method and the response parser rejects another name; a rule for two clauses with the same title in one spec (lint finding or ID suffix, decided in the task); existing generated tests keep their names until their clause is regenerated. Unit and integration levels. Owner proposal 2026-12-31.
+- **Decisions (owner, 2027-01-01):** the names come from a default method `LanguageAdapter.testMethodNames(Spec)` (no names: the agent chooses); the clause block of the prompt names the method, the templates stay `@1`; two clauses with the same name are lint error TOL016 and `TOE-909` before any agent call; a name that is no Java identifier gets the lower-case ID prefix (`refund30Days`), a title without letters or digits the ID (`refund003`).
 - **Acceptance:** a generated test of `REFUND-001 Full refund` is named `fullRefund`; an answer with another method name is a parser problem and is retried; two clauses with the same title are handled by the chosen rule.
 
 ---
@@ -779,3 +780,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.25 | 2026-12-31 | Release 0.2.0 published; M9 done; `0.3.0-SNAPSHOT`; release smoke test fix |
 | 2.26 | 2026-12-31 | T10.5: in review; T10.5 pending items done (§3); T10.8 bumps the examples' pinned version (§3, card note); progress; owner decisions: release 0.2.1 or wait for 0.3, UX findings of T10.5 (§3) |
 | 2.27 | 2026-12-31 | T10.5 done; 63/67 tasks; owner decisions: no 0.2.1 (examples work from 0.3), UX findings of T10.5 deferred (§3) |
+| 2.28 | 2027-01-02 | T10.7 done; 64/67 tasks; T10.10 landed again on `main` (#43 merged into its stack branch) |
