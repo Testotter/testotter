@@ -122,6 +122,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - `awssdk` 2.61.7 → 2.61.10 (Dependabot or a dependency PR).
 - T10.8: bump the plugin and steering-pack versions that `examples/payments-unit` and `examples/payments-integration` pin from `0.2.0` to `0.3.0` (`ExampleProjects.PINNED`).
 - T10.8: independent pack versions and their publication.
+- Follow-up without a card (found in T10.7): the `TOL020` problems that test discovery finds in test code (`@TestotterExempt` with an empty reason, an invalid `@TestotterPending`, LLD §9.2) are reported by neither `lint` nor `verify`; `docs/rules.md` says so. Report them (in `verify`, as the LLD §6 note intends) and update the page.
 - Follow-ups without a card: engine `strongTests` (T9.4 D14); make `ClaudeCodeLiveTest` configurable for a Bedrock login (`bare: false`, `passEnv`), with which it passed locally on 2026-12-28; `verify` fix hints name `testotter generate`, which 0.1 does not have; two support types with the same driver, probe or fixtures name: the first wins silently (LLD §10.2), a lint finding would need a `SymbolLookup` addition (T10.1, T10.2).
 
 ---
@@ -563,7 +564,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** the example extension is built as a separate artifact, enabled via `testotter.yaml` in a sample project of its tests (in `payments-unit` with T10.5), and changes behaviour as documented (denied model → exit 3, extra redaction visible in the audit count).
 
 #### T10.7 Documentation
-- **Status:** todo
+- **Status:** in review — PR #42
 - **Depends on:** T10.5, T10.6
 - **Deliverables:** `docs/` — getting started (Gradle and CLI), spec format reference, steering authoring guide, drivers & probes guide, configuration reference (`testotter.yaml`, generated from the schema), extension authoring guide with TCK, adopting Testotter in private environments, error codes, FAQ.
 - **Acceptance:** every configuration property, SPI, lint and guardrail rule is documented; docs link-check passes.

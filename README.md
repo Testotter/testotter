@@ -46,13 +46,13 @@ Contributors and coding agents: see [AGENTS.md](AGENTS.md).
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md)
+- [Getting started](docs/getting-started.md) and [Generating tests](docs/generating-tests.md)
+- Reference: [spec format](docs/spec-format.md), [steering](docs/steering.md), [drivers, probes and fixtures](docs/drivers-and-probes.md), [configuration](docs/configuration.md), [lint and guardrail rules](docs/rules.md), [error codes](docs/errors.md), [FAQ](docs/faq.md)
 - Example projects: [payments-unit](examples/payments-unit) (unit level, private extension) and [payments-integration](examples/payments-integration) (drivers, probes, fixtures, LocalStack)
-- [Writing an extension](docs/extensions.md)
+- [Writing an extension](docs/extensions.md) and [adopting Testotter in private environments](docs/private-environments.md)
 - [Changelog](CHANGELOG.md)
-- [High-level design](docs/HLD.md)
-- [Low-level design](docs/LLD.md)
-- [Implementation & distribution plan](docs/implementation-plan.md)
+- [High-level design](docs/HLD.md), [low-level design](docs/LLD.md) and the [implementation & distribution plan](docs/implementation-plan.md)
+- [All documentation](docs/README.md)
 
 ![Architecture](docs/images/testotter-architecture.png)
 

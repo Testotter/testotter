@@ -10,6 +10,8 @@ sonar {
         property("sonar.organization", "testotter")
         property("sonar.projectKey", "Testotter_testotter")
         property("sonar.projectName", "Testotter")
+        // Coverage of the CI scripts (.github/scripts), from the "Test CI scripts" step of ci.yml.
+        property("sonar.python.coverage.reportPaths", "build/python-coverage.xml")
     }
 }
 

@@ -9,6 +9,7 @@ The release workflow publishes the section of the tagged version as the release 
 ### Added
 
 - **Example projects:** [`examples/payments-unit`](examples/payments-unit) (unit level, with the Acme sample extension) and [`examples/payments-integration`](examples/payments-integration) (driver, probe and fixtures against LocalStack through Testcontainers), each a step-by-step walk-through with scripted agent answers.
+- **Documentation:** reference pages for the [spec format](docs/spec-format.md), [steering](docs/steering.md), [drivers, probes and fixtures](docs/drivers-and-probes.md), the [configuration](docs/configuration.md) (generated from the schema), [lint and guardrail rules](docs/rules.md) and every extension SPI with its TCK contract ([extensions](docs/extensions.md)); guides for [adopting Testotter in private environments](docs/private-environments.md) and a [FAQ](docs/faq.md); an [index](docs/README.md).
 
 ### Fixed
 
