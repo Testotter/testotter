@@ -33,6 +33,13 @@ tasks.test {
     val fixtures = layout.projectDirectory.dir("../testotter-core/src/integrationTest/resources")
     inputs.dir(fixtures).withPropertyName("pipelineFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("testotter.pipelineFixtures", fixtures.asFile.absolutePath)
+    // The reference pages in docs/ that the tests keep in sync with the code (plan T10.7).
+    val docs = layout.projectDirectory.dir("../docs")
+    inputs.files(listOf("configuration.md", "extensions.md").map { docs.file(it) })
+        .withPropertyName("docs").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.docsDir", docs.asFile.absolutePath)
+    // -Ptestotter.updateDocs=true regenerates the key table of docs/configuration.md (ConfigReferenceTest).
+    systemProperty("testotter.updateDocs", providers.gradleProperty("testotter.updateDocs").getOrElse("false"))
 }
 
 testotterCoverageGate {

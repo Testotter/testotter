@@ -1,6 +1,6 @@
 # Generating tests (release 0.2)
 
-From release 0.2, an agent writes the managed tests for you. `testotterGenerate` (Gradle) or `testotter generate` (CLI) asks the configured agent for one test per clause, checks the answer with guardrails, compiles it and runs it, and writes only tests that pass. Then the lock records them, so `check` and `testotter verify` work as in the [manual workflow](getting-started.md). The build itself never calls an agent: generation runs only when you start it.
+From release 0.2, an agent writes the managed tests for you. `testotterGenerate` (Gradle) or `testotter generate` (CLI) asks the configured agent for one test per clause, checks the answer with [guardrails](rules.md#guardrails), compiles it and runs it, and writes only tests that pass. Then the lock records them, so `check` and `testotter verify` work as in the [manual workflow](getting-started.md). The build itself never calls an agent: generation runs only when you start it.
 
 Read [Getting started](getting-started.md) first: specs, managed tests, locks and `check` work the same way here. Two example projects walk through the whole workflow with the `scripted` agent: [`examples/payments-unit`](../examples/payments-unit) (unit level, with a private extension) and [`examples/payments-integration`](../examples/payments-integration) (drivers, probes and fixtures against LocalStack).
 
@@ -42,11 +42,11 @@ testotter {
 
 Credentials are never written to `testotter.yaml`. The `env` provider reads a credential name from an environment variable: `anthropic.apiKey` becomes `ANTHROPIC_API_KEY` ([LLD §23.7](LLD.md#237-credentialprovider)). The `aws` provider resolves `aws.default` and `aws.profile.<name>` through the AWS SDK.
 
-What the agent sees is limited by `generate.contextAllowlist` and `generate.redact` ([LLD §10.2](LLD.md#102-context-builder)): the spec, the steering, the subject's signatures and Javadoc, and the support code, never method bodies unless the spec asks for them. Budgets (`agent.budget`) stop the run before a call would exceed them.
+What the agent sees is limited by `generate.contextAllowlist` and `generate.redact` ([LLD §10.2](LLD.md#102-context-builder)): the spec, the steering, the subject's signatures and Javadoc, and the support code, never method bodies unless the spec asks for them. Budgets (`agent.budget`) stop the run before a call would exceed them. Every key is in the [configuration reference](configuration.md).
 
 ### Steering packs and extensions
 
-Steering packs add rule sets to every prompt, and their lint rules are guardrail G012. Private extensions (policies, audit, redaction, guardrails, steering sources) are JARs on the extension class path ([Extensions](extensions.md)). In Gradle, both are dependencies, by coordinate or as a local file:
+Steering packs add rule sets to every prompt, and their lint rules are guardrail G012 ([Steering](steering.md)). Private extensions (policies, audit, redaction, guardrails, steering sources) are JARs on the extension class path ([Extensions](extensions.md)). In Gradle, both are dependencies, by coordinate or as a local file:
 
 ```kotlin
 dependencies {
@@ -120,7 +120,7 @@ Review the generated tests like any other code, then commit the spec, the manage
 
 ## Integration specs
 
-An integration spec (`level: integration`) names a driver, probes and fixtures from `src/testotterSupport/java` instead of a subject:
+An integration spec (`level: integration`) names a driver, probes and fixtures from `src/testotterSupport/java` instead of a subject ([Drivers, probes and fixtures](drivers-and-probes.md) explains how to write them):
 
 ```markdown
 ---

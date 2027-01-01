@@ -40,12 +40,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           # Only Markdown outside the modules changed: the Docs job checks it, the build is
-          # skipped. Markdown under a module (spec fixtures, resources) and docs/LLD.md and
-          # docs/errors.md (read by ErrorCodesDocumentedTest) are build inputs.
+          # skipped. Markdown under a module (spec fixtures, resources) and the docs pages that
+          # tests read are build inputs: docs/LLD.md, docs/errors.md (ErrorCodesDocumentedTest),
+          # docs/configuration.md, docs/extensions.md and docs/rules.md (the T10.7 docs tests).
           docs_only=false
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only "origin/$BASE_REF...HEAD")
-            if ! printf '%s\n' "$files" | grep -qxE 'docs/(LLD|errors)\.md' \
+            if ! printf '%s\n' "$files" | grep -qxE 'docs/(LLD|errors|configuration|extensions|rules)\.md' \
                 && ! printf '%s\n' "$files" | grep -qvxE '[^/]+\.md|docs/.*\.md|\.claude/.*\.md|\.github/[^/]+\.md'; then
               docs_only=true
             fi
@@ -79,6 +80,21 @@ jobs:
         if: steps.detect.outputs.present == 'true' && steps.detect.outputs.docs_only != 'true'
         # functionalTest: Gradle TestKit tests of the plugin (LLD §20), not part of `check`.
         run: ./gradlew build functionalTest --stacktrace
+
+      # The tests of the CI scripts, with coverage for SonarQube Cloud (build/python-coverage.xml).
+      - name: Set up Python
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Test CI scripts
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          python3 -m pip install --quiet --only-binary :all: coverage==7.18.1
+          mkdir -p build
+          python3 -m coverage run --branch --source=.github/scripts -m unittest discover -s .github/scripts -p 'test_*.py'
+          python3 -m coverage xml -o build/python-coverage.xml
 
       # SonarQube Cloud (LLD §20, plan T7.7) on pull requests and on main, with the JaCoCo reports
       # of the build above. Its quality gate is a required check, so Markdown-only pull requests

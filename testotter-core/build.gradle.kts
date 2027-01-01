@@ -48,3 +48,11 @@ tasks.named("check") {
 testotterCoverageGate {
     minLine = 0.85
 }
+
+tasks.test {
+    // The reference pages in docs/ that the tests keep in sync with the code (plan T10.7).
+    val docs = layout.projectDirectory.dir("../docs")
+    inputs.files(listOf("rules.md").map { docs.file(it) })
+        .withPropertyName("docs").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("testotter.docsDir", docs.asFile.absolutePath)
+}
