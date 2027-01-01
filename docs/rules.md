@@ -103,6 +103,12 @@ A front matter key that does nothing at the spec's level: `driver`, `probes` and
 
 An integration spec needs a managed test class name. Set `testClass` in the front matter, or `generate.integrationPackage` in the [configuration](configuration.md); then each directory below the spec root and the file name must give valid Java names (`specs/shipments/shipment-api.md` → `shipments.ShipmentApiSpecTest`). A directory such as `my-dir` or a file such as `2fa.md` does not.
 
+### TOL016 Duplicate test method name
+
+**Severity:** error
+
+Each clause's test method is named after its title, in lower camel case: `## REFUND-001 Full refund` → `fullRefund`. Two clauses of a spec whose titles give the same name, such as `Full refund` and `Full-refund`, would collide, so the later one is reported. `generate` refuses such a spec too ([`TOE-909`](errors.md#toe-909)). Give the clauses different titles.
+
 ### TOL020 Invalid exemption or pending marker
 
 **Severity:** error
@@ -142,7 +148,7 @@ Each test method calls at least one assertion in its own body: `assert…`, `fai
 
 ### G007 Clause annotations
 
-Each target clause has exactly one test method with `@TestotterClause("<ID>")`, and the class has `@TestotterSpec("<spec path>")`.
+Each target clause has exactly one test method with `@TestotterClause("<ID>")`, named after the clause title ([Spec format](spec-format.md#test-method-names)), and the class has `@TestotterSpec("<spec path>")`.
 
 ### G008 No reflection
 

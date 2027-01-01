@@ -135,6 +135,7 @@ Spec `specs/refund.md`. Steps are numbered from 0 within each clause.
 - [2] Then the full amount is refunded
 
 Steps to assert (`assertedThenSteps`): 2
+Test method: `fullRefundInsideTheWindow`
 
 ## REFUND-002 No refund after the window
 
@@ -143,3 +144,4 @@ Steps to assert (`assertedThenSteps`): 2
 - [2] Then nothing is refunded
 
 Steps to assert (`assertedThenSteps`): 2
+Test method: `noRefundAfterTheWindow`

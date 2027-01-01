@@ -158,4 +158,19 @@ class GuardrailEdgeCasesTest {
             "no method has @TestotterClause(\"REFUND-001\"); add one test",
             "the test class needs @TestotterSpec(\"specs/refund.md\")");
   }
+
+  @Test
+  void g007RequiresTheMethodNameOfTheClauseTitle() {
+    final String source =
+        """
+        @TestotterSpec("specs/refund.md")
+        class RefundServiceSpecTest {
+          @Test @TestotterClause("REFUND-001") void refunds() {}
+        }
+        """;
+
+    assertThat(messages("G007", source))
+        .containsExactly(
+            "the test method of REFUND-001 must be named refundWithin30Days, not refunds");
+  }
 }

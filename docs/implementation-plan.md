@@ -588,9 +588,10 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Prerequisites (repository owner):** resolving issues in SonarQube Cloud needs the owner's login.
 
 #### T10.10 Test method names from scenario names
-- **Status:** todo
+- **Status:** in review — PR #43
 - **Depends on:** T10.2 · **Modules:** `testotter-generate`, `testotter-lang-java` · **LLD refs:** §10.3, §10.4, §10.6, §23
 - **Deliverables:** the method name of a clause test is derived from the clause title (lower camel case, e.g. `## REFUND-001 Full refund` → `fullRefund`) instead of being chosen by the agent; the prompt names the method and the response parser rejects another name; a rule for two clauses with the same title in one spec (lint finding or ID suffix, decided in the task); existing generated tests keep their names until their clause is regenerated. Unit and integration levels. Owner proposal 2026-12-31.
+- **Decisions (owner, 2027-01-01):** the names come from a default method `LanguageAdapter.testMethodNames(Spec)` (no names: the agent chooses); the clause block of the prompt names the method, the templates stay `@1`; two clauses with the same name are lint error TOL016 and `TOE-909` before any agent call; a name that is no Java identifier gets the lower-case ID prefix (`refund30Days`), a title without letters or digits the ID (`refund003`).
 - **Acceptance:** a generated test of `REFUND-001 Full refund` is named `fullRefund`; an answer with another method name is a parser problem and is retried; two clauses with the same title are handled by the chosen rule.
 
 ---

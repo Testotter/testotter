@@ -7,6 +7,7 @@ import com.github.javaparser.ast.expr.MemberValuePair;
 import com.github.javaparser.ast.expr.NormalAnnotationExpr;
 import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
+import io.github.testotter.lang.java.MethodNames;
 import io.github.testotter.spi.guardrail.ClauseView;
 import io.github.testotter.spi.guardrail.EffectiveSteeringView;
 import io.github.testotter.spi.guardrail.GeneratedFileView;
@@ -16,8 +17,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * G007: exactly one test method carries {@code @TestotterClause("<id>")} for the target clause, and
- * a top-level class carries {@code @TestotterSpec("<spec path>")}. Values must be string literals.
+ * G007: exactly one test method carries {@code @TestotterClause("<id>")} for the target clause, it
+ * has the clause's method name ({@link MethodNames}, T10.10), and a top-level class carries
+ * {@code @TestotterSpec("<spec path>")}. Values must be string literals.
  */
 final class G007ClauseAnnotations extends JavaRule {
 
@@ -54,6 +56,15 @@ final class G007ClauseAnnotations extends JavaRule {
                   + " has @TestotterClause(\""
                   + id
                   + "\") but is not a test method; add @Test"));
+    } else {
+      final String expected = MethodNames.name(clause.clause().id(), clause.clause().title());
+      final String name = methods.get(0).getNameAsString();
+      if (!expected.equals(name)) {
+        violations.add(
+            at(
+                methods.get(0),
+                "the test method of " + id + " must be named " + expected + ", not " + name));
+      }
     }
     final boolean spec =
         java.unit().getTypes().stream()

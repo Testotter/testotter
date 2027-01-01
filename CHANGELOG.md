@@ -9,6 +9,7 @@ The release workflow publishes the section of the tagged version as the release 
 ### Added
 
 - **Example projects:** [`examples/payments-unit`](examples/payments-unit) (unit level, with the Acme sample extension) and [`examples/payments-integration`](examples/payments-integration) (driver, probe and fixtures against LocalStack through Testcontainers), each a step-by-step walk-through with scripted agent answers.
+- **Test method names from clause titles:** a generated test of `## REFUND-001 Full refund` is named `fullRefund`; the prompt names the method, the answer and guardrail G007 must use it. Lint TOL016 and `TOE-909` report two clauses of a spec with the same name. Tests generated before keep their names until their clause is regenerated.
 - **Documentation:** reference pages for the [spec format](docs/spec-format.md), [steering](docs/steering.md), [drivers, probes and fixtures](docs/drivers-and-probes.md), the [configuration](docs/configuration.md) (generated from the schema), [lint and guardrail rules](docs/rules.md) and every extension SPI with its TCK contract ([extensions](docs/extensions.md)); guides for [adopting Testotter in private environments](docs/private-environments.md) and a [FAQ](docs/faq.md); an [index](docs/README.md).
 
 ### Fixed
@@ -21,6 +22,7 @@ The release workflow publishes the section of the tagged version as the release 
 
 - `ProjectLayout`: `integrationCompileClasspath`, `integrationRuntimeClasspath` and `forLevel(Level)`; the constructors without them use the unit class paths for both levels.
 - `ExtensionContext.projectDir`: the project directory, against which extensions resolve relative paths of their settings; empty outside a project. The two-argument constructor remains.
+- `LanguageAdapter.testMethodNames(Spec)`: the test method name of each clause (default: none, the agent chooses).
 
 ## [0.2.0] - 2026-12-31
 

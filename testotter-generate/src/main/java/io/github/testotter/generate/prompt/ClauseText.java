@@ -2,12 +2,15 @@ package io.github.testotter.generate.prompt;
 
 import io.github.testotter.core.spec.Steps;
 import io.github.testotter.model.Clause;
+import io.github.testotter.model.ClauseId;
 import io.github.testotter.model.ExampleTable;
 import io.github.testotter.model.Step;
 import io.github.testotter.model.StepKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 /** The clauses to implement as prompt text, every step with its index (LLD §10.3). */
 final class ClauseText {
@@ -28,14 +31,15 @@ final class ClauseText {
     return List.copyOf(indexes);
   }
 
-  /** The clauses, separated by a blank line. */
-  static String of(final List<Clause> clauses) {
+  /** The clauses, separated by a blank line, each with its method name if it has one. */
+  static String of(final List<Clause> clauses, final Map<ClauseId, String> methodNames) {
     final List<String> parts = new ArrayList<>();
-    clauses.forEach(clause -> parts.add(clause(clause)));
+    clauses.forEach(
+        clause -> parts.add(clause(clause, Optional.ofNullable(methodNames.get(clause.id())))));
     return String.join("\n", parts);
   }
 
-  private static String clause(final Clause clause) {
+  private static String clause(final Clause clause, final Optional<String> method) {
     final StringBuilder text = new StringBuilder(256);
     text.append("## ")
         .append(clause.id().value())
@@ -58,6 +62,7 @@ final class ClauseText {
                 ? "none"
                 : String.join(", ", then.stream().map(String::valueOf).toList()))
         .append('\n');
+    method.ifPresent(name -> text.append("Test method: `").append(name).append("`\n"));
     return text.toString();
   }
 

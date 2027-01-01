@@ -117,7 +117,7 @@ final class ValidationLoop {
       final ParsedResponse parsed =
           ResponseParser.parse(
               call.response().rawText(),
-              new ResponseExpectation(frame.testClass(), context.targets()));
+              new ResponseExpectation(frame.testClass(), context.targets(), frame.methodNames()));
       if (parsed instanceof ParsedResponse.Invalid invalid) {
         return retry(invalid.problems(), call);
       }

@@ -22,6 +22,7 @@ import io.github.testotter.spi.lang.TestRunResult;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The Java language adapter (LLD §9), registered for {@code ServiceLoader}. Methods of later tasks
@@ -153,6 +154,11 @@ public final class JavaLanguageAdapter implements LanguageAdapter {
   @Override
   public GeneratedFilePlan planFile(final Spec spec, final FilePlanSettings settings) {
     return FilePlans.plan(spec, settings);
+  }
+
+  @Override
+  public Map<ClauseId, String> testMethodNames(final Spec spec) {
+    return MethodNames.of(spec);
   }
 
   @Override
