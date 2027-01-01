@@ -10,7 +10,7 @@ class RefundServiceSpecTest {
 
     @Test
     @TestotterClause("REFUND-001")
-    void refunds() {}
+    void refundWithin30Days() {}
 
     @Test
     @TestotterClause("REFUND-002")

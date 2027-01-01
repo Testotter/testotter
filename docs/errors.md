@@ -49,6 +49,7 @@ Gradle task names appear in some hints; the CLI equivalents are `testotter gener
 | [TOE-906](#toe-906) | two specs generate the same managed test class |
 | [TOE-907](#toe-907) | google-java-format cannot run in this JVM |
 | [TOE-908](#toe-908) | a file of the generation run cannot be written |
+| [TOE-909](#toe-909) | two clauses of a spec give the same test method name |
 | [TOE-920](#toe-920) | no system Java compiler |
 | [TOE-921](#toe-921) | JUnit Platform cannot run the generated tests |
 | [TOE-922](#toe-922) | class output directory cannot be cleaned or written |
@@ -270,6 +271,12 @@ Generation formats every managed test class with google-java-format in process, 
 A file of the generation run cannot be written or deleted: a managed test class, a lock file, a report, a debug prompt or the agent's work directory `build/testotter/generate/work` (LLD §10.5–§10.7).
 
 - Hint: check that the project and its build directory can be written.
+
+## TOE-909
+
+Two clauses of a spec give the same test method name. The Java adapter names each clause's test method after its title in lower camel case (`## REFUND-001 Full refund` → `fullRefund`), so titles that differ only in punctuation or case collide. `generate` checks every spec before it calls an agent; `testotter lint` reports the same problem as TOL016 (LLD §9.1).
+
+- Hint: give the clauses different titles; testotter lint reports this as TOL016.
 
 ## TOE-920
 

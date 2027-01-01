@@ -5,6 +5,7 @@ import io.github.testotter.core.lint.LintFinding;
 import io.github.testotter.core.lint.Linter;
 import io.github.testotter.core.lint.SpecSet;
 import io.github.testotter.core.lint.TestClassLookup;
+import io.github.testotter.core.lint.TestMethodLookup;
 import io.github.testotter.core.lock.LockFileLookup;
 import io.github.testotter.core.lock.LockStore;
 import io.github.testotter.core.spec.ParsedSpec;
@@ -48,7 +49,8 @@ final class PipelineSteps {
                 new LockFileLookup(locks),
                 steering,
                 TestClassLookup.planned(
-                    adapter, new FilePlanSettings(List.of("specs"), integrationPackage))))
+                    adapter, new FilePlanSettings(List.of("specs"), integrationPackage)),
+                TestMethodLookup.of(adapter)))
         .lint(new SpecSet(specs));
   }
 }

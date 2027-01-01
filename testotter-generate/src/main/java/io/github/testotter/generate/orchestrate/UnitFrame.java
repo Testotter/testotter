@@ -30,6 +30,8 @@ import java.util.Set;
  * @param prepared the unit's deterministic edits, applied before the agent's class is merged
  * @param pending the {@code @TestotterPending} of the targets generated red in TDD mode
  * @param redAllowed the clauses whose tests may fail: pending clauses while pending is enabled
+ * @param methodNames the test method name of each target clause, from the language adapter (empty
+ *     when the agent chooses them, T10.10)
  */
 record UnitFrame(
     GenerationUnit unit,
@@ -42,7 +44,8 @@ record UnitFrame(
     Path file,
     Prepared prepared,
     Map<ClauseId, Pending> pending,
-    Set<ClauseId> redAllowed) {
+    Set<ClauseId> redAllowed,
+    Map<ClauseId, String> methodNames) {
 
   UnitFrame {
     Objects.requireNonNull(unit, "unit");
@@ -56,6 +59,7 @@ record UnitFrame(
     Objects.requireNonNull(prepared, "prepared");
     pending = Map.copyOf(pending);
     redAllowed = Set.copyOf(redAllowed);
+    methodNames = Map.copyOf(methodNames);
   }
 
   /** The target clause IDs, in target order. */

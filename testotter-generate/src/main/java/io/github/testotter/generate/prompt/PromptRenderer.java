@@ -62,7 +62,7 @@ public final class PromptRenderer {
     }
     final Redacted clauses =
         chain.transform(
-            ClauseText.of(context.targets()),
+            ClauseText.of(context.targets(), options.methodNames()),
             new ContentOrigin(ContentKind.SPEC, Optional.empty()));
     final Map<String, String> values = values(context, options, clauses.text());
     final Redacted system = redact(fill(template.id(), text.substring(0, marker + 1), values));

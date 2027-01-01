@@ -163,7 +163,7 @@ class RegenerateTest {
   }
 
   @Test
-  void aMergeProblemIsFedBackToTheAgent() {
+  void anotherMethodNameIsFedBackToTheAgent() {
     final LoopFixture fixture = generated();
     fixture.edit(SPEC, "- Then nothing is refunded", "- Then nothing at all is refunded");
     fixture
@@ -186,7 +186,8 @@ class RegenerateTest {
         .extracting(ClauseResult::status)
         .containsOnly(ClauseStatus.ACCEPTED);
     assertThat(fixture.agents.userPrompts().get(fixture.agents.userPrompts().size() - 1))
-        .contains("the test methods of REFUND-001 and REFUND-002 are both named");
+        .contains(
+            "clauses[0].method: must be noRefundAfterTheWindow, not fullRefundInsideTheWindow");
   }
 
   @Test

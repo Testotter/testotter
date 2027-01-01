@@ -108,6 +108,33 @@ class GenerateOperationTest {
   }
 
   @Test
+  void twoClausesWithTheSameMethodNameFailBeforeTheService() {
+    final EngineFixture fixture = new EngineFixture(tempDir);
+    fixture.write(
+        "specs/refund.md",
+        fixture
+            .read("specs/refund.md")
+            .replace(
+                "REFUND-002 No refund after the window",
+                "REFUND-002 Full refund: inside the window"));
+
+    try (TestotterEngine engine = engine(fixture)) {
+      assertThatThrownBy(() -> engine.generate(options(false)))
+          .isInstanceOfSatisfying(
+              TestotterException.class,
+              e -> {
+                assertThat(e.code()).isEqualTo("TOE-909");
+                assertThat(e.getMessage())
+                    .isEqualTo(
+                        "clauses REFUND-001 and REFUND-002 of specs/refund.md both give the test"
+                            + " method name fullRefundInsideTheWindow");
+                assertThat(e.hint()).contains("TOL016");
+              });
+    }
+    assertThat(service.requests).isEmpty();
+  }
+
+  @Test
   void twoSpecsWithTheSameTestClassFailBeforeTheService() {
     final EngineFixture fixture = new EngineFixture(tempDir);
     fixture.write("specs/copy.md", fixture.read("specs/refund.md").replace("REFUND-", "COPY-"));

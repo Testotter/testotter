@@ -70,10 +70,26 @@ A clause starts at a level-2 heading with an ID and a title, and ends before the
 ```
 
 - **ID:** an upper-case letter, then 1–15 upper-case letters or digits, a `-` and 3–5 digits: `REFUND-003`, `PAY2-10001`. IDs are unique in the module (TOL002) and never change: renaming a clause's title is fine, but a new ID is a new clause (see [renames](#renames)).
-- **Title:** free text. It becomes the test's `@DisplayName("<ID> <title>")`.
+- **Title:** free text. It becomes the test's `@DisplayName("<ID> <title>")` and its method name (see [below](#test-method-names)).
 - A level-2 heading without an ID is an error (TOL001); `testotter lint --fix` adds the next free ID.
 - Level-3 and deeper headings stay inside the clause.
 - Text before the first clause (the `#` title, an introduction) is for readers. It is not part of any clause, and the agent does not see it: put what a test needs into the clause.
+
+### Test method names
+
+A generated test method is named after its clause title, in lower camel case:
+
+| Clause | Method |
+|--------|--------|
+| `## REFUND-001 Full refund` | `fullRefund` |
+| `## PAYINT-001 A captured payment publishes a PaymentCaptured event` | `aCapturedPaymentPublishesAPaymentCapturedEvent` |
+| `## API-001 HTTP error returns 404` | `httpErrorReturns404` |
+| `## REFUND-003 30 days after delivery` | `refund30DaysAfterDelivery`: a name that would start with a digit, or is a Java keyword (`New` → `refundNew`), gets the ID prefix |
+| `## REFUND-008 ???` | `refund008`: a title without letters or digits gives the ID |
+
+- Words are split at every character that is not a letter or a digit; letters beyond ASCII are kept.
+- Two clauses of a spec whose titles give the same name are lint error [TOL016](rules.md#tol016-duplicate-test-method-name).
+- Changing a title changes the clause (`SPEC_CHANGED`), so the regenerated test gets the new name. Tests generated before release 0.3 keep their names until their clause is regenerated.
 
 ### Steps
 
