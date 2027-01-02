@@ -1,5 +1,5 @@
 plugins {
-    id("io.github.testotter") version "0.2.0"
+    id("io.github.testotter") version "0.3.0"
 }
 
 java {
@@ -14,8 +14,8 @@ dependencies {
 
     // Steering packs: rule sets for the agent, with lint rules that guardrail G012 enforces.
     // They reach Maven Central with release 0.3.
-    testotterSteering("io.github.testotter.steering:junit-core:0.2.0")
-    testotterSteering("io.github.testotter.steering:assertj:0.2.0")
+    testotterSteering("io.github.testotter.steering:junit-core:0.3.0")
+    testotterSteering("io.github.testotter.steering:assertj:0.3.0")
 
     // The Acme sample extension (examples/sample-extension), built in the repository root with
     // ./gradlew :sample-extension:jar. A published extension is a coordinate instead.

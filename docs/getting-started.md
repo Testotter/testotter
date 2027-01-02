@@ -32,7 +32,7 @@ rootProject.name = "getting-started"
 
 ```kotlin
 plugins {
-    id("io.github.testotter") version "0.2.0"
+    id("io.github.testotter") version "0.3.0"
 }
 
 java {
@@ -144,7 +144,7 @@ Hand-written tests in `src/test/java` that claim no clause are recorded once wit
 
 ## CLI
 
-Download `testotter-0.2.0.zip` (or `.tar.gz`) from the [GitHub release](https://github.com/Testotter/testotter/releases) and unpack it. `bin/testotter` (`bin\testotter.bat` on Windows) needs JDK 21 or newer, found through `JAVA_HOME` or on the `PATH`. Commands run on the working directory, or on the directory given with `--project-dir`:
+Download `testotter-0.3.0.zip` (or `.tar.gz`) from the [GitHub release](https://github.com/Testotter/testotter/releases) and unpack it. `bin/testotter` (`bin\testotter.bat` on Windows) needs JDK 21 or newer, found through `JAVA_HOME` or on the `PATH`. Commands run on the working directory, or on the directory given with `--project-dir`:
 
 ```
 $ testotter verify

@@ -23,8 +23,8 @@ repositories {
 
 dependencies {
     // Testotter provides the SPI at run time, so it is not packaged with the extension.
-    compileOnly("io.github.testotter:testotter-spi:0.2.0")
-    testImplementation("io.github.testotter:testotter-tck:0.2.0")
+    compileOnly("io.github.testotter:testotter-spi:0.3.0")
+    testImplementation("io.github.testotter:testotter-tck:0.3.0")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -63,7 +63,7 @@ public final class AcmeReportSink implements ReportSink {
 
   @Override
   public String spiRange() {
-    return "[0.1,0.2)";
+    return "[0.3,0.4)";
   }
 
   @Override
@@ -100,7 +100,7 @@ com.acme.testotter.AcmeReportSink
 Rules for every extension:
 
 - `id()` is unique and kebab-case.
-- `spiRange()` is the range of `testotter-spi` versions it supports. The SPI version is the first two parts of the release version: `0.1` for every `0.1.x`. Before 1.0, a minor release may change the SPI, so pin the minor version. Strict semver applies from 1.0 ([LLD §24](LLD.md#24-extension-discovery-enablement-and-versioning)).
+- `spiRange()` is the range of `testotter-spi` versions it supports. The SPI version is the first two parts of the release version: `0.3` for every `0.3.x`. Before 1.0, a minor release may change the SPI, so pin the minor version. Strict semver applies from 1.0 ([LLD §24](LLD.md#24-extension-discovery-enablement-and-versioning)).
 - `init` receives `extensions.<id>.settings` from `testotter.yaml`.
 - Fail with an unchecked exception. The engine reports a failed sink as a warning, unless the sink is marked `required: true` in its settings.
 

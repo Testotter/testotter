@@ -1,5 +1,5 @@
 plugins {
-    id("io.github.testotter") version "0.2.0"
+    id("io.github.testotter") version "0.3.0"
 }
 
 java {
@@ -22,10 +22,10 @@ dependencies {
 
     // Steering packs: rule sets for the agent, with lint rules that guardrail G012 enforces
     // (aws-integration forbids AWS SDK imports in tests). They reach Maven Central with release 0.3.
-    testotterSteering("io.github.testotter.steering:junit-core:0.2.0")
-    testotterSteering("io.github.testotter.steering:assertj:0.2.0")
-    testotterSteering("io.github.testotter.steering:awaitility:0.2.0")
-    testotterSteering("io.github.testotter.steering:aws-integration:0.2.0")
+    testotterSteering("io.github.testotter.steering:junit-core:0.3.0")
+    testotterSteering("io.github.testotter.steering:assertj:0.3.0")
+    testotterSteering("io.github.testotter.steering:awaitility:0.3.0")
+    testotterSteering("io.github.testotter.steering:aws-integration:0.3.0")
 }
 
 testotter {

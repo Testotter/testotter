@@ -35,7 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class ReleaseSmokeFunctionalTest {
 
-  private static final String PLUGIN_VERSION = "id(\"io.github.testotter\") version \"0.2.0\"";
+  private static final String PLUGIN_VERSION = "id(\"io.github.testotter\") version \"0.3.0\"";
   private static final String PORTAL = "        gradlePluginPortal()\n";
   private static final String CENTRAL = "        mavenCentral()\n";
   private static final String WRITE_CLASSPATH = "writeManagedClasspath";
