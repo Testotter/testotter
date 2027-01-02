@@ -125,7 +125,7 @@ final class SourceCompiler {
             .sorted(Comparator.comparing(p -> slashed(root.relativize(p))))
             .forEach(files::add);
       } catch (IOException e) {
-        throw JavaErrors.unparseable(slashed(root), "the directory cannot be read", e);
+        throw JavaErrors.unparseableSource(slashed(root), "the directory cannot be read", e);
       }
     }
     return files;

@@ -55,7 +55,7 @@ final class TestHasher {
         .stream()
         .findFirst()
         .orElseThrow(() ->
-            JavaErrors.unparseable(
+            JavaErrors.unparseableSource(
                 JavaSources.slashes(test.file()),
                 "test " + test.id() + " is not at line " + test.range().startLine(),
                 null));

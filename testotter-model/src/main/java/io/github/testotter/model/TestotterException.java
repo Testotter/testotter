@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 public class TestotterException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
-  private static final Pattern CODE = Pattern.compile("TOE-\\d{3}");
+  private static final Pattern CODE_FORMAT = Pattern.compile("TOE-\\d{3}");
 
   /** The error code, e.g. {@code TOE-101}. */
   private final String code;
@@ -41,7 +41,7 @@ public class TestotterException extends RuntimeException {
       final String code, final String message, final String hint, final Throwable cause) {
     super(Objects.requireNonNull(message, "message"), cause);
     Objects.requireNonNull(code, "code");
-    if (!CODE.matcher(code).matches()) {
+    if (!CODE_FORMAT.matcher(code).matches()) {
       throw new IllegalArgumentException("invalid error code '" + code + "': expected TOE-nnn");
     }
     this.code = code;

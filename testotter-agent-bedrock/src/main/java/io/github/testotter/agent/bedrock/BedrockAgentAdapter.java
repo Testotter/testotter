@@ -57,7 +57,7 @@ final class BedrockAgentAdapter implements AgentAdapter {
 
   @Override
   public String id() {
-    return BedrockAgentAdapterFactory.ID;
+    return BedrockAgentAdapterFactory.EXTENSION_ID;
   }
 
   @Override

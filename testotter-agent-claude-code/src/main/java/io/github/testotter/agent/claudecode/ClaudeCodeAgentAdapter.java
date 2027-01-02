@@ -52,7 +52,7 @@ final class ClaudeCodeAgentAdapter implements AgentAdapter {
 
   @Override
   public String id() {
-    return ClaudeCodeAgentAdapterFactory.ID;
+    return ClaudeCodeAgentAdapterFactory.EXTENSION_ID;
   }
 
   @Override

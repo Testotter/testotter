@@ -35,7 +35,7 @@ final class ClauseRenamer {
         Annotations.find(method, "TestotterClause")
             .flatMap(annotation -> Annotations.literal(annotation, "value"))
             .orElseThrow(() ->
-                JavaErrors.unparseable(
+                JavaErrors.unparseableSource(
                     JavaSources.slashes(test.file()),
                     "test " + test.id() + " has no @TestotterClause with a string literal",
                     null));
@@ -59,7 +59,7 @@ final class ClauseRenamer {
     try {
       return Files.readString(test.file(), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw JavaErrors.unparseable(JavaSources.slashes(test.file()), e.getMessage(), e);
+      throw JavaErrors.unparseableSource(JavaSources.slashes(test.file()), e.getMessage(), e);
     }
   }
 

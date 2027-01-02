@@ -16,7 +16,7 @@ import java.util.Objects;
 public final class BedrockAgentAdapterFactory implements AgentAdapterFactory {
 
   /** The adapter ID. */
-  public static final String ID = "bedrock";
+  public static final String EXTENSION_ID = "bedrock";
 
   private final TransportRetry retry;
   private final BedrockClients clients;
@@ -39,7 +39,7 @@ public final class BedrockAgentAdapterFactory implements AgentAdapterFactory {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

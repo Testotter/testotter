@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public final class EnvCredentialProvider implements CredentialProvider {
 
   /** The extension ID. */
-  public static final String ID = "env";
+  public static final String EXTENSION_ID = "env";
 
   private static final Pattern VARIABLE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
@@ -68,7 +68,7 @@ public final class EnvCredentialProvider implements CredentialProvider {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

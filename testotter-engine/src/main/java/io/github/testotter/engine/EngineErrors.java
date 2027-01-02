@@ -12,7 +12,7 @@ final class EngineErrors {
   static final String UNKNOWN_TARGET = "TOE-702";
 
   /** A project file cannot be read or written. */
-  static final String IO = "TOE-703";
+  static final String IO_FAILED = "TOE-703";
 
   /** The engine has no generation service. */
   static final String NO_GENERATION = "TOE-905";
@@ -65,8 +65,8 @@ final class EngineErrors {
         "check the spec path (relative to the project, with /) and clause ID");
   }
 
-  static TestotterException io(final String message, final Throwable cause) {
+  static TestotterException ioFailed(final String message, final Throwable cause) {
     return new TestotterException(
-        IO, message, "check that the project files can be read and written", cause);
+        IO_FAILED, message, "check that the project files can be read and written", cause);
   }
 }

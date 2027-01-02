@@ -18,6 +18,10 @@ The release workflow publishes the section of the tagged version as the release 
 - `testotterGenerate` compiles and runs generated integration tests on the `testotterIntegrationTest` class paths instead of the unit ones.
 - G010 allows the types that a subject or support class with a public constructor refers to (their canonical text did not parse).
 
+### Changed
+
+- Constants renamed so that no field and method share a name (Sonar `java:S1845`): the extension ID constant of the built-in extensions is `EXTENSION_ID` instead of `ID` (`ScriptedAgentAdapterFactory`, `AnthropicAgentAdapterFactory`, `BedrockAgentAdapterFactory`, `ClaudeCodeAgentAdapterFactory`, `AwsCredentialProvider`, `EnvCredentialProvider`, `FileAuditSink`, `DefaultContextPolicy`), `InvalidSteeringException.INVALID_STEERING` instead of `CODE`, and `LockErrors.IO_FAILED` instead of `IO`. The values are unchanged.
+
 ### Changed (SPI)
 
 - `ProjectLayout`: `integrationCompileClasspath`, `integrationRuntimeClasspath` and `forLevel(Level)`; the constructors without them use the unit class paths for both levels.

@@ -27,7 +27,7 @@ class EnvCredentialProviderTest {
 
   private static EnvCredentialProvider provider(final Map<String, String> settings) {
     final EnvCredentialProvider provider = new EnvCredentialProvider(ENV::get);
-    provider.init(new ExtensionContext(EnvCredentialProvider.ID, settings));
+    provider.init(new ExtensionContext(EnvCredentialProvider.EXTENSION_ID, settings));
     return provider;
   }
 
@@ -80,7 +80,7 @@ class EnvCredentialProviderTest {
 
     assertThat(registry.extensions(CredentialProvider.class))
         .extracting(TestotterExtension::id)
-        .contains(EnvCredentialProvider.ID);
+        .contains(EnvCredentialProvider.EXTENSION_ID);
   }
 
   @Test
@@ -99,7 +99,7 @@ class EnvCredentialProviderTest {
   @Test
   void theDefaultConstructorReadsTheProcessEnvironment() {
     final EnvCredentialProvider provider = new EnvCredentialProvider();
-    provider.init(new ExtensionContext(EnvCredentialProvider.ID, Map.of()));
+    provider.init(new ExtensionContext(EnvCredentialProvider.EXTENSION_ID, Map.of()));
 
     assertThat(provider.resolve("testotter.unsetCredentialForTests")).isEqualTo(Optional.empty());
   }

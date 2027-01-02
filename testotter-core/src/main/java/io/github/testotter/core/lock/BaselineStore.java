@@ -54,7 +54,7 @@ public final class BaselineStore {
     } catch (NoSuchFileException e) {
       return Optional.empty();
     } catch (IOException e) {
-      throw LockErrors.io(name, e);
+      throw LockErrors.ioFailed(name, e);
     }
     return Optional.of(parse(text));
   }
@@ -76,7 +76,7 @@ public final class BaselineStore {
       Files.createDirectories(parent);
       Files.writeString(file, StableJson.write(root), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw LockErrors.io(name, e);
+      throw LockErrors.ioFailed(name, e);
     }
   }
 

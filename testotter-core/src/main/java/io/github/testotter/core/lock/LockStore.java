@@ -57,7 +57,7 @@ public final class LockStore {
     } catch (NoSuchFileException e) {
       return Optional.empty();
     } catch (IOException e) {
-      throw LockErrors.io(relative, e);
+      throw LockErrors.ioFailed(relative, e);
     }
     return Optional.of(LockJson.read(relative, text));
   }
@@ -75,7 +75,7 @@ public final class LockStore {
       Files.createDirectories(file.getParent());
       Files.writeString(file, LockJson.write(lock), StandardCharsets.UTF_8);
     } catch (IOException e) {
-      throw LockErrors.io(relative, e);
+      throw LockErrors.ioFailed(relative, e);
     }
   }
 
@@ -90,7 +90,7 @@ public final class LockStore {
     try {
       Files.deleteIfExists(projectDir.resolve(relative));
     } catch (IOException e) {
-      throw LockErrors.io(relative, e);
+      throw LockErrors.ioFailed(relative, e);
     }
   }
 }
