@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.31 |
+| Version | 2.32 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2027-01-02 |
@@ -571,7 +571,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** every configuration property, SPI, lint and guardrail rule is documented; docs link-check passes.
 
 #### T10.8 Release 0.3 (Phase 1 MVP)
-- **Status:** todo
+- **Status:** in review — PR #48 (the `v0.3.0` tag follows the merge)
 - **Depends on:** T10.3, T10.5, T10.6, T10.7
 - **Note (T10.5):** the example projects pin the plugin and the steering packs at `0.2.0`; this release bumps them to `0.3.0`, the first version with the packs on Maven Central.
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
@@ -784,3 +784,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.29 | 2027-01-02 | T10.10 done; 65/67 tasks; T10.9: Sonar `java:S1845` fixed (#45) |
 | 2.30 | 2027-01-02 | T10.9: S8786 in `FilePlans` and `ReferencedTypes` fixed in code (#46); compact constructors of records in referenced types |
 | 2.31 | 2027-01-02 | T10.9 done; 66/67 tasks; progress (§3); S8786 pending item resolved |
+| 2.32 | 2027-01-02 | T10.8: in review; the steering packs are released with 0.3 |
