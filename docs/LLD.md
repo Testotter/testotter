@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.68 |
+| Version | 2.69 |
 | Status | Draft |
 | Based on | HLD.md |
 | Last Updated | 2027-01-02 |
@@ -42,7 +42,6 @@ testotter/
 ├── build-logic/                             # convention plugins
 │   └── src/main/kotlin/
 │       ├── testotter.java-library.gradle.kts   # toolchain 21, spotless, errorprone
-│       ├── testotter.publishing.gradle.kts     # Maven publication of modules not released yet
 │       ├── testotter.maven-central.gradle.kts  # released modules: signed Maven Central upload
 │       └── testotter.plugin-portal.gradle.kts  # the Gradle plugin: Plugin Portal upload
 ├── testotter-model/                         # pure data types, no dependencies
@@ -384,7 +383,7 @@ Lint patterns (shared with G012, §10.4) match the resolved fully qualified name
 | `aws-integration` | integration | act only through the driver, observe only through probes inside bounded waits; idempotent setup with unique identifiers; no shared mutable state | `aws-integration.no-direct-sdk` forbidImport `software.amazon.awssdk.*` (support code may use the SDK; guardrails check only generated files) |
 
 - **Timeouts.** Packs set no `maxTimeoutSeconds`; the configured `generate.maxTimeoutSeconds` (G005) is the only bound.
-- **Versions.** Pack modules build with the project version until they are first published (0.3, plan §8.1); independent pack versions (plan §8.2) start with that release. Until then they publish only to the staging repository (§20), for the functional tests and the example projects.
+- **Versions.** Pack modules build with the project version until they are first published (0.3, plan §8.1); independent pack versions (plan §8.2) start with that release. From 0.3 they are released modules (`testotter.maven-central`, §20): Maven Central under `io.github.testotter.steering`, at the project version (`junit-core:0.3.0`), and the staging repository for the functional tests and the example projects.
 - **Tests.** Each module's test loads its built JAR with `JarSteeringSource`, resolves a unit and an integration spec with `SteeringResolver` and compares the rendered markdown with `src/test/resources/golden/<id>.md` and the lints with the expected list; it also checks each lint pattern against one name it must match and one it must not. A text change of a pack changes `steeringHash` for every user, so it needs the golden update too.
 
 ---
@@ -1415,7 +1414,7 @@ All Testotter exceptions extend `TestotterException(code, message, hint[, cause]
 | Deterministic pipeline | `integrationTest` source set in `testotter-core` (in `check`): spec parsing → lint → steering → discovery → hashes → verify on a copy of the fixture project under `src/integrationTest/resources/projects/` (`refunds`: one unit spec, repo steering, a lock with real hashes, a baseline, managed and hand-written tests, support and main sources; `shipments`: one integration spec with a driver and a probe, a lock with real hashes and a managed integration test), with the real Java adapter; golden `VerifyResult` under `src/integrationTest/resources/golden/`, and edits that flip exactly the expected states |
 | Coverage / Cobertura | Golden XML compared after canonicalization; XSD/DTD validation |
 | Generate | `scripted` adapter with canned good/bad responses: guardrail rejection, compile error retry, ambiguity, budget stop |
-| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve Testotter artifacts from the staging repository `build/staging-repo/`, to which the released modules, the steering packs (`testotter.publishing`, T10.5) and the plugin publish first, and pinned third-party artifacts (JUnit) from Maven Central and the Gradle Plugin Portal, the only network use in tests. `ReleaseSmokeFunctionalTest` builds `examples/getting-started` with the plugin applied by ID and version (`testotterLock`, then `check`) and runs `testotter verify` from the CLI zip; ProjectBuilder unit tests cover the plugin code for the coverage gate |
+| Gradle plugin | Gradle TestKit functional tests against `src/functionalTest/resources/projects/*` (`./gradlew functionalTest`, not in `check`, run in CI); configuration cache enabled in tests and `--warning-mode=fail`. The test builds resolve Testotter artifacts from the staging repository `build/staging-repo/`, to which the released modules (the steering packs too, from 0.3) and the plugin publish first, and pinned third-party artifacts (JUnit) from Maven Central and the Gradle Plugin Portal, the only network use in tests. `ReleaseSmokeFunctionalTest` builds `examples/getting-started` with the plugin applied by ID and version (`testotterLock`, then `check`) and runs `testotter verify` from the CLI zip; ProjectBuilder unit tests cover the plugin code for the coverage gate |
 | Architecture | ArchUnit rules (§3.1) |
 | SPIs | Every built-in extension (agent adapters, Java adapter, default context policy, built-in guardrails, default audit/report sinks, env/AWS credential providers) runs its TCK (§29) |
 | Engine and CLI | Engine API tests with fixture projects; CLI tests comparing output and exit codes with the Gradle tasks on the same fixtures |
@@ -2143,3 +2142,4 @@ Settings have defaults, because the contracts initialise with empty settings. A 
 | 2.66 | 2027-01-01 | T10.7: user documentation tested against the code: generated configuration reference, SPI, lint and guardrail sections, anchor check of the link checker and its tests with coverage (§20) |
 | 2.67 | 2027-01-01 | T10.10: test method names from clause titles: `LanguageAdapter.testMethodNames` (default method) and the Java rule (§9.1); lint TOL016 and `TestMethodLookup` (§6); the clause block names the method and the parser rejects another name (§10.3); G007 checks the name (§10.4); `TOE-909` (§17, §25.2) |
 | 2.68 | 2027-01-02 | T10.9: referenced types of canonical texts also complete the bodiless compact constructors of records, read in linear time without a regular expression (§23.10) |
+| 2.69 | 2027-01-02 | T10.8: the steering packs are released modules from 0.3, on Maven Central at the project version (§2, §7.3, §20); `testotter.publishing` removed |
