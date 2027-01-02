@@ -75,6 +75,23 @@ class ReferencedTypesTest {
   }
 
   @Test
+  void aCompactConstructorWithoutABodyAsTheCanonicalTextPrintsIt() {
+    final String text =
+        """
+        package com.acme.payments;
+
+        public record Refund(Money amount, Payment payment) {
+            public Refund;
+
+            public static Refund of(Payment payment);
+        }
+        """;
+
+    assertThat(ReferencedTypes.of(text))
+        .containsExactly("com.acme.payments.Money", "com.acme.payments.Payment");
+  }
+
+  @Test
   void aTextThatDoesNotParseReferencesNothing() {
     assertThat(ReferencedTypes.of("class {")).isEmpty();
   }

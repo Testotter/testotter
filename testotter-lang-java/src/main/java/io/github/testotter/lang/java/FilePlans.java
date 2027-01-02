@@ -96,12 +96,21 @@ final class FilePlans {
   private static Optional<String> root(final String path, final List<String> roots) {
     String best = null;
     for (final String root : roots) {
-      final String trimmed = root.replace('\\', '/').replaceAll("/+$", "");
+      final String trimmed = withoutTrailingSlashes(root.replace('\\', '/'));
       if (path.startsWith(trimmed + "/") && (best == null || trimmed.length() > best.length())) {
         best = trimmed;
       }
     }
     return Optional.ofNullable(best);
+  }
+
+  /** The path without its trailing {@code /} characters. */
+  private static String withoutTrailingSlashes(final String path) {
+    int end = path.length();
+    while (end > 0 && path.charAt(end - 1) == '/') {
+      end--;
+    }
+    return path.substring(0, end);
   }
 
   /** {@code shipment-api.md} → {@code ShipmentApi}: words split at every other character. */

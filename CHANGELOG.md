@@ -17,6 +17,7 @@ The release workflow publishes the section of the tagged version as the release 
 - Release smoke test: the generation scenario no longer needs the staging repository, so it runs against the published artifacts.
 - `testotterGenerate` compiles and runs generated integration tests on the `testotterIntegrationTest` class paths instead of the unit ones.
 - G010 allows the types that a subject or support class with a public constructor refers to (their canonical text did not parse).
+- G010 also allows the types of a subject or support record with a compact constructor (its canonical text did not parse either).
 
 ### Changed
 

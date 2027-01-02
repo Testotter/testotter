@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.29 |
+| Version | 2.30 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2027-01-02 |
@@ -576,8 +576,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
 #### T10.9 Quality gate green and README badges
-- **Status:** in review — PR #24 (merged: badges and card). The quality gate of `main` passes since 2026-12-30 (S8569 accepted); open until the two S8786 marker-pattern findings are resolved
-24
+- **Status:** in review — PR #24 (merged: badges and card). The quality gate of `main` passes since 2026-12-30 (S8569 accepted); open until the two S8786 marker-pattern findings are resolved. Sonar `java:S1845` fixed in #45; the S8786 findings in `FilePlans` and `ReferencedTypes` fixed in code in #46
 - **Depends on:** T7.7 · **LLD refs:** §20
 - **Deliverables:**
   - README badges: CI, SonarQube Cloud quality gate, coverage, reliability, security and maintainability ratings, Maven Central version, license, Java 21.
@@ -782,3 +781,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.27 | 2026-12-31 | T10.5 done; 63/67 tasks; owner decisions: no 0.2.1 (examples work from 0.3), UX findings of T10.5 deferred (§3) |
 | 2.28 | 2027-01-02 | T10.7 done; 64/67 tasks; T10.10 landed again on `main` (#43 merged into its stack branch) |
 | 2.29 | 2027-01-02 | T10.10 done; 65/67 tasks; T10.9: Sonar `java:S1845` fixed (#45) |
+| 2.30 | 2027-01-02 | T10.9: S8786 in `FilePlans` and `ReferencedTypes` fixed in code (#46); compact constructors of records in referenced types |
