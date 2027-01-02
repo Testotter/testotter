@@ -105,6 +105,16 @@ class FilePlansTest {
   }
 
   @Test
+  void trailingSlashesOfASpecRootAreIgnored() {
+    final FilePlanSettings roots =
+        new FilePlanSettings(List.of("/", "specs\\\\"), Optional.of("org.myservice.integ"));
+
+    assertThat(
+            adapter.planFile(integrationAt("specs/shipments/shipment-api.md"), roots).className())
+        .isEqualTo("org.myservice.integ.shipments.ShipmentApiSpecTest");
+  }
+
+  @Test
   void anIntegrationSpecWithoutTestClassOrIntegrationPackageIsToe303() {
     final TestotterException e = planError(integrationAt("specs/payments.md"), NONE);
 
