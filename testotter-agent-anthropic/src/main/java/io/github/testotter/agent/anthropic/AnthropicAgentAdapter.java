@@ -49,7 +49,7 @@ final class AnthropicAgentAdapter implements AgentAdapter {
 
   @Override
   public String id() {
-    return AnthropicAgentAdapterFactory.ID;
+    return AnthropicAgentAdapterFactory.EXTENSION_ID;
   }
 
   @Override

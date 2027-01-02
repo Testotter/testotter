@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * Renders the prompt of an attempt (LLD §10.3): a CLI agent is told to write {@link
- * WorkDir#ANSWER}, a model agent to reply with the JSON object.
+ * WorkDir#ANSWER_FILE}, a model agent to reply with the JSON object.
  */
 final class Prompts {
 
@@ -44,7 +44,7 @@ final class Prompts {
         new PromptOptions(
             frame.testClass(),
             kind,
-            kind == AgentKind.CLI_AGENT ? Optional.of(WorkDir.ANSWER) : Optional.empty(),
+            kind == AgentKind.CLI_AGENT ? Optional.of(WorkDir.ANSWER_FILE) : Optional.empty(),
             settings.maxTimeoutSeconds(),
             feedback,
             frame.methodNames()));

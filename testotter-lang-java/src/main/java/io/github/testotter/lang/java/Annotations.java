@@ -62,7 +62,7 @@ final class Annotations {
   static String requiredValue(final Path file, final AnnotationExpr annotation, final String kind) {
     return text(annotation, "value")
         .orElseThrow(() ->
-            JavaErrors.unparseable(
+            JavaErrors.unparseableSource(
                 JavaSources.slashes(file),
                 kind + " at line " + begin(annotation) + " needs a string literal",
                 null));

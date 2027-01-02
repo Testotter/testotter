@@ -94,7 +94,7 @@ final class JavaSymbols implements SymbolLookup {
     try (ZipFile zip = new ZipFile(jar.toFile())) {
       return zip.stream().map(ZipEntry::getName).collect(Collectors.toUnmodifiableSet());
     } catch (IOException e) {
-      throw JavaErrors.unparseable(JavaSources.slashes(jar), e.getMessage(), e);
+      throw JavaErrors.unparseableSource(JavaSources.slashes(jar), e.getMessage(), e);
     }
   }
 }

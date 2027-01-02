@@ -16,7 +16,7 @@ import java.util.Optional;
 public final class AwsCredentialProvider implements CredentialProvider {
 
   /** The extension ID. */
-  public static final String ID = "aws";
+  public static final String EXTENSION_ID = "aws";
 
   /** The name of the default credential chain. */
   public static final String DEFAULT = "aws.default";
@@ -42,7 +42,7 @@ public final class AwsCredentialProvider implements CredentialProvider {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

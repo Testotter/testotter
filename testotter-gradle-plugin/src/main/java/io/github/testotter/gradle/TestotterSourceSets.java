@@ -20,21 +20,21 @@ import org.gradle.api.tasks.SourceSetContainer;
 record TestotterSourceSets(
     SourceSet main, SourceSet support, SourceSet unit, SourceSet integration) {
 
-  static final String SUPPORT = "testotterSupport";
-  static final String UNIT = "testotterTest";
-  static final String INTEGRATION = "testotterIntegrationTest";
+  static final String SUPPORT_NAME = "testotterSupport";
+  static final String UNIT_NAME = "testotterTest";
+  static final String INTEGRATION_NAME = "testotterIntegrationTest";
 
   static TestotterSourceSets create(final Project project) {
     final SourceSetContainer sourceSets =
         project.getExtensions().getByType(SourceSetContainer.class);
     final ConfigurationContainer configurations = project.getConfigurations();
     final SourceSet main = sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME);
-    final SourceSet support = sourceSets.create(SUPPORT);
+    final SourceSet support = sourceSets.create(SUPPORT_NAME);
     see(support, main.getOutput(), main, configurations);
     final FileCollection supportAndMain = support.getOutput().plus(main.getOutput());
-    final SourceSet unit = sourceSets.create(UNIT);
+    final SourceSet unit = sourceSets.create(UNIT_NAME);
     see(unit, supportAndMain, support, configurations);
-    final SourceSet integration = sourceSets.create(INTEGRATION);
+    final SourceSet integration = sourceSets.create(INTEGRATION_NAME);
     see(integration, supportAndMain, support, configurations);
     return new TestotterSourceSets(main, support, unit, integration);
   }

@@ -74,8 +74,8 @@ final class TestotterCheckTasks {
     final TaskContainer tasks = project.getTasks();
     final List<String> tests =
         List.of(
-            TestotterSourceSets.UNIT,
-            TestotterSourceSets.INTEGRATION,
+            TestotterSourceSets.UNIT_NAME,
+            TestotterSourceSets.INTEGRATION_NAME,
             TestotterTestTasks.PENDING_TASK);
     task.mustRunAfter(tests.stream().map(tasks::named).toList());
     final Provider<List<Task>> pending =
@@ -86,10 +86,10 @@ final class TestotterCheckTasks {
                     ? List.of(tasks.getByName(TestotterTestTasks.PENDING_TASK))
                     : List.of());
     task.dependsOn(pending);
-    task.getUnitResults().set(results(project, TestotterSourceSets.UNIT));
+    task.getUnitResults().set(results(project, TestotterSourceSets.UNIT_NAME));
     task.getOtherResults()
         .from(
-            results(project, TestotterSourceSets.INTEGRATION),
+            results(project, TestotterSourceSets.INTEGRATION_NAME),
             results(project, TestotterTestTasks.PENDING_TASK));
     task.getReportDir().set(task.getOutputDir().dir("coverage"));
   }

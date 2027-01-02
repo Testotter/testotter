@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 public final class InvalidSteeringException extends TestotterException {
 
   /** The error code. */
-  public static final String CODE = "TOE-201";
+  public static final String INVALID_STEERING = "TOE-201";
 
   private static final long serialVersionUID = 1L;
 
@@ -32,7 +32,10 @@ public final class InvalidSteeringException extends TestotterException {
    */
   public InvalidSteeringException(final List<SteeringError> errors, final Throwable cause) {
     super(
-        CODE, message(errors), "fix the steering file; the format is described in LLD §7.1", cause);
+        INVALID_STEERING,
+        message(errors),
+        "fix the steering file; the format is described in LLD §7.1",
+        cause);
     this.errors = List.copyOf(errors);
   }
 

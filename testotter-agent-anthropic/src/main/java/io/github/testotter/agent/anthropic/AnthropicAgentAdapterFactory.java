@@ -17,7 +17,7 @@ import java.util.Objects;
 public final class AnthropicAgentAdapterFactory implements AgentAdapterFactory {
 
   /** The adapter ID. */
-  public static final String ID = "anthropic";
+  public static final String EXTENSION_ID = "anthropic";
 
   private final TransportRetry retry;
 
@@ -37,7 +37,7 @@ public final class AnthropicAgentAdapterFactory implements AgentAdapterFactory {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

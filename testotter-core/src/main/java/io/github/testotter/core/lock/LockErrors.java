@@ -12,7 +12,7 @@ public final class LockErrors {
   public static final String MALFORMED = "TOE-102";
 
   /** A lock or baseline file cannot be read or written. */
-  public static final String IO = "TOE-103";
+  public static final String IO_FAILED = "TOE-103";
 
   private LockErrors() {}
 
@@ -25,9 +25,9 @@ public final class LockErrors {
         cause);
   }
 
-  static TestotterException io(final String file, final Exception cause) {
+  static TestotterException ioFailed(final String file, final Exception cause) {
     return new TestotterException(
-        IO,
+        IO_FAILED,
         "cannot access " + file + ": " + cause.getMessage(),
         "check that the file and its directory are readable and writable",
         cause);

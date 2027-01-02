@@ -15,7 +15,7 @@ import java.util.Objects;
 public final class ScriptedAgentAdapterFactory implements AgentAdapterFactory {
 
   /** The adapter ID. */
-  public static final String ID = "scripted";
+  public static final String EXTENSION_ID = "scripted";
 
   /** The default script directory. */
   public static final String DEFAULT_DIR = "src/test/resources/scripted";
@@ -27,7 +27,7 @@ public final class ScriptedAgentAdapterFactory implements AgentAdapterFactory {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

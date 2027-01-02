@@ -17,8 +17,8 @@ final class Markers {
   private static final Pattern MARKER = SpecSyntax.MARKER;
   private static final Pattern ATTRIBUTE =
       Pattern.compile("(?<![A-Za-z])([A-Za-z]++)=(\"[^\"]*+\"|[^\\s\"]*+)");
-  private static final String RENAMED_FROM = "renamed-from";
-  private static final String PENDING = "pending";
+  private static final String RENAMED_FROM_MARKER = "renamed-from";
+  private static final String PENDING_MARKER = "pending";
 
   private final List<MarkerError> errors;
   private Optional<ClauseId> renamedFrom = Optional.empty();
@@ -40,8 +40,8 @@ final class Markers {
       final String name = matcher.group(1);
       final String argument = matcher.group(2).strip();
       switch (name) {
-        case RENAMED_FROM -> renamed(argument, line);
-        case PENDING -> pending(argument, line);
+        case RENAMED_FROM_MARKER -> renamed(argument, line);
+        case PENDING_MARKER -> pending(argument, line);
         default ->
             errors.add(new MarkerError(line, name, "unknown marker 'testotter:" + name + "'"));
       }
@@ -60,19 +60,22 @@ final class Markers {
   private void renamed(final String argument, final int line) {
     if (renamedFrom.isPresent()) {
       errors.add(
-          new MarkerError(line, RENAMED_FROM, "a clause has at most one renamed-from marker"));
+          new MarkerError(
+              line, RENAMED_FROM_MARKER, "a clause has at most one renamed-from marker"));
     } else if (ClauseId.isValid(argument)) {
       renamedFrom = Optional.of(new ClauseId(argument));
     } else {
       errors.add(
           new MarkerError(
-              line, RENAMED_FROM, "renamed-from needs one clause ID, not '" + argument + "'"));
+              line,
+              RENAMED_FROM_MARKER,
+              "renamed-from needs one clause ID, not '" + argument + "'"));
     }
   }
 
   private void pending(final String argument, final int line) {
     if (pendingSeen) {
-      errors.add(new MarkerError(line, PENDING, "a clause has at most one pending marker"));
+      errors.add(new MarkerError(line, PENDING_MARKER, "a clause has at most one pending marker"));
       return;
     }
     pendingSeen = true;
@@ -86,7 +89,7 @@ final class Markers {
       errors.add(
           new MarkerError(
               line,
-              PENDING,
+              PENDING_MARKER,
               "pending needs exactly ticket=… until=YYYY-MM-DD, not '" + argument + "'"));
       return;
     }
@@ -98,7 +101,7 @@ final class Markers {
       errors.add(
           new MarkerError(
               line,
-              PENDING,
+              PENDING_MARKER,
               "pending until must be an ISO date (YYYY-MM-DD), not '"
                   + attributes.get("until")
                   + "'"));

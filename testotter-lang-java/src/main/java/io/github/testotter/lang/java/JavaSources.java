@@ -76,7 +76,7 @@ final class JavaSources {
     try {
       return new String(Files.readAllBytes(file), StandardCharsets.UTF_8).replace("\r\n", "\n");
     } catch (IOException e) {
-      throw JavaErrors.unparseable(slashes(file), e.getMessage(), e);
+      throw JavaErrors.unparseableSource(slashes(file), e.getMessage(), e);
     }
   }
 
@@ -85,7 +85,7 @@ final class JavaSources {
         new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_21))
             .parse(text);
     if (!result.isSuccessful()) {
-      throw JavaErrors.unparseable(
+      throw JavaErrors.unparseableSource(
           slashes(file),
           result.getProblems().stream()
               .map(Problem::getVerboseMessage)
@@ -110,10 +110,10 @@ final class JavaSources {
           .sorted(Comparator.comparing(file -> slashes(root.relativize(file))))
           .toList();
     } catch (IOException e) {
-      throw JavaErrors.unparseable(slashes(root), e.getMessage(), e);
+      throw JavaErrors.unparseableSource(slashes(root), e.getMessage(), e);
     } catch (UncheckedIOException e) {
       // Files.walk reports errors below the root while the stream is consumed.
-      throw JavaErrors.unparseable(slashes(root), e.getCause().getMessage(), e);
+      throw JavaErrors.unparseableSource(slashes(root), e.getCause().getMessage(), e);
     }
   }
 }

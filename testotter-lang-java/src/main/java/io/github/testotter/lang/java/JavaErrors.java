@@ -14,7 +14,7 @@ final class JavaErrors {
   static final String NO_TEST_CLASS = "TOE-303";
 
   /** A Java source file cannot be read or parsed. */
-  static final String UNPARSEABLE = "TOE-302";
+  static final String UNPARSEABLE_SOURCE = "TOE-302";
 
   /** The running Java has no system compiler (a JRE, not a JDK). */
   static final String NO_COMPILER = "TOE-920";
@@ -54,10 +54,10 @@ final class JavaErrors {
             + " names (lint TOL015)");
   }
 
-  static TestotterException unparseable(
+  static TestotterException unparseableSource(
       final String file, final String problem, final Throwable cause) {
     return new TestotterException(
-        UNPARSEABLE,
+        UNPARSEABLE_SOURCE,
         "cannot parse " + file + ": " + problem,
         "fix the Java source so that it compiles",
         cause);

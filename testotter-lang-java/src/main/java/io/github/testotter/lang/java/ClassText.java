@@ -31,7 +31,8 @@ record ClassText(String text, CompilationUnit unit, Offsets offsets) {
     final String text = source.replace("\r\n", "\n").replace('\r', '\n');
     final CompilationUnit unit = JavaSources.parse(file, text);
     if (unit.getTypes().isEmpty()) {
-      throw JavaErrors.unparseable(JavaSources.slashes(file), "the file declares no type", null);
+      throw JavaErrors.unparseableSource(
+          JavaSources.slashes(file), "the file declares no type", null);
     }
     return new ClassText(text, unit, Offsets.of(text));
   }

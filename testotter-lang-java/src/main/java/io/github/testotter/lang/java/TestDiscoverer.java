@@ -156,7 +156,7 @@ final class TestDiscoverer {
 
   private static ClauseId clauseId(final Path file, final AnnotationExpr clause, final String id) {
     if (!ClauseId.isValid(id)) {
-      throw JavaErrors.unparseable(
+      throw JavaErrors.unparseableSource(
           JavaSources.slashes(file),
           "invalid @TestotterClause ID '" + id + "' at line " + Annotations.begin(clause),
           null);

@@ -19,12 +19,12 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class FileAuditSink implements AuditSink {
 
   /** The extension ID. */
-  public static final String ID = "audit-file";
+  public static final String EXTENSION_ID = "audit-file";
 
   /** The audit file, relative to the output directory. */
   public static final String FILE = "audit/audit.jsonl";
 
-  private final Path file;
+  private final Path auditFile;
   private final Lock lock = new ReentrantLock();
 
   /**
@@ -33,12 +33,12 @@ public final class FileAuditSink implements AuditSink {
    * @param outputDir the output directory, normally {@code build/testotter}
    */
   public FileAuditSink(final Path outputDir) {
-    this.file = Objects.requireNonNull(outputDir, "outputDir").resolve(FILE);
+    this.auditFile = Objects.requireNonNull(outputDir, "outputDir").resolve(FILE);
   }
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override
@@ -57,11 +57,15 @@ public final class FileAuditSink implements AuditSink {
     final String line = AuditJson.toJson(record) + "\n";
     lock.lock();
     try {
-      Files.createDirectories(file.toAbsolutePath().getParent());
+      Files.createDirectories(auditFile.toAbsolutePath().getParent());
       Files.writeString(
-          file, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+          auditFile,
+          line,
+          StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
     } catch (IOException e) {
-      throw new UncheckedIOException("cannot write " + file, e);
+      throw new UncheckedIOException("cannot write " + auditFile, e);
     } finally {
       lock.unlock();
     }

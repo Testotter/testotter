@@ -16,7 +16,7 @@ import java.util.Objects;
 public final class ClaudeCodeAgentAdapterFactory implements AgentAdapterFactory {
 
   /** The adapter ID. */
-  public static final String ID = "claude-code";
+  public static final String EXTENSION_ID = "claude-code";
 
   private final Map<String, String> environment;
   private final Platform platform;
@@ -42,7 +42,7 @@ public final class ClaudeCodeAgentAdapterFactory implements AgentAdapterFactory 
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

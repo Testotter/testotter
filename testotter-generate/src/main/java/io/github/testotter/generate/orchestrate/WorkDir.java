@@ -13,13 +13,13 @@ import java.util.stream.Stream;
  * project directory (the {@code scripted} adapter finds its responses there). A CLI agent gets an
  * empty directory, {@code build/testotter/generate/work}: the prompt already holds every admitted,
  * redacted text, so no project file is copied, and method bodies stay out unless the spec sets
- * {@code contextBodies} (D9). The agent writes its answer to {@link #ANSWER} in it; the directory
- * is emptied before and after each call.
+ * {@code contextBodies} (D9). The agent writes its answer to {@link #ANSWER_FILE} in it; the
+ * directory is emptied before and after each call.
  */
 final class WorkDir {
 
   /** The answer file, relative to the work directory, as the prompt names it. */
-  static final String ANSWER = "answer.json";
+  static final String ANSWER_FILE = "answer.json";
 
   private final Path projectDir;
   private final Path dir;
@@ -35,7 +35,7 @@ final class WorkDir {
 
   /** The file the agent writes its answer to. */
   Path answer() {
-    return dir.resolve(ANSWER);
+    return dir.resolve(ANSWER_FILE);
   }
 
   /** Creates the directory, empty. */

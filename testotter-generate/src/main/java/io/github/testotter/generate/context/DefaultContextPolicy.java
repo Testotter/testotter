@@ -25,7 +25,7 @@ import java.util.regex.PatternSyntaxException;
 public final class DefaultContextPolicy implements ContextPolicy {
 
   /** The policy ID. */
-  public static final String ID = "default";
+  public static final String EXTENSION_ID = "default";
 
   /** The text that replaces a secret. */
   public static final String REDACTED = "[REDACTED]";
@@ -92,7 +92,7 @@ public final class DefaultContextPolicy implements ContextPolicy {
 
   @Override
   public String id() {
-    return ID;
+    return EXTENSION_ID;
   }
 
   @Override

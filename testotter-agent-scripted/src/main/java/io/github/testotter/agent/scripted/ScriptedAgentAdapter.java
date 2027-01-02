@@ -37,7 +37,7 @@ final class ScriptedAgentAdapter implements AgentAdapter {
 
   @Override
   public String id() {
-    return ScriptedAgentAdapterFactory.ID;
+    return ScriptedAgentAdapterFactory.EXTENSION_ID;
   }
 
   @Override

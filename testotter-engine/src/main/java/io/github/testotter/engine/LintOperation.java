@@ -50,7 +50,7 @@ final class LintOperation {
     try {
       return LintFixer.fix(specs, findings);
     } catch (IOException e) {
-      throw EngineErrors.io("cannot write the fixed specs: " + e.getMessage(), e);
+      throw EngineErrors.ioFailed("cannot write the fixed specs: " + e.getMessage(), e);
     }
   }
 }
