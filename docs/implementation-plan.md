@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.30 |
+| Version | 2.31 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2027-01-02 |
@@ -73,8 +73,8 @@ Task T0.1 creates `AGENTS.md` (and a `CLAUDE.md` pointing to it) at the reposito
 | M7 Gradle plugin + release 0.1 | T7.1–T7.7 | 1.5 weeks | **0.1** | done 2026-12-28 |
 | M8 Agent adapters | T8.1–T8.5 | 1 week | — | done 2026-12-28 |
 | M9 Generation pipeline + release 0.2 | T9.1–T9.9 | 3 weeks | **0.2** | done 2026-12-31 |
-| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 8/10 done |
-| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 65/67 done |
+| M10 Integration level, CLI agent, packs, examples + release 0.3 | T10.1–T10.10 | 3 weeks | **0.3** | 9/10 done |
+| **Phase 1 total** | | **≈ 19 weeks (1 dev) / ≈ 11 weeks (2 devs)** | | 66/67 done |
 
 Parallelism with two developers: M2 ∥ M3 after M1; M5 ∥ M4; M8 can start after M0; M6 can start once M4 is merged.
 
@@ -104,8 +104,9 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 
 **Progress 2026-12-31.** T9.9 #35, T10.1 #33 and T10.6 #34 are merged; M9 is complete (the macOS and Windows builds passed on #35). T10.2 #37 is merged and 0.2.0 is released. T10.5 #40 is merged. Next: T10.7, then T10.8.
 
+**Progress 2027-01-02.** T10.7 #42 and T10.10 #44 are merged (#43 was merged into its stack branch and landed again as #44); the macOS and Windows builds passed on the T10.10 branch. T10.9 is done: #45 and #46 fixed the Sonar findings, the owner accepted the rest. Next: T10.8 (release 0.3), which needs the owner's go-ahead to publish.
+
 **Pending items** (owner = repository owner, else the task that takes it):
-- Owner: resolve the two S8786 findings on `SpecSyntax.MARKER` and `Markers.ATTRIBUTE` in SonarQube Cloud (accept them), or have markers parsed in code (T10.9).
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
@@ -576,7 +577,7 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
 
 #### T10.9 Quality gate green and README badges
-- **Status:** in review — PR #24 (merged: badges and card). The quality gate of `main` passes since 2026-12-30 (S8569 accepted); open until the two S8786 marker-pattern findings are resolved. Sonar `java:S1845` fixed in #45; the S8786 findings in `FilePlans` and `ReferencedTypes` fixed in code in #46
+- **Status:** done — PR #24, #45, #46. The quality gate of `main` passes and its issue list is empty (2027-01-02): S1845 fixed in #45, S8786 in `FilePlans` and `ReferencedTypes` fixed in #46, S8569 and the two S8786 marker-pattern findings (`SpecSyntax.MARKER`, `Markers.ATTRIBUTE`) accepted by the owner
 - **Depends on:** T7.7 · **LLD refs:** §20
 - **Deliverables:**
   - README badges: CI, SonarQube Cloud quality gate, coverage, reliability, security and maintainability ratings, Maven Central version, license, Java 21.
@@ -782,3 +783,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.28 | 2027-01-02 | T10.7 done; 64/67 tasks; T10.10 landed again on `main` (#43 merged into its stack branch) |
 | 2.29 | 2027-01-02 | T10.10 done; 65/67 tasks; T10.9: Sonar `java:S1845` fixed (#45) |
 | 2.30 | 2027-01-02 | T10.9: S8786 in `FilePlans` and `ReferencedTypes` fixed in code (#46); compact constructors of records in referenced types |
+| 2.31 | 2027-01-02 | T10.9 done; 66/67 tasks; progress (§3); S8786 pending item resolved |
