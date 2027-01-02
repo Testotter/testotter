@@ -19,7 +19,7 @@ import org.gradle.testkit.runner.GradleRunner;
 final class ExampleProjects {
 
   /** The Testotter version the example build scripts pin: plugin and steering packs. */
-  static final String PINNED = "0.2.0";
+  static final String PINNED = "0.3.0";
 
   private static final String PORTAL = "        gradlePluginPortal()\n";
   private static final String CENTRAL = "        mavenCentral()\n";

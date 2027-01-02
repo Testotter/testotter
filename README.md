@@ -9,7 +9,7 @@
 
 **Spec-driven test generation.** Describe behaviour as markdown specs, describe how tests should be written as steering, and let an LLM agent generate JUnit tests. A deterministic build-time gate then keeps specs and tests in sync and reports spec coverage per clause and per line (Cobertura-compatible).
 
-> Status: release 0.2: the manual workflow and generation with LLM agents. See [Getting started](docs/getting-started.md) and [Generating tests](docs/generating-tests.md).
+> Status: release 0.3: the manual workflow, generation with LLM agents at the unit and integration levels, and the steering packs on Maven Central. See [Getting started](docs/getting-started.md) and [Generating tests](docs/generating-tests.md).
 
 ## Use it
 
@@ -18,11 +18,11 @@ Requirements: JDK 21 or newer. With Gradle: Gradle 8.10 or newer, and Gradle its
 ```kotlin
 // build.gradle.kts (Gradle Plugin Portal)
 plugins {
-    id("io.github.testotter") version "0.2.0"
+    id("io.github.testotter") version "0.3.0"
 }
 ```
 
-The plugin adds JUnit Jupiter and `io.github.testotter:testotter-junit:0.2.0` to the managed test source sets. Without Gradle, add `testotter-junit` (Maven Central) to your tests yourself, and use the CLI from [GitHub Releases](https://github.com/Testotter/testotter/releases). See [Getting started](docs/getting-started.md) for the full workflow.
+The plugin adds JUnit Jupiter and `io.github.testotter:testotter-junit:0.3.0` to the managed test source sets. Without Gradle, add `testotter-junit` (Maven Central) to your tests yourself, and use the CLI from [GitHub Releases](https://github.com/Testotter/testotter/releases). See [Getting started](docs/getting-started.md) for the full workflow.
 
 ## How it works
 

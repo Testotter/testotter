@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 2.32 |
+| Version | 2.33 |
 | Status | Draft |
 | Based on | HLD.md, LLD.md |
 | Last Updated | 2027-01-02 |
@@ -106,11 +106,13 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 
 **Progress 2027-01-02.** T10.7 #42 and T10.10 #44 are merged (#43 was merged into its stack branch and landed again as #44); the macOS and Windows builds passed on the T10.10 branch. T10.9 is done: #45 and #46 fixed the Sonar findings, the owner accepted the rest. Next: T10.8 (release 0.3), which needs the owner's go-ahead to publish.
 
+**Progress 2027-01-02 (release).** T10.8 #48 is merged and 0.3.0 is released; the macOS and Windows builds passed on #48. The examples now pin 0.3.0, the first release with the steering packs on Maven Central. Next: the owner's pilot run with a real model (T10.8 card, "Next step"); it closes M10 and Phase 1.
+
 **Pending items** (owner = repository owner, else the task that takes it):
 - Cross-platform: the Windows build passed with the fixture fix #21 (`JavaFixture` used the working directory as the project directory; the fixture is on another drive on the Windows runner). The macOS job was not run ("not acquired by Runner", GitHub capacity); it runs again on the PR that completes M9.
 - Follow-up (not taken by T9.8): `JavaLanguageAdapter.relative` throws if a source root is on another drive than the project directory (Windows). Real projects keep their roots inside the project; report it as a configuration error in a later task.
 - T9.9: fill `compileClasspath` and `testRuntimeClasspath` with the `testotterTest` class paths for generate operations (T9.8 did it for the CLI: `--classpath`, `--runtime-classpath`; it also added `--debug-prompts` and `TOE-906` for two specs with one test class).
-- The examples do not work with the published 0.2.0. They need the fixes of #40 (integration class paths, `ExtensionContext.projectDir`, G010 with public constructors), and the steering packs reach Maven Central only with 0.3. Owner decision 2026-12-31: no 0.2.1; the examples work from 0.3 (T10.8).
+- Owner: the T10.8 pilot run with a real model, steps on the T10.8 card ("Next step").
 - UX findings of T10.5, deferred (owner decision 2026-12-31: documented here, revisited later, no cards yet):
   - one support source set for both levels: integration-only dependencies (Testcontainers, AWS SDK) reach the unit test class path; per-level support source sets;
   - `check` on an integration-only project warns that `testotterTest` has no reports; skip the warning without unit specs;
@@ -571,7 +573,13 @@ New error codes per stream, so parallel PRs never collide: A `TOE-901`–`919`, 
 - **Acceptance:** every configuration property, SPI, lint and guardrail rule is documented; docs link-check passes.
 
 #### T10.8 Release 0.3 (Phase 1 MVP)
-- **Status:** in review — PR #48 (the `v0.3.0` tag follows the merge)
+- **Status:** released — PR #48; `v0.3.0` released 2027-01-02 on Maven Central (with the steering packs), the Gradle Plugin Portal and GitHub Releases; the smoke test against the published artifacts passed. Open until the owner's pilot run with a real model (acceptance)
+- **After the release:** done: `version` is `0.4.0-SNAPSHOT`; README, getting started, extensions guide and the example projects use `0.3.0`
+- **Next step — pilot run (owner, closes T10.8, M10 and Phase 1):**
+  1. In a copy of `examples/payments-unit` (with `examples/sample-extension` built next to it), set `agent.generate.adapter: anthropic` and `settings: { model: "<model ID>" }` in `testotter.yaml`, and allow the same ID in `acme-model-policy` (`settings: { model: "<model ID>" }`); the Acme policy rejects every other model. Export `ANTHROPIC_API_KEY` (or use `bedrock` with AWS credentials, `region` and prices).
+  2. Delete the managed test and its lock (`src/testotterTest/java/com/acme/payments/RefundPolicySpecTest.java`, `testotter/locks/specs/refund-policy.md.lock.json`) and run `./gradlew testotterGenerate`, then `./gradlew check`. Record the report (`build/testotter/generate/report.md`), the cost and the audit file.
+  3. Run `check` in CI for the copy with the JaCoCo report uploaded to SonarQube Cloud (or GitLab coverage).
+  4. Report UX friction as issues. Then mark T10.8 `done`, M10 `done <date>` and Phase 1 67/67. Alternatively, the owner accepts the scripted-agent examples as the evidence and records that decision here.
 - **Depends on:** T10.3, T10.5, T10.6, T10.7
 - **Note (T10.5):** the example projects pin the plugin and the steering packs at `0.2.0`; this release bumps them to `0.3.0`, the first version with the packs on Maven Central.
 - **Acceptance:** pilot project (an External Consumer or an example project) adopts Testotter end to end: baseline, specs, generation with a real model, `check` in CI with coverage published to SonarQube or GitLab, private extensions loaded through SPIs without modifying the core.
@@ -785,3 +793,4 @@ Group ID and plugin ID live only in `gradle.properties`; change before the first
 | 2.30 | 2027-01-02 | T10.9: S8786 in `FilePlans` and `ReferencedTypes` fixed in code (#46); compact constructors of records in referenced types |
 | 2.31 | 2027-01-02 | T10.9 done; 66/67 tasks; progress (§3); S8786 pending item resolved |
 | 2.32 | 2027-01-02 | T10.8: in review; the steering packs are released with 0.3 |
+| 2.33 | 2027-01-02 | Release 0.3.0 published; `0.4.0-SNAPSHOT`; examples pin 0.3.0; T10.8 open for the owner's pilot run (§3) |
